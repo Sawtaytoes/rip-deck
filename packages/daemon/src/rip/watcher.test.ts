@@ -4429,17 +4429,41 @@ describe("startWatcher stuck tray child", () => {
     await watcher.stop()
   })
 
-  for (const outcome of [
-    { kind: "failed" as const, detail: "stall_timeout" },
-    { kind: "completed" as const, detail: "ripped" },
+  for (const { name, outcome, reportsRipStarted } of [
+    {
+      name: "failed",
+      outcome: {
+        kind: "failed" as const,
+        detail: "stall_timeout",
+      },
+      reportsRipStarted: true,
+    },
+    {
+      name: "completed",
+      outcome: {
+        kind: "completed" as const,
+        detail: "ripped",
+      },
+      reportsRipStarted: true,
+    },
+    // Held before any rip began, so the bay has no finished rip
+    // to remember the disc by.
+    {
+      name: "held and never ripped",
+      outcome: {
+        kind: "needs_attention" as const,
+        detail: "could not read a name off this disc.",
+      },
+      reportsRipStarted: false,
+    },
   ]) {
-    it(`⚠️ still holds a ${outcome.kind} disc after the reset takes the drive off the bus and back`, async () => {
+    it(`⚠️ still holds a ${name} disc after the reset takes the drive off the bus and back`, async () => {
       // The reset is a real bus cycle: the drive is gone for some
       // polls, returns empty while it spins up, and then reads the
       // same disc again. The disc must not be ripped a second
       // time, which is what a cleared bay record would do.
       const ripper = controllableRipper({
-        reportsRipStarted: true,
+        reportsRipStarted,
       })
       const tray = stuckTrayOn("/dev/sr0")
       let drives = twoDrives({ slot9: BLURAY_SECTORS })
