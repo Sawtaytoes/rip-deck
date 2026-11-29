@@ -103,5 +103,11 @@ again.
   never answers, and `watcher.test.ts` covers the claim being put back. It also
   covers the bay re-read sending nothing while a look is still out, and looking
   again once that look has come back.
+- `watcher.test.ts` also covers a look that comes back after the operator has
+  pressed Try again. The answer is about a sentence that is no longer on the
+  bay, and it changes nothing, both while the next rip runs and after it has
+  ended.
 - `cyanripJob.test.ts` covers an audio CD whose folder is gone before the rip
   is abandoned.
+- `headlessRipping.test.ts` covers a data disc and an audio CD that fail with
+  the folder still there, and with the folder gone.

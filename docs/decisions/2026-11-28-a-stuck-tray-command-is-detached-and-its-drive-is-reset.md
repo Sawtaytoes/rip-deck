@@ -56,10 +56,10 @@ While a drive has a stuck tray child, Rip Deck sends it no second tray command
 and starts no rip on it. Two requests can each have a command in flight on one
 drive before either is found stuck, so a drive can hold more than one stuck
 child. It stays blocked until every one of them has exited. The same holds
-while the drive's USB connection is being reset, by either path. A Rip press that first closes the tray asks again
-after the close returns, because another request can have become stuck on that
-drive in the meantime. The automatic reset does **not** clear the bay record.
-The operator's Reset bay still does.
+while the drive's USB connection is being reset, by either path. A Rip press
+that first closes the tray asks again after the close returns, because another
+request can have become stuck on that drive in the meantime. The automatic
+reset does **not** clear the bay record. The operator's Reset bay still does.
 
 ## Context
 
@@ -162,6 +162,18 @@ disc is held from the bay's own memory, and a new disc is ripped.
   drive, a refused Reset bay, and a `stop()` that returns and says that the
   container cannot stop. It also proves that Reset bay is refused once
   `stop()` has begun.
+- `watcher.test.ts` also proves the order that `stop()` works in, with a rip
+  that lands only when the test says so. A stuck drive is reset before `stop()`
+  waits for a rip on another bay. A drive that was refused because a rip owned
+  it is reset after that rip has landed.
+- `watcher.test.ts` also proves that two stuck drives are reset one after
+  another, that the poll loop starts no rip on a drive the operator is
+  resetting, and that an automatic reset is not started on top of the
+  operator's Reset bay.
+- The reviewer of this change removed rules from the code one at a time to see
+  which test then failed. Eight rules had no such test, in this record and in
+  the partial-output record of the same date. Each has one now, and each of
+  those tests fails when its rule is removed.
 - `usbReset.test.ts` runs the real waits in a separate Node process that has
   nothing else to do, and asserts that the bind is written before that process
   ends. With the first wait unreferenced, the process ends after the unbind and

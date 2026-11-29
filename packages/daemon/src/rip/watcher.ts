@@ -3516,10 +3516,12 @@ export const startWatcher = (
    * re-read against the disk.
    *
    * Every look is bounded by its own watchdog
-   * (`checkPartialOutput`), and the looks run side by side. A
-   * destination that will not answer must cost the correction and
-   * never the startup, so a late answer leaves the sentences as
-   * written and the periodic re-read below gets the next chance.
+   * (`checkPartialOutput`). The looks go out one at a time, and
+   * every watchdog starts when its look is asked for, so the
+   * whole ledger is answered within one limit. A destination that
+   * will not answer must cost the correction and never the
+   * startup, so a late answer leaves the sentences as written and
+   * the periodic re-read below gets the next chance.
    */
   const withVerifiedPartialOutput = async (
     read: BayLedger,
