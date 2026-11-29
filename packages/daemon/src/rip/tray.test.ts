@@ -1,3 +1,9 @@
+import { spawn } from "node:child_process"
+import { once } from "node:events"
+import { mkdtemp, readFile, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { dirname, join } from "node:path"
+import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 import {
   buildTrayArgs,
@@ -23,6 +29,7 @@ const fakeDeps = (input: {
   result?: TrayProcessResult
   isNeverSettling?: boolean
   onKill?: () => void
+  onRelease?: () => void
   onSpawn?: (params: {
     command: string
     args: string[]
@@ -33,6 +40,7 @@ const fakeDeps = (input: {
 
     return {
       kill: () => input.onKill?.(),
+      release: () => input.onRelease?.(),
       settled:
         input.isNeverSettling === true
           ? new Promise<TrayProcessResult>(() => {})
@@ -46,6 +54,49 @@ const fakeDeps = (input: {
     }
   },
 })
+
+/**
+ * A child in an uninterruptible kernel wait, as a fake.
+ *
+ * `kill` is delivered and does NOTHING, which is what SIGKILL does
+ * to a process the kernel holds in D state. `letGo` is the drive
+ * leaving the bus: the only event that ends such a wait.
+ */
+const unkillableDeps = () => {
+  let killCount = 0
+  let releaseCount = 0
+  let letGo = (): void => {}
+
+  const settled = new Promise<TrayProcessResult>(
+    (resolve) => {
+      letGo = () =>
+        resolve({
+          exitCode: null,
+          stderr: "",
+          spawnErrorCode: null,
+        })
+    },
+  )
+
+  const deps: TrayDeps = {
+    startProcess: () => ({
+      kill: () => {
+        killCount += 1
+      },
+      release: () => {
+        releaseCount += 1
+      },
+      settled,
+    }),
+  }
+
+  return {
+    deps,
+    letGo: () => letGo(),
+    getKillCount: () => killCount,
+    getReleaseCount: () => releaseCount,
+  }
+}
 
 describe("resolveEjectCommand", () => {
   it("defaults to the bare binary", () => {
@@ -216,6 +267,159 @@ describe("runTrayCommand", () => {
     expect(isKilled).toBe(true)
   })
 
+  it("returns when the child never exits and ignores SIGKILL", async () => {
+    // The 2026-09-11 failure. A drive in SCSI error recovery held
+    // `eject` in an uninterruptible wait; SIGKILL was sent and did
+    // nothing. The command must still answer, must let go of the
+    // child, and must SAY that a child was left behind — the
+    // watcher frees the drive from that report.
+    const child = unkillableDeps()
+
+    const result = await runTrayCommand(
+      {
+        action: "open",
+        devPath: "/dev/sr3",
+        eject: resolveEjectCommand(undefined),
+        timeoutMs: 20,
+        killGraceMs: 20,
+      },
+      child.deps,
+    )
+
+    expect(result.isSuccessful).toBe(false)
+    expect(result.isTimedOut).toBe(true)
+    expect(child.getKillCount()).toBe(1)
+    expect(child.getReleaseCount()).toBe(1)
+    expect(result.stuckChild).toBeDefined()
+    expect(result.detail).toContain("stuck inside the kernel")
+  })
+
+  it("reports the stuck child's exit when the kernel lets go", async () => {
+    const child = unkillableDeps()
+
+    const result = await runTrayCommand(
+      {
+        action: "close",
+        devPath: "/dev/sr3",
+        eject: resolveEjectCommand(undefined),
+        timeoutMs: 20,
+        killGraceMs: 20,
+      },
+      child.deps,
+    )
+
+    let hasExited = false
+    void result.stuckChild?.exited.then(() => {
+      hasExited = true
+    })
+
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(hasExited).toBe(false)
+
+    child.letGo()
+    await result.stuckChild?.exited
+
+    expect(hasExited).toBe(true)
+  })
+
+  it("does not call a child stuck when the kill lands in the grace", async () => {
+    // A slow drive is not a wedged one. The child here dies as
+    // soon as it is killed, so nothing is released and nothing is
+    // reported for the watcher to reset.
+    let resolveSettled = (
+      _result: TrayProcessResult,
+    ): void => {}
+    let releaseCount = 0
+
+    const result = await runTrayCommand(
+      {
+        action: "open",
+        devPath: "/dev/sr3",
+        eject: resolveEjectCommand(undefined),
+        timeoutMs: 20,
+        killGraceMs: 2_000,
+      },
+      {
+        startProcess: () => ({
+          kill: () =>
+            resolveSettled({
+              exitCode: null,
+              stderr: "",
+              spawnErrorCode: null,
+            }),
+          release: () => {
+            releaseCount += 1
+          },
+          settled: new Promise<TrayProcessResult>(
+            (resolve) => {
+              resolveSettled = resolve
+            },
+          ),
+        }),
+      },
+    )
+
+    expect(result.isTimedOut).toBe(true)
+    expect(result.stuckChild).toBeUndefined()
+    expect(releaseCount).toBe(0)
+    expect(result.detail).not.toContain("stuck")
+  })
+
+  it("abandons a command in flight when the daemon stops", async () => {
+    // Shutdown must not wait out a 20-second watchdog: a container
+    // runtime sends SIGKILL after ten.
+    const child = unkillableDeps()
+    const shutdown = new AbortController()
+
+    const pending = runTrayCommand(
+      {
+        action: "open",
+        devPath: "/dev/sr3",
+        eject: resolveEjectCommand(undefined),
+        timeoutMs: 60_000,
+        killGraceMs: 20,
+        signal: shutdown.signal,
+      },
+      child.deps,
+    )
+
+    shutdown.abort()
+
+    const result = await pending
+
+    expect(result.isSuccessful).toBe(false)
+    // Not a timeout: the drive was never given its 20 seconds.
+    expect(result.isTimedOut).toBe(false)
+    expect(result.detail).toContain("shutting down")
+    expect(child.getKillCount()).toBe(1)
+    expect(result.stuckChild).toBeDefined()
+  })
+
+  it("spawns nothing once the daemon is already stopping", async () => {
+    const shutdown = new AbortController()
+    shutdown.abort()
+
+    let spawnCount = 0
+
+    const result = await runTrayCommand(
+      {
+        action: "open",
+        devPath: "/dev/sr3",
+        eject: resolveEjectCommand(undefined),
+        signal: shutdown.signal,
+      },
+      fakeDeps({
+        onSpawn: () => {
+          spawnCount += 1
+        },
+      }),
+    )
+
+    expect(spawnCount).toBe(0)
+    expect(result.isSuccessful).toBe(false)
+    expect(result.stuckChild).toBeUndefined()
+  })
+
   it("reports success only on exit 0", async () => {
     const result = await runTrayCommand(
       {
@@ -236,6 +440,79 @@ describe("runTrayCommand", () => {
   })
 })
 
+/**
+ * The one assertion a fake cannot make.
+ *
+ * A child process and its stderr pipe are referenced handles, so
+ * Node stays alive for as long as either is open. That is the
+ * user-space half of the 2026-09-11 failure: the daemon printed
+ * "Stopped." and never exited. So this runs the REAL
+ * `defaultTrayDeps` in a real Node process, against a real child
+ * that outlives the kill, and asserts the process exits by
+ * itself while that child is still running.
+ */
+describe("the real tray process", () => {
+  it("lets Node exit while an abandoned child is still alive", async () => {
+    const fixturePath = fileURLToPath(
+      new URL(
+        "./testFixtures/abandonedTrayChild.ts",
+        import.meta.url,
+      ),
+    )
+    const workDir = await mkdtemp(
+      join(tmpdir(), "rip-deck-tray-"),
+    )
+    const pidFilePath = join(workDir, "child.pid")
+
+    const fixture = spawn(
+      process.execPath,
+      ["--import", "tsx", fixturePath, pidFilePath],
+      {
+        cwd: dirname(fixturePath),
+        stdio: ["ignore", "pipe", "pipe"],
+      },
+    )
+
+    let stdout = ""
+    let stderr = ""
+    fixture.stdout.on("data", (chunk: Buffer) => {
+      stdout += chunk.toString()
+    })
+    fixture.stderr.on("data", (chunk: Buffer) => {
+      stderr += chunk.toString()
+    })
+
+    // The fixture's child sleeps for a minute. If the fixture
+    // waited for it, this would run into the test's own timeout.
+    const [exitCode] = (await once(fixture, "close")) as [
+      number | null,
+    ]
+
+    expect(stderr).toBe("")
+    expect(exitCode).toBe(0)
+    expect(JSON.parse(stdout)).toEqual({
+      isStuck: true,
+      isTimedOut: true,
+    })
+
+    const childPid = Number(
+      await readFile(pidFilePath, "utf8"),
+    )
+
+    try {
+      // Signal 0 delivers nothing and throws when the process is
+      // gone, so not throwing is the proof that the child
+      // outlived the process that abandoned it.
+      expect(() => process.kill(childPid, 0)).not.toThrow()
+    } finally {
+      // The test's own cleanup. Unlike the fixture's `kill`,
+      // this one is real.
+      process.kill(childPid, "SIGKILL")
+      await rm(workDir, { recursive: true })
+    }
+  }, 30_000)
+})
+
 describe("TRAY_TUNING", () => {
   it("bounds a tray command well under a rip's patience", () => {
     // Not a claim about trays (they take about a second) — a
@@ -243,5 +520,12 @@ describe("TRAY_TUNING", () => {
     expect(
       TRAY_TUNING.commandTimeoutMs,
     ).toBeLessThanOrEqual(30_000)
+  })
+
+  it("gives a killed child seconds, not a second watchdog", () => {
+    // A container runtime waits ten seconds between SIGTERM and
+    // SIGKILL. The grace, the reset of a stuck drive and the rest
+    // of shutdown all have to fit inside that.
+    expect(TRAY_TUNING.killGraceMs).toBeLessThanOrEqual(3_000)
   })
 })

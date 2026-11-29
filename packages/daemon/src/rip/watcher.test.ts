@@ -3905,6 +3905,525 @@ describe("startWatcher reset_bay", () => {
   })
 })
 
+/* ------------------------------------------------------------ *
+ * A tray child the kernel will not let die.
+ * ------------------------------------------------------------ */
+
+/**
+ * The 2026-09-11 failure: a drive in SCSI error recovery held two
+ * `eject` children in an uninterruptible wait, SIGKILL did
+ * nothing, and the container could not stop.
+ *
+ * ⚠️ **What these prove and what they cannot.** They prove the
+ * watcher's half: one stuck child costs one bay, never a second
+ * child behind it, never a reset of a bay a rip owns, and `stop()`
+ * returns. They cannot prove the kernel's half — that the reset
+ * really ends the wait — because that needs a wedged drive.
+ * `tray.test.ts` proves Node itself exits past an abandoned child.
+ */
+describe("startWatcher stuck tray child", () => {
+  const SLOT_8 = "2-1.1.2.4.4.3"
+
+  /**
+   * A `runTray` whose child on one device never exits and ignores
+   * SIGKILL. `letGo` is the drive leaving the bus.
+   */
+  const stuckTrayOn = (stuckDevPath: string) => {
+    const moved: { action: string; devPath: string }[] = []
+    let letGo = (): void => {}
+    let exited = new Promise<void>((resolve) => {
+      letGo = resolve
+    })
+
+    const runTray: WatcherDeps["runTray"] = async (
+      params,
+    ) => {
+      moved.push({
+        action: params.action,
+        devPath: params.devPath,
+      })
+
+      if (params.devPath !== stuckDevPath) {
+        return {
+          isSuccessful: true,
+          isCommandMissing: false,
+          isTimedOut: false,
+          exitCode: 0,
+          detail:
+            params.action === "open" ? "opened" : "closed",
+        }
+      }
+
+      return {
+        isSuccessful: false,
+        isCommandMissing: false,
+        isTimedOut: true,
+        exitCode: null,
+        detail:
+          "the drive did not answer within 20000ms, so the " +
+          "tray command was abandoned. The command is still " +
+          "stuck inside the kernel",
+        stuckChild: { exited },
+      }
+    }
+
+    return {
+      runTray,
+      moved,
+      /** The kernel lets the child go, and the next one is new. */
+      letGo: () => {
+        letGo()
+        exited = new Promise<void>((resolve) => {
+          letGo = resolve
+        })
+      },
+    }
+  }
+
+  const twoDrives = (
+    sizes: { slot9?: number; slot8?: number } = {},
+  ): ProbedDrive[] => [
+    probedDrive({
+      driveId: SLOT_9,
+      kernelName: "sr0",
+      sizeSectors: sizes.slot9 ?? EMPTY_TRAY_SECTORS,
+    }),
+    probedDrive({
+      driveId: SLOT_8,
+      kernelName: "sr1",
+      sizeSectors: sizes.slot8 ?? EMPTY_TRAY_SECTORS,
+    }),
+  ]
+
+  /** Real waits would cost a test seconds for no extra proof. */
+  const quickStuckTray = {
+    resetTimeoutMs: 200,
+    exitGraceMs: 20,
+    stopWaitMs: 200,
+  }
+
+  const openBay = (driveId: string) => ({
+    request: {
+      kind: "open_bay" as const,
+      target: { driveId },
+    },
+  })
+
+  it("costs one bay, resets that drive only, and still shuts down", async () => {
+    const tray = stuckTrayOn("/dev/sr0")
+    const resetDrive = vi.fn(async () => {})
+
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+        stuckTray: quickStuckTray,
+      },
+      watcherDeps({
+        probeDrives: async () => twoDrives(),
+        runBayRip: async () => {
+          throw new Error("no rip may start in this test")
+        },
+        runTray: tray.runTray,
+        resetDrive,
+      }),
+    )
+
+    await watcher.tickNow()
+
+    const stuck = await watcher.runTrayCommand(
+      openBay(SLOT_9),
+    )
+
+    expect(stuck.counts.failed).toBe(1)
+    expect(stuck.message).toContain("still stuck")
+    // The exact drive, by its own USB id. Never a hub, never the
+    // other bay.
+    expect(resetDrive.mock.calls).toEqual([
+      [{ driveId: SLOT_9, kernelName: "sr0" }],
+    ])
+
+    // A later command for ANOTHER slot is not held up by it.
+    const other = await watcher.runTrayCommand(
+      openBay(SLOT_8),
+    )
+
+    expect(other.counts.failed).toBe(0)
+    expect(tray.moved).toContainEqual({
+      action: "open",
+      devPath: "/dev/sr1",
+    })
+
+    // The child never exits in this test. `stop()` returns
+    // anyway, and tries the stuck drive once more on the way out.
+    await watcher.stop()
+
+    expect(resetDrive).toHaveBeenCalledTimes(2)
+    expect(resetDrive).toHaveBeenLastCalledWith({
+      driveId: SLOT_9,
+      kernelName: "sr0",
+    })
+  })
+
+  it("moves the tray again once the reset has freed the drive", async () => {
+    const tray = stuckTrayOn("/dev/sr0")
+    // The reset is what makes the drive leave the bus, and the
+    // drive leaving the bus is what ends the child's wait.
+    const resetDrive = vi.fn(async () => {
+      tray.letGo()
+    })
+
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+        stuckTray: quickStuckTray,
+      },
+      watcherDeps({
+        probeDrives: async () => twoDrives(),
+        runBayRip: async () => {
+          throw new Error("no rip may start in this test")
+        },
+        runTray: tray.runTray,
+        resetDrive,
+      }),
+    )
+
+    await watcher.tickNow()
+
+    const first = await watcher.runTrayCommand(
+      openBay(SLOT_9),
+    )
+
+    expect(first.message).toContain("which freed it")
+    expect(resetDrive).toHaveBeenCalledTimes(1)
+
+    // Nothing is stuck any more, so the next press reaches the
+    // drive again instead of being answered with a reset.
+    await watcher.runTrayCommand(openBay(SLOT_9))
+
+    expect(
+      tray.moved.filter(
+        (move) => move.devPath === "/dev/sr0",
+      ),
+    ).toHaveLength(2)
+
+    // And shutdown has nothing left to free.
+    tray.letGo()
+    await flush()
+    await watcher.stop()
+
+    expect(resetDrive).toHaveBeenCalledTimes(2)
+  })
+
+  it("never sends a second child behind a stuck one", async () => {
+    const tray = stuckTrayOn("/dev/sr0")
+    const resetDrive = vi.fn(async () => {})
+
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+        stuckTray: quickStuckTray,
+      },
+      watcherDeps({
+        probeDrives: async () => twoDrives(),
+        runBayRip: async () => {
+          throw new Error("no rip may start in this test")
+        },
+        runTray: tray.runTray,
+        resetDrive,
+      }),
+    )
+
+    await watcher.tickNow()
+    await watcher.runTrayCommand(openBay(SLOT_9))
+
+    const again = await watcher.runTrayCommand(
+      openBay(SLOT_9),
+    )
+
+    // One child, however many presses. The second press is
+    // answered with the guarded reset instead.
+    expect(
+      tray.moved.filter(
+        (move) => move.devPath === "/dev/sr0",
+      ),
+    ).toHaveLength(1)
+    expect(again.counts.failed).toBe(1)
+    expect(again.message).toContain("earlier tray command")
+    expect(resetDrive).toHaveBeenCalledTimes(2)
+
+    await watcher.stop()
+  })
+
+  it("never resets a bay that a rip owns", async () => {
+    // A rip can start between a tray command and its watchdog:
+    // Close is pressed on a loaded bay, the disc reads, the poll
+    // loop starts the rip, and only then does the tray child turn
+    // out to be stuck. Resetting the drive now would destroy the
+    // rip, so the reset is refused until the rip has landed.
+    const ripper = controllableRipper()
+    const resetDrive = vi.fn(async () => {})
+    let drives = twoDrives()
+    let finishTray = (_result: {
+      exited: Promise<void>
+    }): void => {}
+
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+        stuckTray: quickStuckTray,
+      },
+      watcherDeps({
+        probeDrives: async () => drives,
+        runBayRip: ripper.runBayRip,
+        runTray: async () =>
+          await new Promise((resolve) => {
+            finishTray = (stuckChild) =>
+              resolve({
+                isSuccessful: false,
+                isCommandMissing: false,
+                isTimedOut: true,
+                exitCode: null,
+                detail: "the tray command was abandoned",
+                stuckChild,
+              })
+          }),
+        resetDrive,
+      }),
+    )
+
+    // Empty trays settle, so the disc that appears next is a
+    // fresh insert and rips.
+    await watcher.tickNow()
+    await watcher.tickNow()
+
+    const pending = watcher.runTrayCommand({
+      request: {
+        kind: "close_bay",
+        target: { driveId: SLOT_9 },
+      },
+    })
+    await flush()
+
+    drives = twoDrives({ slot9: BLURAY_SECTORS })
+    await watcher.tickNow()
+
+    expect(ripper.started).toHaveLength(1)
+
+    finishTray({ exited: new Promise<void>(() => {}) })
+
+    const report = await pending
+
+    expect(report.message).toContain("a rip is using it")
+    expect(resetDrive).not.toHaveBeenCalled()
+
+    // `stop()` cancels the rip first and frees the drive after.
+    await watcher.stop()
+
+    expect(resetDrive.mock.calls).toEqual([
+      [{ driveId: SLOT_9, kernelName: "sr0" }],
+    ])
+  })
+
+  it("starts no rip on a drive whose tray command is stuck", async () => {
+    const ripper = controllableRipper()
+    const tray = stuckTrayOn("/dev/sr0")
+    let drives = twoDrives()
+
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+        stuckTray: quickStuckTray,
+      },
+      watcherDeps({
+        probeDrives: async () => drives,
+        runBayRip: ripper.runBayRip,
+        runTray: tray.runTray,
+        resetDrive: async () => {},
+      }),
+    )
+
+    await watcher.tickNow()
+    await watcher.tickNow()
+    await watcher.runTrayCommand(openBay(SLOT_9))
+
+    // A disc is now readable on the stuck drive. It waits.
+    drives = twoDrives({ slot9: BLURAY_SECTORS })
+    await watcher.tickNow()
+
+    expect(ripper.started).toHaveLength(0)
+
+    // The kernel lets the child go, and the same disc rips.
+    tray.letGo()
+    await flush()
+    await watcher.tickNow()
+
+    expect(ripper.started).toHaveLength(1)
+
+    await watcher.stop()
+  })
+
+  it("keeps the bay's record when it resets a stuck drive", async () => {
+    // Unlike the operator's Reset bay, which clears the record on
+    // purpose. A finished disc must still be held after the drive
+    // returns to the bus, never ripped a second time.
+    const ripper = controllableRipper()
+    const tray = stuckTrayOn("/dev/sr0")
+
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+        stuckTray: quickStuckTray,
+      },
+      watcherDeps({
+        probeDrives: async () =>
+          twoDrives({ slot9: BLURAY_SECTORS }),
+        runBayRip: ripper.runBayRip,
+        runTray: tray.runTray,
+        resetDrive: async () => {
+          tray.letGo()
+        },
+      }),
+    )
+
+    await watcher.tickNow()
+    ripper.finish(SLOT_9, {
+      kind: "failed",
+      detail: "stall_timeout",
+    })
+    await flush()
+
+    await watcher.runTrayCommand(openBay(SLOT_9))
+
+    const bay = watcher
+      .getBays()
+      .find((candidate) => candidate.driveId === SLOT_9)
+
+    expect(bay?.phase).toBe("done")
+    expect(bay?.outcome?.detail).toBe("stall_timeout")
+
+    await watcher.tickNow()
+
+    expect(ripper.started).toHaveLength(1)
+
+    await watcher.stop()
+  })
+
+  it("abandons a tray command in flight when it stops", async () => {
+    const signals: (AbortSignal | undefined)[] = []
+
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+        stuckTray: quickStuckTray,
+      },
+      watcherDeps({
+        probeDrives: async () => twoDrives(),
+        runBayRip: async () => {
+          throw new Error("no rip may start in this test")
+        },
+        // The real `runTrayCommand` contract: it waits for the
+        // drive until the signal says the daemon is stopping.
+        runTray: async ({ signal }) => {
+          signals.push(signal)
+
+          return await new Promise((resolve) => {
+            signal?.addEventListener("abort", () =>
+              resolve({
+                isSuccessful: false,
+                isCommandMissing: false,
+                isTimedOut: false,
+                exitCode: null,
+                detail:
+                  "Rip Deck is shutting down, so the tray " +
+                  "command was abandoned",
+              }),
+            )
+          })
+        },
+      }),
+    )
+
+    await watcher.tickNow()
+
+    const pending = watcher.runTrayCommand({
+      request: { kind: "open_trays" },
+    })
+    await flush()
+
+    await watcher.stop()
+
+    const report = await pending
+
+    // The first bay was abandoned and the second was never
+    // touched: one `runTray` call, two failed bays.
+    expect(signals).toHaveLength(1)
+    expect(report.counts.failed).toBe(2)
+    expect(report.message).toContain("shutting down")
+  })
+
+  it("stops even when a tray command never returns at all", async () => {
+    // Belt and braces. A `runTray` that ignores its signal must
+    // still not be able to hold `stop()` open.
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+        stuckTray: { ...quickStuckTray, stopWaitMs: 30 },
+      },
+      watcherDeps({
+        probeDrives: async () => twoDrives(),
+        runBayRip: async () => {
+          throw new Error("no rip may start in this test")
+        },
+        runTray: async () => await new Promise(() => {}),
+      }),
+    )
+
+    await watcher.tickNow()
+
+    void watcher.runTrayCommand(openBay(SLOT_9))
+    await flush()
+
+    await expect(watcher.stop()).resolves.toBeUndefined()
+  })
+
+  it("refuses a command that arrives after it has stopped", async () => {
+    const tray = stuckTrayOn("/dev/none")
+
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+      },
+      watcherDeps({
+        probeDrives: async () => twoDrives(),
+        runBayRip: async () => {
+          throw new Error("no rip may start in this test")
+        },
+        runTray: tray.runTray,
+      }),
+    )
+
+    await watcher.tickNow()
+    await watcher.stop()
+
+    const report = await watcher.runTrayCommand(
+      openBay(SLOT_9),
+    )
+
+    expect(report.counts.failed).toBe(1)
+    expect(report.message).toContain("shutting down")
+    expect(tray.moved).toEqual([])
+  })
+})
+
 describe("startWatcher stall watchdog", () => {
   const hung = (action: "alert" | "abandon") => ({
     kind: "hung" as const,
