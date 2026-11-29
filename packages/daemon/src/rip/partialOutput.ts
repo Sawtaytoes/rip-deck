@@ -1,4 +1,7 @@
-import { incompleteDirName, pathExists } from "./destination.ts"
+import {
+  incompleteDirName,
+  pathExists,
+} from "./destination.ts"
 
 /**
  * The "partial output" sentence of a failed rip, kept true.
@@ -90,7 +93,10 @@ export const partialOutputClause = async (
   incompletePath: string,
   deps: PartialOutputDeps = defaultDeps,
 ): Promise<string> => {
-  const state = await checkPartialOutput(incompletePath, deps)
+  const state = await checkPartialOutput(
+    incompletePath,
+    deps,
+  )
 
   if (state === "present") {
     return `. ${keptPartialOutputSentence(incompletePath)}`

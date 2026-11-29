@@ -4424,6 +4424,264 @@ describe("startWatcher stuck tray child", () => {
   })
 })
 
+/* ------------------------------------------------------------ *
+ * A latched sentence about a folder that can go away.
+ * ------------------------------------------------------------ */
+
+/**
+ * "Partial output KEPT at …" is frozen onto the bay the moment a
+ * rip fails, and the card repeats it for as long as the disc sits
+ * there. The folder is deleted or renamed in the meantime. On
+ * 2026-09-11 a `stall_timeout` bay still said it after the folder
+ * was gone, so the bay re-reads its own sentence against the disk.
+ */
+describe("startWatcher partial-output sentences", () => {
+  const KEPT_PATH = `/media/Disc-Rips/.rip-deck-incomplete-${LEDGER_JOB_UUID}`
+  const STORED = `stall_timeout (exit null). Partial output KEPT at ${KEPT_PATH}`
+  const WITHDRAWN =
+    `stall_timeout (exit null). Partial output was kept at ${KEPT_PATH}, ` +
+    "but that folder is no longer there"
+
+  const oneLoadedDrive = (): ProbedDrive[] => [
+    probedDrive({
+      driveId: SLOT_9,
+      kernelName: "sr0",
+      sizeSectors: BLURAY_SECTORS,
+    }),
+  ]
+
+  it("rewords a latched sentence once its folder is removed", async () => {
+    const ripper = controllableRipper()
+    const written: BayLedger[] = []
+    const present = new Set([KEPT_PATH])
+    let nowMs = 1_000_000
+    let tableChanges = 0
+
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+        handlers: {
+          onBayTableChanged: () => {
+            tableChanges += 1
+          },
+        },
+      },
+      {
+        ...watcherDeps({
+          probeDrives: async () => oneLoadedDrive(),
+          runBayRip: ripper.runBayRip,
+          writeLedger: async ({ ledger }) => {
+            written.push(ledger)
+          },
+        }),
+        doesPathExist: async (path) => present.has(path),
+        now: () => nowMs,
+      },
+    )
+
+    await watcher.tickNow()
+    ripper.finish(SLOT_9, {
+      kind: "failed",
+      failureReason: "stall_timeout",
+      detail: STORED,
+    })
+    await flush()
+
+    // The folder is there, so the sentence is true and stays.
+    nowMs += WATCHER_TUNING.partialOutputRecheckMs + 1
+    await watcher.tickNow()
+    await flush()
+
+    expect(watcher.getBays()[0].outcome?.detail).toBe(
+      STORED,
+    )
+
+    const changesBefore = tableChanges
+
+    // Removed: from the leftovers panel, or by hand.
+    present.clear()
+    nowMs += WATCHER_TUNING.partialOutputRecheckMs + 1
+    await watcher.tickNow()
+    await flush()
+
+    const bay = watcher.getBays()[0]
+
+    expect(bay.outcome?.detail).toBe(WITHDRAWN)
+    // The copy a power cycle re-holds the disc from says the
+    // same thing.
+    expect(bay.lastFinished?.outcome.detail).toBe(WITHDRAWN)
+    // Only the sentence moved. The disc is still held.
+    expect(bay.phase).toBe("done")
+    expect(bay.outcome?.failureReason).toBe("stall_timeout")
+    // Written down, so a restart reads the corrected sentence,
+    // and announced, so the dashboard re-reads the bay now.
+    expect(written.at(-1)?.records[0].outcome.detail).toBe(
+      WITHDRAWN,
+    )
+    expect(tableChanges).toBe(changesBefore + 1)
+
+    await watcher.tickNow()
+    expect(ripper.started).toHaveLength(1)
+
+    await watcher.stop()
+  })
+
+  it("looks about once a minute, not on every poll", async () => {
+    const ripper = controllableRipper()
+    let lookCount = 0
+    let nowMs = 1_000_000
+
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+      },
+      {
+        ...watcherDeps({
+          probeDrives: async () => oneLoadedDrive(),
+          runBayRip: ripper.runBayRip,
+        }),
+        doesPathExist: async () => {
+          lookCount += 1
+          return true
+        },
+        now: () => nowMs,
+      },
+    )
+
+    await watcher.tickNow()
+    ripper.finish(SLOT_9, {
+      kind: "failed",
+      detail: STORED,
+    })
+    await flush()
+
+    nowMs += WATCHER_TUNING.partialOutputRecheckMs + 1
+    await watcher.tickNow()
+    await flush()
+
+    const looksAfterFirst = lookCount
+
+    expect(looksAfterFirst).toBe(1)
+
+    // Two more polls inside the same minute.
+    nowMs += WATCHER_TUNING.pollIntervalMs
+    await watcher.tickNow()
+    await flush()
+
+    nowMs += WATCHER_TUNING.pollIntervalMs
+    await watcher.tickNow()
+    await flush()
+
+    expect(lookCount).toBe(looksAfterFirst)
+
+    await watcher.stop()
+  })
+
+  it("re-reads the ledger's sentences before a restart replays them", async () => {
+    // A restart is the loudest replay there is: the sentence goes
+    // onto a "held on startup" note and onto the adopted card.
+    const notes: string[] = []
+
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+        handlers: {
+          onBayNote: (event) => {
+            notes.push(event.message)
+          },
+        },
+      },
+      {
+        ...watcherDeps({
+          probeDrives: async () => oneLoadedDrive(),
+          runBayRip: async () => {
+            throw new Error("a held disc must not rip")
+          },
+          readLedger: async () => ({
+            version: BAY_LEDGER_VERSION,
+            hasPriorState: true,
+            trayCommands: [],
+            records: [
+              {
+                driveId: SLOT_9,
+                phase: "done",
+                sizeSectors: BLURAY_SECTORS,
+                discName: "PROJECT_BLUE",
+                discType: "bluray",
+                destinationPath: null,
+                jobUuid: LEDGER_JOB_UUID,
+                outcome: {
+                  kind: "failed",
+                  failureReason: "stall_timeout",
+                  detail: STORED,
+                },
+                isLoadedDismissed: false,
+                updatedAtMs: 1,
+              },
+            ],
+          }),
+        }),
+        // Removed while the previous daemon was running.
+        doesPathExist: async () => false,
+      },
+    )
+
+    await watcher.tickNow()
+
+    expect(notes).toEqual([
+      `held on startup — ${WITHDRAWN}`,
+    ])
+    expect(watcher.getBays()[0].outcome?.detail).toBe(
+      WITHDRAWN,
+    )
+    expect(watcher.getBays()[0].phase).toBe("done")
+
+    await watcher.stop()
+  })
+
+  it("leaves a sentence alone when the disk will not answer", async () => {
+    const ripper = controllableRipper()
+    let nowMs = 1_000_000
+
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+      },
+      {
+        ...watcherDeps({
+          probeDrives: async () => oneLoadedDrive(),
+          runBayRip: ripper.runBayRip,
+        }),
+        doesPathExist: async () => {
+          throw new Error("ESTALE")
+        },
+        now: () => nowMs,
+      },
+    )
+
+    await watcher.tickNow()
+    ripper.finish(SLOT_9, {
+      kind: "failed",
+      detail: STORED,
+    })
+    await flush()
+
+    nowMs += WATCHER_TUNING.partialOutputRecheckMs + 1
+    await watcher.tickNow()
+    await flush()
+
+    expect(watcher.getBays()[0].outcome?.detail).toBe(
+      STORED,
+    )
+
+    await watcher.stop()
+  })
+})
+
 describe("startWatcher stall watchdog", () => {
   const hung = (action: "alert" | "abandon") => ({
     kind: "hung" as const,

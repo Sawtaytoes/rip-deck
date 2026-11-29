@@ -479,7 +479,9 @@ describe("listing the history over HTTP", () => {
     await mkdir(kept, { recursive: true })
 
     // Still there, so still said, word for word.
-    expect((await list()).rips[0].outcome_detail).toBe(stored)
+    expect((await list()).rips[0].outcome_detail).toBe(
+      stored,
+    )
 
     await rm(kept, { recursive: true })
 

@@ -111,6 +111,12 @@ import {
   summariseLoadedDiscs,
 } from "./loadedDiscs.ts"
 import {
+  findPartialOutputClaim,
+  keptPartialOutputSentence,
+  partialOutputClause,
+  verifyPartialOutputClaim,
+} from "./partialOutput.ts"
+import {
   ISOLATED_DISC_INDEX,
   type MakemkvCommand,
   type RipIsolation,
@@ -124,12 +130,6 @@ import {
   type RipHistoryRecord,
   ripHistoryPath,
 } from "./ripHistory.ts"
-import {
-  findPartialOutputClaim,
-  keptPartialOutputSentence,
-  partialOutputClause,
-  verifyPartialOutputClaim,
-} from "./partialOutput.ts"
 import { type RipJobResult, runRipJob } from "./ripJob.ts"
 import { waitForSettledMedia } from "./settle.ts"
 import {
@@ -2209,7 +2209,9 @@ export const ripDataDisc = async (context: {
           : "empty_output",
       detail:
         verification.reason +
-        (await partialOutputClause(prepared.incompletePath)),
+        (await partialOutputClause(
+          prepared.incompletePath,
+        )),
       warnings,
       // Every unrecovered sector is a read error, and reporting
       // zero here on a disc the drive could not read would put
@@ -3551,7 +3553,12 @@ export const startWatcher = (
     const claims = [...bays.values()].flatMap((bay) =>
       bay.outcome !== null &&
       findPartialOutputClaim(bay.outcome.detail) !== null
-        ? [{ driveId: bay.driveId, detail: bay.outcome.detail }]
+        ? [
+            {
+              driveId: bay.driveId,
+              detail: bay.outcome.detail,
+            },
+          ]
         : [],
     )
 
@@ -3571,7 +3578,11 @@ export const startWatcher = (
       .then((checked) => {
         let hasChanged = false
 
-        for (const { driveId, detail, verified } of checked) {
+        for (const {
+          driveId,
+          detail,
+          verified,
+        } of checked) {
           if (verified === detail) continue
 
           const current = bays.get(driveId)
@@ -3580,11 +3591,15 @@ export const startWatcher = (
 
           bays.set(driveId, {
             ...current,
-            outcome: { ...current.outcome, detail: verified },
+            outcome: {
+              ...current.outcome,
+              detail: verified,
+            },
             // The bay's own copy of the same sentence, which is
             // what a power cycle re-holds the disc from.
             lastFinished:
-              current.lastFinished?.outcome.detail === detail
+              current.lastFinished?.outcome.detail ===
+              detail
                 ? {
                     ...current.lastFinished,
                     outcome: {
