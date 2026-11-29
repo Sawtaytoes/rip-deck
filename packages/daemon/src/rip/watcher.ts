@@ -4541,10 +4541,17 @@ export const startWatcher = (
         // surface as an unhandled rejection after the watchdog
         // has won. The drive stays marked until the reset really
         // ends, so a second one is never started on top of it.
-        const work = resetDrive({
-          driveId: params.driveId,
-          kernelName: params.kernelName,
-        })
+        //
+        // Called inside a `then`, so a `resetDrive` that throws
+        // before it returns a promise is a failed reset too, and
+        // the drive is still unmarked afterwards.
+        const work = Promise.resolve()
+          .then(() =>
+            resetDrive({
+              driveId: params.driveId,
+              kernelName: params.kernelName,
+            }),
+          )
           .then(
             (): string | null => null,
             (error: unknown): string | null =>
