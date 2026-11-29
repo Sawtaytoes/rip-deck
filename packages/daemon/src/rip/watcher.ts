@@ -331,8 +331,10 @@ export const WATCHER_TUNING = {
    * once while the daemon shuts down.
    *
    * While the daemon runs, the answer is one. At shutdown nobody
-   * can press again, so `stop()` still tries the next stuck
-   * drive. Two is the cap. A reset the kernel will not finish
+   * can press again, so the next stuck drive is still reset.
+   * Two is the cap. It counts every guarded reset whose turn
+   * comes after `stop()` has begun, and not only the ones that
+   * `stop()` starts itself. A reset the kernel will not finish
    * keeps one of Node's four file-system threads, a
    * partial-output look that has not come back may keep a third,
    * and the rips that are landing need the last one for the
@@ -4639,9 +4641,9 @@ export const startWatcher = (
    *    stale `srN` name can never reset a hub or another bay.
    *  - **One reset at a time, and never two on one drive.** A
    *    reset that outlasts its watchdog still counts: nothing
-   *    else is started until it ends. `stop()` alone may start
-   *    one more, on another drive, because nobody can press
-   *    again once the daemon has gone.
+   *    else is started until it ends. Once `stop()` has begun,
+   *    one more may start, on another drive, because nobody can
+   *    press again once the daemon has gone.
    *  - **It does not repeat.** One attempt per call. A caller is a
    *    tray press, a Rip press, or `stop()`; nothing here retries.
    *
@@ -4684,13 +4686,16 @@ export const startWatcher = (
         // One guarded reset at a time means its WRITES, and not
         // only the wait for them (`overdueResetDriveIds`).
         //
-        // ⚠️ `stop()` may start one more. While the daemon runs,
-        // a drive behind an overdue reset waits, because the
-        // operator can press again. At shutdown nobody can, and
-        // a drive that is not reset keeps a container from
-        // stopping. Every rip has been cancelled by then, so a
-        // second bus event can only reach a rip that is already
-        // ending.
+        // ⚠️ Once `stop()` has begun, one more may start: for
+        // `stop()` itself, for a tray command that was in flight,
+        // or for a press that was already waiting here. The limit
+        // is read when the turn comes, and not when the press
+        // arrived. While the daemon runs, a drive behind an
+        // overdue reset waits, because the operator can press
+        // again. At shutdown nobody can, and a drive that is not
+        // reset keeps a container from stopping. Every rip has
+        // been cancelled by then, so a second bus event can only
+        // reach a rip that is already ending.
         const overdueResetLimit = isStopped
           ? WATCHER_TUNING.overdueResetLimitAtStop
           : 1

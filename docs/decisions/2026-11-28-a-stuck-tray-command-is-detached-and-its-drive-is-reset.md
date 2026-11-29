@@ -148,8 +148,8 @@ disc is held from the bay's own memory, and a new disc is ripped.
   later. The log names the bay and says that the container cannot stop. This
   needs two drives that are stuck at the same time and a reset that takes more
   than ten seconds. [A later decision](2026-11-28-at-shutdown-one-more-stuck-drive-is-reset-while-a-reset-is-still-out.md)
-  changes this bullet: `stop()` now resets one more stuck drive, and stops at
-  two.
+  changes this bullet: once `stop()` has begun, one more stuck drive is reset,
+  and no third reset starts while two are out.
 - A SIGKILL that lands between the unbind and the bind leaves the drive unbound
   until it is replugged, rebound, or power-cycled. The daemon's own exit does
   not, because of the hold above.

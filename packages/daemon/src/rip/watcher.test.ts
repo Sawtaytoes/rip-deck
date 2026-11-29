@@ -4940,7 +4940,7 @@ describe("startWatcher stuck tray child", () => {
 
       // One more, and not two more.
       expect(resetDrive).toHaveBeenCalledTimes(2)
-      // All three still hold the container, and each is named.
+      // All three still hold the container: one line for each.
       expect(
         errors.mock.calls
           .flat()
@@ -5049,7 +5049,7 @@ describe("startWatcher stuck tray child", () => {
         driveId: SLOT_8,
         kernelName: "sr1",
       })
-      // All three still hold the container, and each is named.
+      // All three still hold the container: one line for each.
       expect(
         errors.mock.calls
           .flat()

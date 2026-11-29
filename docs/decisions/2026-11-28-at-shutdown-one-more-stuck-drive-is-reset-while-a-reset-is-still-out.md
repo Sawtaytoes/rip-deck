@@ -12,9 +12,9 @@
 While the daemon runs, Rip Deck starts no automatic USB reset while another one
 is out past its ten-second limit. That rule stays.
 
-At shutdown, `stop()` goes one reset past that limit. While one reset is out
-past its limit, `stop()` still resets the next stuck drive. While two are out,
-it starts no third.
+At shutdown, Rip Deck goes one reset past that limit. Once `stop()` has begun,
+the next stuck drive is still reset while one reset is out past its limit.
+While two are out, no third starts.
 
 The limit of two is one limit for every automatic reset that starts after
 `stop()` has begun: the resets that `stop()` starts itself, the reset of a tray
