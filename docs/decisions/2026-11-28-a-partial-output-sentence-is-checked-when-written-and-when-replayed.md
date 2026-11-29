@@ -97,7 +97,10 @@ again.
   `stall_timeout` report: never created, still there, removed since, and there
   again. It also covers a look that never comes back, that no second look is
   sent behind it, that the looks of one page go out one at a time, and that a
-  page behind a look that hangs is answered within one time limit.
+  page behind a look that hangs is answered within one time limit. A look
+  asked while another has not come back is answered at once. After a page ran
+  out of time behind one slow look, the looks that only waited are never sent,
+  and the next look goes out as usual.
 - `historyEndpoint.test.ts` and `watcher.test.ts` cover the replay on the
   History page, on a running bay, and after a restart. Both cover a disk that
   never answers, and `watcher.test.ts` covers the claim being put back. It also

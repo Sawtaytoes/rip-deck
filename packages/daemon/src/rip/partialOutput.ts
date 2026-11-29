@@ -149,12 +149,12 @@ export const checkPartialOutput = async (
 
   const look = gate.tail.then(
     async (): Promise<PartialOutputState> => {
-      // Asked again, because this look waited its turn. The
-      // caller may have stopped waiting, and the look before
-      // this one may be the one that did not come back.
-      if (!isWanted || gate.unansweredCount > 0) {
-        return "unknown"
-      }
+      // The caller may have stopped waiting while this look
+      // waited its turn. Nobody would read the answer, so the
+      // `stat` is not sent. (No look is still out at this point:
+      // a turn comes only after the look before it has come
+      // back.)
+      if (!isWanted) return "unknown"
 
       isOut = true
 

@@ -228,6 +228,94 @@ describe("looking for a partial-output folder", () => {
     expect(Date.now() - startedAtMs).toBeLessThan(6 * 40)
   })
 
+  it("⚠️ looks again after a page ran out of time behind one slow look", async () => {
+    // Three rows asked together, and the disk is slow to answer
+    // the first. All three run out of time: one while its `stat`
+    // was out, and two while they waited their turn. Only the
+    // first is a look that has not come back. When it does come
+    // back, the two behind it are not sent, because nobody waits
+    // for them any more, and the next look goes out as usual.
+    const asked: string[] = []
+    let comeBack: (isThere: boolean) => void = () => {}
+    let isDiskSlow = true
+
+    const deps = {
+      doesPathExist: async (path: string) => {
+        asked.push(path)
+
+        return isDiskSlow
+          ? await new Promise<boolean>((resolve) => {
+              comeBack = resolve
+            })
+          : true
+      },
+      checkTimeoutMs: 20,
+    }
+
+    expect(
+      await Promise.all(
+        ["/a", "/b", "/c"].map((path) =>
+          checkPartialOutput(path, deps),
+        ),
+      ),
+    ).toEqual(["unknown", "unknown", "unknown"])
+    expect(asked).toEqual(["/a"])
+
+    // The disk answers the first look at last.
+    isDiskSlow = false
+    comeBack(true)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    // The two that were given up on are never sent.
+    expect(asked).toEqual(["/a"])
+
+    // The disk is healthy again, and so is the gate.
+    expect(await checkPartialOutput("/d", deps)).toBe(
+      "present",
+    )
+    expect(await checkPartialOutput("/e", deps)).toBe(
+      "present",
+    )
+    expect(asked).toEqual(["/a", "/d", "/e"])
+  })
+
+  it("answers at once, with no wait, while a look has not come back", async () => {
+    // A look that waited out its own limit behind a dead disk
+    // would hold the History page for that limit every time.
+    let comeBack: (isThere: boolean) => void = () => {}
+
+    const deps = {
+      doesPathExist: async () =>
+        await new Promise<boolean>((resolve) => {
+          comeBack = resolve
+        }),
+      checkTimeoutMs: 20,
+    }
+
+    expect(await checkPartialOutput("/first", deps)).toBe(
+      "unknown",
+    )
+
+    // A limit that the next look must not wait for.
+    deps.checkTimeoutMs = 60_000
+
+    let giveUp: ReturnType<typeof setTimeout> | undefined
+    const answer = await Promise.race([
+      checkPartialOutput("/second", deps),
+      new Promise<"waited">((resolve) => {
+        giveUp = setTimeout(() => {
+          resolve("waited")
+        }, 2_000)
+      }),
+    ])
+
+    clearTimeout(giveUp)
+
+    expect(answer).toBe("unknown")
+
+    comeBack(false)
+  })
+
   it("bounds a real look to a few seconds", () => {
     // The History page waits for one look per row that makes a
     // claim, so this bound is how long a dead destination can
