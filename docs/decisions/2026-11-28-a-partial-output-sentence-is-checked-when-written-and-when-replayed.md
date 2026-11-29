@@ -26,6 +26,12 @@ A disk that will not answer changes nothing. The sentence stays as it is. Each
 look at the disk is given three seconds, so a destination that has stopped
 answering cannot hold the History page or the daemon's startup.
 
+The three seconds limit the wait and not the look itself, because a `stat`
+cannot be cancelled. So the looks go out one at a time, and a look that has not
+come back is the last one sent until it does. Every look in between is
+`unknown` at once. A destination that has stopped answering then keeps one of
+the daemon's four file-system threads and no more.
+
 The history file is not edited. The History endpoint rewords the sentence in its
 answer only. The bay ledger is current state, so the corrected sentence is
 written back to it.
@@ -70,14 +76,32 @@ again.
 - **A look with no time limit.** One hung look would hold the History page for
   as long as the destination stayed silent, and it would be the last look the
   bay re-read ever made.
+- **A time limit alone.** Each look that ran out of time would leave its `stat`
+  behind on a file-system thread. The bay re-read would add one each minute,
+  and one History page could add several at once. After four, every file call
+  in the daemon would wait behind them: the drive probe, the ledger write, and
+  the two writes of a USB reset.
+
+## What this does not fix
+
+- One `stat` on a destination that never answers is still out. A process with
+  a file call in flight does not end by itself, so the daemon then waits for
+  the runtime's SIGKILL at shutdown.
+- The two other closing sentences, `No partial output was left` and
+  `Rip Deck could not check whether partial output is at <path>`, are written
+  once and are not re-read.
 
 ## Evidence
 
 - `partialOutput.test.ts` covers the states of one folder for a
   `stall_timeout` report: never created, still there, removed since, and there
-  again. It also covers a look that never comes back.
+  again. It also covers a look that never comes back, that no second look is
+  sent behind it, that the looks of one page go out one at a time, and that a
+  page behind a look that hangs is answered within one time limit.
 - `historyEndpoint.test.ts` and `watcher.test.ts` cover the replay on the
   History page, on a running bay, and after a restart. Both cover a disk that
-  never answers, and `watcher.test.ts` covers the claim being put back.
+  never answers, and `watcher.test.ts` covers the claim being put back. It also
+  covers the bay re-read sending nothing while a look is still out, and looking
+  again once that look has come back.
 - `cyanripJob.test.ts` covers an audio CD whose folder is gone before the rip
   is abandoned.

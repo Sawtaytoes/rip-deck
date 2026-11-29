@@ -120,7 +120,7 @@ describe("looking for a partial-output folder", () => {
     // look that has not come back is the last one sent until it
     // does.
     const asked: string[] = []
-    let comeBack = (_isThere: boolean): void => {}
+    let comeBack: (isThere: boolean) => void = () => {}
     let isDiskAnswering = false
 
     const deps = {

@@ -2799,6 +2799,9 @@ const describeStuckTrayReset = (
   }
 }
 
+/** A guarded reset outlasted its watchdog. */
+const RESET_OVERDUE = Symbol("stuck-tray-reset-overdue")
+
 /** A tray that was not moved, and why. */
 const unmovedTray = (detail: string): TrayResult => ({
   isSuccessful: false,
@@ -2876,6 +2879,20 @@ export const startWatcher = (
    * guarded reset or by the operator's Reset bay.
    */
   const resettingDriveIds = new Set<string>()
+  /**
+   * Drives whose guarded reset outlasted its watchdog and has
+   * still not ended.
+   *
+   * ⚠️ A reset is two file writes, and a write the kernel will
+   * not finish keeps one of Node's four file-system threads. So
+   * while one reset is overdue, no other guarded reset is
+   * started, on this drive or on any other: each one could cost
+   * another thread, and the drive probe and the ledger share
+   * them. The operator is told to turn the drive off and on, and
+   * not to press again. A drive leaves this set when its reset
+   * ends.
+   */
+  const overdueResetDriveIds = new Set<string>()
   /** When the latched partial-output sentences were last re-read. */
   let partialOutputCheckedAtMs: number | null = null
   let isPartialOutputCheckInFlight = false
@@ -4526,7 +4543,9 @@ export const startWatcher = (
    *  - **`resetUsbDrive` proves the target.** It refuses unless
    *    the kernel device belongs to this bay's own USB port, so a
    *    stale `srN` name can never reset a hub or another bay.
-   *  - **One reset at a time, and never two on one drive.**
+   *  - **One reset at a time, and never two on one drive.** A
+   *    reset that outlasts its watchdog still counts: nothing
+   *    else is started until it ends.
    *  - **It does not repeat.** One attempt per call. A caller is a
    *    tray press, a Rip press, or `stop()`; nothing here retries.
    *
@@ -4557,7 +4576,23 @@ export const startWatcher = (
         // By an earlier guarded reset that outran its watchdog,
         // or by the operator's Reset bay.
         if (resettingDriveIds.has(params.driveId)) {
-          return { kind: "already_resetting" }
+          return overdueResetDriveIds.has(params.driveId)
+            ? {
+                kind: "failed",
+                reason:
+                  "an earlier reset of this drive has not finished",
+              }
+            : { kind: "already_resetting" }
+        }
+
+        // One guarded reset at a time means its WRITES, and not
+        // only the wait for them (`overdueResetDriveIds`).
+        if (overdueResetDriveIds.size > 0) {
+          return {
+            kind: "failed",
+            reason:
+              "an earlier reset of another drive has not finished",
+          }
         }
 
         resettingDriveIds.add(params.driveId)
@@ -4588,18 +4623,32 @@ export const startWatcher = (
           )
           .finally(() => {
             resettingDriveIds.delete(params.driveId)
+            overdueResetDriveIds.delete(params.driveId)
           })
 
         const failure = await firstValueFrom(
           from(work).pipe(
             raceWith(
-              unrefTimeout<string | null>({
+              unrefTimeout<typeof RESET_OVERDUE>({
                 delayMs: stuckResetTimeoutMs,
-                value: "the reset did not finish in time",
+                value: RESET_OVERDUE,
               }),
             ),
           ),
         )
+
+        if (failure === RESET_OVERDUE) {
+          // Still running, and it may never end. The mark stays
+          // until it does, and it now says more than "wait".
+          if (resettingDriveIds.has(params.driveId)) {
+            overdueResetDriveIds.add(params.driveId)
+          }
+
+          return {
+            kind: "failed",
+            reason: "the reset did not finish in time",
+          }
+        }
 
         if (failure !== null) {
           return { kind: "failed", reason: failure }
@@ -4651,6 +4700,17 @@ export const startWatcher = (
     driveId: string
     devPath: string
   }): Promise<string> => {
+    // ⚠️ Not "press again in a few seconds". This reset has
+    // outlasted its watchdog and may never end, and nothing here
+    // starts another one on top of it.
+    if (overdueResetDriveIds.has(params.driveId)) {
+      return (
+        "Rip Deck started to reset this drive's USB connection, " +
+        "and that reset has not finished. Turn the drive off " +
+        "and on again"
+      )
+    }
+
     // A reset that is running is the answer already, whether or
     // not a stuck child is why it runs.
     if (
@@ -5332,6 +5392,17 @@ export const startWatcher = (
     }
 
     if (params.action === "reset_bay") {
+      // ⚠️ Not after `stop()` began. The API stays open until the
+      // watcher has stopped, and `stop()` does not wait for this
+      // reset: it would be a drive taken off the bus by a process
+      // that is on its way out.
+      if (isStopped) {
+        return {
+          ok: false,
+          msg: "Rip Deck is shutting down. It did not reset this bay.",
+        }
+      }
+
       if (
         bay.phase === "starting" ||
         bay.phase === "ripping"
@@ -5360,7 +5431,9 @@ export const startWatcher = (
       if (resettingDriveIds.has(params.driveId)) {
         return {
           ok: false,
-          msg: "Rip Deck is already resetting this drive's USB connection. Try again in a few seconds.",
+          msg: overdueResetDriveIds.has(params.driveId)
+            ? "Rip Deck started to reset this drive's USB connection, and that reset has not finished. Turn the drive off and on again."
+            : "Rip Deck is already resetting this drive's USB connection. Try again in a few seconds.",
         }
       }
 

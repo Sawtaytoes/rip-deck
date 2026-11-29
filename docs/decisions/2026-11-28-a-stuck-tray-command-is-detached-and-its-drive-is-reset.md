@@ -21,6 +21,8 @@ three things about it.
    as `stuckChild`. Node no longer waits for it.
 2. **It never waits for a tray child at shutdown.** `stop()` abandons every
    tray command in flight at once. It does not wait for the rest of a watchdog.
+   A tray command, a Rip press, or a Reset bay press that arrives after
+   `stop()` began is refused.
 3. **It resets that drive's USB connection.** The watcher calls the existing
    `resetUsbDrive` for the exact drive: at once after the child is found stuck,
    again when the operator presses a tray or Rip control for that bay, and once
@@ -37,6 +39,11 @@ them:
 - One automatic reset runs at a time. A drive is never reset twice at once:
   the operator's Reset bay is refused while an automatic reset of that drive
   runs, and an automatic reset is not started while Reset bay runs.
+- A reset that outlasts its ten-second watchdog still counts as running. A
+  reset is two file writes, and a write the kernel will not finish keeps one of
+  the daemon's four file-system threads. So Rip Deck starts no other automatic
+  reset, on that drive or on any other, until that one ends. It tells the
+  operator to turn the drive off and on, and it does not say to press again.
 - Nothing retries by itself. Each reset follows a tray press, a Rip press, or
   the shutdown.
 - A reset that has written the unbind also writes the bind. `resetUsbDrive`
@@ -111,9 +118,13 @@ disc is held from the bay's own memory, and a new disc is ripped.
   off the bus, or a rip owns the bay until after the runtime's SIGKILL. The
   container then still cannot stop. The log names the bay and says so.
 - Drives that are stuck at the same time are freed one after another at
-  shutdown, and each reset takes about three seconds. A container runtime's
-  default stop grace of ten seconds covers one stuck drive with room to spare.
-  The example compose file sets thirty seconds for that reason.
+  shutdown. Each reset takes about three seconds when it works and up to
+  twelve when it does not. A container runtime's default stop grace of ten
+  seconds covers one stuck drive with room to spare. The example compose file
+  sets thirty seconds for that reason.
+- A reset whose write never returns cannot be undone or repeated from inside
+  the daemon. The drive stays blocked, nothing else is reset automatically,
+  and the container cannot stop until the drive is turned off and on.
 - A SIGKILL that lands between the unbind and the bind leaves the drive unbound
   until it is replugged, rebound, or power-cycled. The daemon's own exit does
   not, because of the hold above.
@@ -142,6 +153,15 @@ disc is held from the bay's own memory, and a new disc is ripped.
 - `watcher.test.ts` also proves that a drive with two stuck children takes no
   third command until both have exited. With an entry for the newest child
   alone, the third command is sent as soon as that child exits.
+- `watcher.test.ts` also proves that a failed disc and a finished disc are both
+  still held after the drive leaves the bus, returns empty, and reads the same
+  disc again. With a reset that clears the bay record, the disc is ripped a
+  second time.
+- `watcher.test.ts` also proves that nothing is started on top of a reset that
+  never finishes: no second reset of that drive, no reset of another stuck
+  drive, a refused Reset bay, and a `stop()` that returns and says that the
+  container cannot stop. It also proves that Reset bay is refused once
+  `stop()` has begun.
 - `usbReset.test.ts` runs the real waits in a separate Node process that has
   nothing else to do, and asserts that the bind is written before that process
   ends. With the first wait unreferenced, the process ends after the unbind and
