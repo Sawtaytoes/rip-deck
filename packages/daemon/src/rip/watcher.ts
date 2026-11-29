@@ -22,6 +22,7 @@ import {
   firstValueFrom,
   from,
   lastValueFrom,
+  map,
   mergeMap,
   type Observable,
   of,
@@ -128,6 +129,7 @@ import {
   type EjectCommand,
   resolveEjectCommand,
   runTrayCommand,
+  TRAY_TUNING,
   type TrayResult,
 } from "./tray.ts"
 import {
@@ -296,6 +298,26 @@ export const WATCHER_TUNING = {
    * a guarantee worth betting nine bays on.
    */
   probeTimeoutMs: 3_000,
+
+  /**
+   * How long one USB reset of a drive with a stuck tray command
+   * may take before the watcher stops waiting for it.
+   *
+   * The reset itself spends three seconds waiting for the drive
+   * to leave the bus and return, so this is slack for a slow
+   * kernel and not a guess about drives.
+   */
+  stuckTrayResetTimeoutMs: 10_000,
+
+  /**
+   * How long a stuck tray child gets to exit after its drive was
+   * reset.
+   *
+   * The kernel ends the child's wait when the drive leaves the
+   * bus, so a child that is still alive after this did not
+   * respond to the reset.
+   */
+  stuckTrayExitGraceMs: 2_000,
 
   /**
    * Consecutive empty-tray readings needed to re-arm a bay.
@@ -2436,6 +2458,11 @@ export type WatcherDeps = {
     action: "open" | "close"
     devPath: string
     eject: EjectCommand
+    /**
+     * Fires at `stop()`, so a shutdown never waits out a tray
+     * command's watchdog.
+     */
+    signal?: AbortSignal
   }) => Promise<TrayResult>
   resetDrive?: (input: {
     driveId: string
@@ -2566,12 +2593,28 @@ export type WatcherInput = {
    * been asked whether a rip owns it.
    */
   publishTowerPowerOff?: () => void
+  /**
+   * Tests only. Shorter waits around a stuck tray command, so a
+   * test of a child that never exits does not take real seconds.
+   * Production reads `WATCHER_TUNING` and `TRAY_TUNING`.
+   */
+  stuckTray?: {
+    resetTimeoutMs?: number
+    exitGraceMs?: number
+    stopWaitMs?: number
+  }
 }
 
 export type RunningWatcher = {
   /** One poll, driven by hand. Never overlaps a timer tick. */
   tickNow: () => Promise<void>
-  /** Cancel every running rip and wait for them to land. */
+  /**
+   * Cancel every running rip and wait for them to land.
+   *
+   * Never waits for a tray child. A tray command in flight is
+   * abandoned, and a drive that still holds a stuck tray child is
+   * reset so the process can exit.
+   */
   stop: () => Promise<void>
   getBays: () => BayState[]
   /**
@@ -2651,6 +2694,77 @@ type BayDispatch = {
   explicitName: string | null
 }
 
+/** One tray child that outlived SIGKILL. */
+type StuckTray = {
+  /** The `srN` name the child was aimed at. */
+  kernelName: string
+  /** Resolves when the kernel lets the child go. */
+  exited: Promise<void>
+}
+
+/** What a guarded reset of a stuck drive came to. */
+type StuckTrayReset =
+  /** The reset ran and the stuck child exited. */
+  | { kind: "freed" }
+  /** The child exited by itself, so no reset was sent. */
+  | { kind: "exited_first" }
+  /** The reset ran and the child is still there. */
+  | { kind: "still_stuck" }
+  /** A rip owns the bay. The drive was not touched. */
+  | { kind: "refused_ripping" }
+  | { kind: "failed"; reason: string }
+
+/**
+ * What the operator is told about a guarded reset.
+ *
+ * No closing full stop: `buildTrayCommandMessage` appends a
+ * failed bay's detail to its own sentence.
+ */
+const describeStuckTrayReset = (
+  reset: StuckTrayReset,
+): string => {
+  switch (reset.kind) {
+    case "freed":
+      return (
+        "Rip Deck reset this drive's USB connection, which " +
+        "freed it. Press the button again when the drive is back"
+      )
+
+    case "exited_first":
+      return (
+        "The stuck command then ended without a reset. Press " +
+        "the button again"
+      )
+
+    case "still_stuck":
+      return (
+        "Rip Deck reset this drive's USB connection, but the " +
+        "command is still stuck. Turn the drive off and on again"
+      )
+
+    case "refused_ripping":
+      return (
+        "Rip Deck did not reset the drive, because a rip is " +
+        "using it"
+      )
+
+    case "failed":
+      return (
+        "Rip Deck could not reset this drive's USB connection " +
+        `(${reset.reason}). Turn the drive off and on again`
+      )
+  }
+}
+
+/** A tray that was not moved, and why. */
+const unmovedTray = (detail: string): TrayResult => ({
+  isSuccessful: false,
+  isCommandMissing: false,
+  isTimedOut: false,
+  exitCode: null,
+  detail,
+})
+
 export const startWatcher = (
   input: WatcherInput,
   deps: WatcherDeps = defaultWatcherDeps,
@@ -2696,6 +2810,35 @@ export const startWatcher = (
   let previousPresence = new Map<string, boolean>()
   let usbTransitions: UsbTransition[] = []
   let usbStability: UsbStability = STABLE_USB
+
+  /**
+   * Tray children the kernel will not let die, one per drive at
+   * most.
+   *
+   * A drive in SCSI error recovery holds `eject` in an
+   * uninterruptible wait that SIGKILL cannot end. `runTray`
+   * detaches such a child and reports it. This map is what stops
+   * a second child being sent behind the first, what stops a rip
+   * starting on a drive that cannot answer, and what `stop()`
+   * reads to free those drives before the process exits
+   * ([decision](docs/decisions/2026-11-28-a-stuck-tray-command-is-detached-and-its-drive-is-reset.md)).
+   *
+   * An entry removes itself when its child exits. Never
+   * persisted: it describes processes, and they do not outlive
+   * this one.
+   */
+  const stuckTrays = new Map<string, StuckTray>()
+  /** Drives whose USB connection is being reset right now. */
+  const resettingDriveIds = new Set<string>()
+  /** Tray moves in flight, so `stop()` can let them finish. */
+  const trayMovesInFlight = new Set<Promise<TrayResult>>()
+  /** Fires at `stop()`. Every tray command in flight is abandoned. */
+  const shutdown = new AbortController()
+  /**
+   * One reset at a time, on any drive: the drives share one
+   * powered USB tree, and bus events on it stay serial.
+   */
+  let resetQueue: Promise<unknown> = Promise.resolve()
 
   /**
    * Write the latched bays down, if they have changed.
@@ -3521,11 +3664,24 @@ export const startWatcher = (
           bay = readopted
         }
 
-        const action = decideBayAction({
+        const decided = decideBayAction({
           bay,
           observation,
           isSlotAvailable: input.governor.hasCapacity(),
         })
+
+        // ⚠️ A drive with a tray command stuck inside the kernel
+        // cannot read a disc. A rip started on it would also put
+        // the guarded USB reset out of reach, because
+        // `resetStuckDrive` refuses a bay that a rip owns. Hold
+        // until the child exits, which clears the entry.
+        const action: BayDecision =
+          decided.action === "start" && isTrayBlocked(driveId)
+            ? {
+                action: "hold",
+                reason: "a tray command is stuck on this drive",
+              }
+            : decided
 
         if (action.action !== "start") {
           bays.set(
@@ -4083,6 +4239,328 @@ export const startWatcher = (
         }
   }
 
+  const stuckResetTimeoutMs =
+    input.stuckTray?.resetTimeoutMs ??
+    WATCHER_TUNING.stuckTrayResetTimeoutMs
+  const stuckExitGraceMs =
+    input.stuckTray?.exitGraceMs ??
+    WATCHER_TUNING.stuckTrayExitGraceMs
+
+  /** No tray command and no rip may be sent to this drive now. */
+  const isTrayBlocked = (driveId: string): boolean =>
+    stuckTrays.has(driveId) || resettingDriveIds.has(driveId)
+
+  /**
+   * Write down a tray child that outlived SIGKILL.
+   *
+   * The entry removes itself when the child exits, and only then:
+   * the child's own exit is the one direct sign that the kernel
+   * has let go of the drive.
+   */
+  const rememberStuckTray = (params: {
+    driveId: string
+    kernelName: string
+    exited: Promise<void>
+  }): void => {
+    const entry: StuckTray = {
+      kernelName: params.kernelName,
+      exited: params.exited,
+    }
+    const { label } = placementForDriveId(params.driveId)
+
+    stuckTrays.set(params.driveId, entry)
+
+    console.warn(
+      `[tray] ${label}: a tray command outlived SIGKILL. It ` +
+        "is stuck inside the kernel and was detached.",
+    )
+
+    void params.exited.then(() => {
+      // Only this child's own entry. A later stuck child on the
+      // same drive has its own.
+      if (stuckTrays.get(params.driveId) !== entry) return
+
+      stuckTrays.delete(params.driveId)
+
+      console.warn(
+        `[tray] ${label}: the stuck tray command has exited.`,
+      )
+    })
+  }
+
+  /**
+   * Reset the USB connection of one drive that holds a stuck tray
+   * child. Disconnecting the drive is the only thing that ends an
+   * uninterruptible wait on it.
+   *
+   * ⚠️ **Every refusal here is a safety rule, and none is new.**
+   *
+   *  - **A bay that a rip owns is never reset.** The same refusal
+   *    the operator's Reset bay gets. It is checked here, at the
+   *    moment of the reset, because a rip can start between a tray
+   *    command and its watchdog. `isTrayBlocked` then stops a rip
+   *    starting while the reset runs.
+   *  - **`resetUsbDrive` proves the target.** It refuses unless
+   *    the kernel device belongs to this bay's own USB port, so a
+   *    stale `srN` name can never reset a hub or another bay.
+   *  - **One reset at a time, and never two on one drive.**
+   *  - **It does not repeat.** One attempt per call. A caller is a
+   *    tray press, a Rip press, or `stop()`; nothing here retries.
+   *
+   * The bay record is NOT cleared, unlike the operator's Reset
+   * bay. The drive leaves the bus and returns, which the poll loop
+   * already treats as routine: a finished disc is still held from
+   * the bay's own memory.
+   */
+  const resetStuckDrive = async (params: {
+    driveId: string
+    kernelName: string
+  }): Promise<StuckTrayReset> => {
+    const run = resetQueue.then(
+      async (): Promise<StuckTrayReset> => {
+        const stuck = stuckTrays.get(params.driveId)
+
+        // The child exited while this reset waited its turn, so
+        // the drive answered and there is nothing left to free.
+        if (stuck === undefined) return { kind: "exited_first" }
+
+        const phase = bays.get(params.driveId)?.phase
+
+        if (phase === "starting" || phase === "ripping") {
+          return { kind: "refused_ripping" }
+        }
+
+        if (resettingDriveIds.has(params.driveId)) {
+          return {
+            kind: "failed",
+            reason:
+              "an earlier reset of this drive has not finished",
+          }
+        }
+
+        resettingDriveIds.add(params.driveId)
+
+        const resetDrive = deps.resetDrive ?? resetUsbDrive
+
+        // Settled BEFORE the race, so a rejection can never
+        // surface as an unhandled rejection after the watchdog
+        // has won. The drive stays marked until the reset really
+        // ends, so a second one is never started on top of it.
+        const work = resetDrive({
+          driveId: params.driveId,
+          kernelName: params.kernelName,
+        })
+          .then(
+            (): string | null => null,
+            (error: unknown): string | null =>
+              error instanceof Error
+                ? error.message
+                : String(error),
+          )
+          .finally(() => {
+            resettingDriveIds.delete(params.driveId)
+          })
+
+        const failure = await firstValueFrom(
+          from(work).pipe(
+            raceWith(
+              unrefTimeout<string | null>({
+                delayMs: stuckResetTimeoutMs,
+                value: "the reset did not finish in time",
+              }),
+            ),
+          ),
+        )
+
+        if (failure !== null) {
+          return { kind: "failed", reason: failure }
+        }
+
+        const hasExited = await firstValueFrom(
+          from(stuck.exited).pipe(
+            map(() => true),
+            raceWith(
+              unrefTimeout<boolean>({
+                delayMs: stuckExitGraceMs,
+                value: false,
+              }),
+            ),
+          ),
+        )
+
+        return hasExited
+          ? { kind: "freed" }
+          : { kind: "still_stuck" }
+      },
+    )
+
+    // The queue outlives a reset that threw.
+    resetQueue = run.catch(() => undefined)
+
+    const reset = await run
+
+    console.warn(
+      `[tray] ${placementForDriveId(params.driveId).label}: ` +
+        `${describeStuckTrayReset(reset)}.`,
+    )
+
+    return reset
+  }
+
+  /**
+   * The answer for a drive that cannot take a command right now.
+   *
+   * ⚠️ **Never a second child behind a stuck one.** It would wait
+   * in the same kernel queue and become stuck too, and every press
+   * would add another. A press on such a drive is the operator
+   * asking for the drive, so it gets the guarded reset instead.
+   * The tray is not moved in the same press: the reset gives the
+   * drive a new `/dev/srN`, and the one this request probed is
+   * stale.
+   */
+  const answerForBlockedDrive = async (params: {
+    driveId: string
+    devPath: string
+  }): Promise<string> => {
+    if (!stuckTrays.has(params.driveId)) {
+      return (
+        "this drive's USB connection is being reset. Press " +
+        "the button again in a few seconds"
+      )
+    }
+
+    const reset = await resetStuckDrive({
+      driveId: params.driveId,
+      kernelName: basename(params.devPath),
+    })
+
+    return (
+      "an earlier tray command for this drive is still stuck " +
+      "inside the kernel, so Rip Deck did not send it another " +
+      `command. ${describeStuckTrayReset(reset)}`
+    )
+  }
+
+  /**
+   * Move one tray, and account for a child that will not die.
+   *
+   * The only caller of `deps.runTray`. A child that outlives
+   * SIGKILL is written down and its drive is reset here, inline,
+   * so the reset happens inside the serial tray loop and bus
+   * events never overlap.
+   */
+  const moveTray = async (params: {
+    driveId: string
+    devPath: string
+    action: "open" | "close"
+  }): Promise<TrayResult> => {
+    const move = (async (): Promise<TrayResult> => {
+      if (shutdown.signal.aborted) {
+        return unmovedTray(
+          "Rip Deck is shutting down, so the tray was not moved",
+        )
+      }
+
+      if (isTrayBlocked(params.driveId)) {
+        return unmovedTray(
+          await answerForBlockedDrive({
+            driveId: params.driveId,
+            devPath: params.devPath,
+          }),
+        )
+      }
+
+      const result = await deps.runTray({
+        action: params.action,
+        devPath: params.devPath,
+        eject: input.config.eject,
+        signal: shutdown.signal,
+      })
+
+      if (result.stuckChild === undefined) return result
+
+      const kernelName = basename(params.devPath)
+
+      rememberStuckTray({
+        driveId: params.driveId,
+        kernelName,
+        exited: result.stuckChild.exited,
+      })
+
+      const reset = await resetStuckDrive({
+        driveId: params.driveId,
+        kernelName,
+      })
+
+      return {
+        ...result,
+        detail: `${result.detail}. ${describeStuckTrayReset(reset)}`,
+      }
+    })()
+
+    trayMovesInFlight.add(move)
+
+    try {
+      return await move
+    } finally {
+      trayMovesInFlight.delete(move)
+    }
+  }
+
+  /**
+   * Free the drives that still hold a stuck tray child, so the
+   * process can exit.
+   *
+   * ⚠️ **This is what lets a container stop.** A detached child no
+   * longer holds Node open, but when the daemon is PID 1 of its
+   * container the kernel still waits for every process in that
+   * PID namespace before it reports the exit. A child in an
+   * uninterruptible wait keeps that open for good, whether the
+   * daemon exits by itself or is killed. Only the drive leaving
+   * the bus ends the wait.
+   *
+   * Returns the drives it refused because a rip still owned the
+   * bay, so `stop()` can come back for them once the rips land.
+   */
+  const releaseStuckTrays = async (
+    only?: ReadonlySet<string>,
+  ): Promise<Set<string>> => {
+    const refused = new Set<string>()
+
+    for (const [driveId, stuck] of [...stuckTrays]) {
+      if (only !== undefined && !only.has(driveId)) continue
+
+      // The newest `/dev/srN` if the drive is on the bus, because
+      // the name the child was aimed at may have moved since.
+      const devPath = sightings.get(driveId)?.devPath ?? null
+
+      const reset = await resetStuckDrive({
+        driveId,
+        kernelName:
+          devPath === null
+            ? stuck.kernelName
+            : basename(devPath),
+      })
+
+      if (reset.kind === "refused_ripping") {
+        refused.add(driveId)
+        continue
+      }
+
+      if (reset.kind === "still_stuck" || reset.kind === "failed") {
+        console.error(
+          `[tray] ${placementForDriveId(driveId).label}: a ` +
+            "tray command is still stuck inside the kernel. " +
+            "If this process is PID 1 of a container, the " +
+            "container cannot stop until the drive's USB " +
+            "connection is reset or the drive is turned off.",
+        )
+      }
+    }
+
+    return refused
+  }
+
   /**
    * Start a rip on one bay because a human pressed Rip.
    *
@@ -4132,6 +4610,21 @@ export const startWatcher = (
     const { base, drive } = params
     const driveId = base.driveId
 
+    // A drive with a tray command stuck inside the kernel cannot
+    // read, so a rip started now would only stall. A Rip press is
+    // the operator asking for this drive, so it gets the guarded
+    // reset, and the rip waits for the next press.
+    if (isTrayBlocked(driveId)) {
+      return {
+        ...base,
+        resultKind: "failed",
+        detail: await answerForBlockedDrive({
+          driveId,
+          devPath: drive.address.devPath,
+        }),
+      }
+    }
+
     // ⚠️ Close the tray first if rip-deck opened it. On this rig a
     // drive with an OPEN tray still reports its disc, so nothing
     // upstream can tell — and `makemkvcon` reading an open tray
@@ -4142,10 +4635,10 @@ export const startWatcher = (
     // trying to un-hold it. The three-layer settle at the top of
     // `runBayRip` covers the spin-up.
     if (params.bay?.lastTrayCommand === "open_bay") {
-      const closed = await deps.runTray({
+      const closed = await moveTray({
+        driveId,
         action: "close",
         devPath: drive.address.devPath,
-        eject: input.config.eject,
       })
 
       if (!closed.isSuccessful) {
@@ -4243,6 +4736,29 @@ export const startWatcher = (
   }): Promise<TrayCommandResponsePayload> => {
     const startedAtMs = deps.now()
     const requestId = params.requestId ?? null
+
+    // A command that arrives after `stop()` began must not start
+    // anything: the rips are being cancelled and the dispatch
+    // pipeline is closed, so a bay moved to `starting` now would
+    // sit claimed with nothing running it.
+    if (isStopped) {
+      return buildTrayCommandResponse({
+        request: params.request,
+        requestId,
+        results: [
+          {
+            driveId: "",
+            bay: null,
+            label: "the tower",
+            resultKind: "failed",
+            detail:
+              "Rip Deck is shutting down. Nothing was touched.",
+          },
+        ],
+        startedAtMs,
+        finishedAtMs: deps.now(),
+      })
+    }
 
     // Its own path: it moves no tray, it acts on the whole tower
     // rather than a set of bays, and it asks every bay one
@@ -4418,6 +4934,19 @@ export const startWatcher = (
         label: placement.name,
       }
 
+      // `stop()` began while an earlier bay was being moved. The
+      // bays that are left are reported, and none is touched.
+      if (isStopped) {
+        results.push({
+          ...base,
+          resultKind: "failed",
+          detail:
+            "Rip Deck is shutting down, so this bay was not " +
+            "touched",
+        })
+        continue
+      }
+
       const decision = decideTrayBayAction({
         request: params.request,
         bay,
@@ -4465,10 +4994,10 @@ export const startWatcher = (
         continue
       }
 
-      const result = await deps.runTray({
+      const result = await moveTray({
+        driveId,
         action: decision.action,
         devPath: drive.address.devPath,
-        eject: input.config.eject,
       })
 
       if (!result.isSuccessful) {
@@ -4674,6 +5203,12 @@ export const startWatcher = (
       isStopped = true
       pollSubscription.unsubscribe()
 
+      // ⚠️ Before anything is awaited. A tray command in flight
+      // would otherwise hold its caller for the rest of a
+      // 20-second watchdog, and a container runtime sends
+      // SIGKILL after ten.
+      shutdown.abort()
+
       // Cancel rather than abandon: E5 says no orphaned rippers,
       // and `runRipJob` escalates SIGTERM to SIGKILL on its own.
       for (const controller of controllers.values()) {
@@ -4685,7 +5220,37 @@ export const startWatcher = (
       // "and wait for them to land" half of the contract.
       dispatches.complete()
 
+      // Each tray move lets go within its kill grace, and resets
+      // a stuck drive itself on the way out (`moveTray`). Bounded
+      // all the same: a tray child is never allowed to be the
+      // reason this function does not return.
+      await firstValueFrom(
+        from(Promise.allSettled([...trayMovesInFlight])).pipe(
+          map(() => undefined),
+          raceWith(
+            unrefTimeout<undefined>({
+              delayMs:
+                input.stuckTray?.stopWaitMs ??
+                TRAY_TUNING.killGraceMs +
+                  WATCHER_TUNING.stuckTrayResetTimeoutMs +
+                  WATCHER_TUNING.stuckTrayExitGraceMs,
+              value: undefined,
+            }),
+          ),
+        ),
+      )
+
+      // NOW, and not after the rips: a rip may take its whole
+      // termination grace to land, and a drive that is still
+      // stuck when the runtime's SIGKILL arrives leaves a
+      // container that cannot stop. A bay that a rip owns is
+      // refused here and handled below.
+      const refused = await releaseStuckTrays()
+
       await dispatchesSettled
+
+      // The rips have landed, so no bay is `ripping` any more.
+      if (refused.size > 0) await releaseStuckTrays(refused)
     },
 
     getBays: () =>
