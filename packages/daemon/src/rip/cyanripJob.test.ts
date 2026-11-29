@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+import { existsSync } from "node:fs"
 import {
   mkdtemp,
   readdir,
@@ -473,7 +474,57 @@ describe("the audio-CD path under supervision", () => {
     expect(outcome.kind).toBe("failed")
     expect(outcome.failureReason).toBe("stall_timeout")
     expect(outcome.detail).toContain("No forward progress.")
-    expect(outcome.detail).toContain("Partial output KEPT")
+    // The folder this rip was given, by its own name, and it is
+    // really there: the claim is made only after looking.
+    expect(outcome.detail).toContain(
+      "Partial output KEPT at " +
+        join(
+          input.config.destinationRoot,
+          `.rip-deck-incomplete-${input.jobUuid}`,
+        ),
+    )
+  })
+
+  it("claims no partial output when a stalled CD's folder is gone", async () => {
+    // cyanrip runs with the folder as its working directory, so
+    // this script removes exactly the folder the report would
+    // name. A sentence saying "KEPT at" would then send someone
+    // to look for a folder that is not there.
+    const input = await setup(
+      "require('node:fs').rmdirSync(process.cwd()); " +
+        "setInterval(() => {}, 1000)",
+    )
+
+    const incompletePath = join(
+      input.config.destinationRoot,
+      `.rip-deck-incomplete-${input.jobUuid}`,
+    )
+
+    const outcome = await ripAudioCd({
+      input,
+      capacityBytes: 65536,
+      watchdog: {
+        assess: () => ({
+          kind: "hung",
+          // Abandoned only once the script has removed its
+          // folder, so this does not depend on how fast a
+          // process starts on a busy machine.
+          action: existsSync(incompletePath)
+            ? "alert"
+            : "abandon",
+          msSinceProgress: 0,
+          msSinceEvent: 0,
+          reason: "No forward progress.",
+        }),
+        intervalMs: 10,
+      },
+    })
+
+    expect(outcome.failureReason).toBe("stall_timeout")
+    expect(outcome.detail).not.toContain("KEPT")
+    expect(outcome.detail).toContain(
+      "No partial output was left",
+    )
   })
 
   it("hands cyanrip's progress to the bay", async () => {

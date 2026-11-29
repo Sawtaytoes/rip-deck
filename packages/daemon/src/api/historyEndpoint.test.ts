@@ -457,6 +457,105 @@ describe("listing the history over HTTP", () => {
     expect(page.oldest_at_ms).toBeNull()
   })
 
+  it("⚠️ stops saying partial output is kept once the folder is gone", async () => {
+    // The stored row is frozen at the moment the rip failed. The
+    // folder it names is not: on 2026-09-11 a `stall_timeout` row
+    // still said "KEPT at" after the folder had been removed.
+    const kept = join(
+      tmpRoot,
+      ".rip-deck-incomplete-e7874a8b-cbf6-473d-a1c5-a6a8466b6d0f",
+    )
+    const stored = `stall_timeout (exit null). Partial output KEPT at ${kept}`
+
+    await seed([
+      record({
+        outcome: {
+          kind: "failed",
+          failureReason: "stall_timeout",
+          detail: stored,
+        },
+      }),
+    ])
+    await mkdir(kept, { recursive: true })
+
+    // Still there, so still said, word for word.
+    expect((await list()).rips[0].outcome_detail).toBe(
+      stored,
+    )
+
+    await rm(kept, { recursive: true })
+
+    const detail = (await list()).rips[0].outcome_detail
+
+    expect(detail).not.toContain("KEPT at")
+    expect(detail).toContain(
+      `Partial output was kept at ${kept}, but that folder ` +
+        "is no longer there",
+    )
+  })
+
+  it("leaves a partial-output claim alone when the disk will not answer", async () => {
+    const stored =
+      "stall_timeout (exit null). Partial output KEPT at " +
+      "/media/Disc-Rips/.rip-deck-incomplete-abc"
+
+    await seed([
+      record({
+        outcome: { kind: "failed", detail: stored },
+      }),
+    ])
+
+    const result = await handleHistoryList({
+      stateDir: tmpRoot,
+      params: new URLSearchParams(),
+      readLogExists: null,
+      partialOutput: {
+        doesPathExist: async () => {
+          throw new Error("EIO")
+        },
+      },
+    })
+
+    expect(
+      "rips" in result.payload
+        ? result.payload.rips[0].outcome_detail
+        : "",
+    ).toBe(stored)
+  })
+
+  it("⚠️ answers when the disk never answers at all", async () => {
+    // A destination that has stopped answering holds a `stat` for
+    // as long as it likes. The page must not wait for it: the row
+    // comes back as stored, and the look is given up.
+    const stored =
+      "stall_timeout (exit null). Partial output KEPT at " +
+      "/media/Disc-Rips/.rip-deck-incomplete-abc"
+
+    await seed([
+      record({
+        outcome: { kind: "failed", detail: stored },
+      }),
+    ])
+
+    const result = await handleHistoryList({
+      stateDir: tmpRoot,
+      params: new URLSearchParams(),
+      readLogExists: null,
+      partialOutput: {
+        doesPathExist: async () =>
+          await new Promise<boolean>(() => {}),
+        checkTimeoutMs: 20,
+      },
+    })
+
+    expect(result.status).toBe(200)
+    expect(
+      "rips" in result.payload
+        ? result.payload.rips[0].outcome_detail
+        : "",
+    ).toBe(stored)
+  })
+
   it("answers 503 when this process was told no state directory", async () => {
     const result = await handleHistoryList({
       stateDir: null,

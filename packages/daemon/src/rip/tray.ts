@@ -1,5 +1,14 @@
 import { spawn } from "node:child_process"
-import { firstValueFrom, from, raceWith } from "rxjs"
+import {
+  firstValueFrom,
+  from,
+  fromEvent,
+  map,
+  NEVER,
+  type Observable,
+  raceWith,
+  take,
+} from "rxjs"
 import { unrefTimeout } from "./unrefTimers.ts"
 
 /**
@@ -41,8 +50,13 @@ import { unrefTimeout } from "./unrefTimers.ts"
  *     drive costs one bay rather than all nine plus the API. An
  *     in-process ioctl in the watcher's own process is precisely
  *     the call that architecture forbids. A spawned child is
- *     already off the event loop, is killable, and takes its
- *     watchdog for free.
+ *     already off the event loop and takes its watchdog for free.
+ *
+ * ⚠️ **A spawned child is NOT always killable.** A drive in SCSI
+ * error recovery holds `eject` in an uninterruptible kernel wait,
+ * and SIGKILL does nothing until that wait ends. Such a child is
+ * detached and reported as stuck (`TrayResult.stuckChild`); see
+ * `runTrayCommand` for why that matters to shutdown.
  *
  * ⚠️ **`eject` comes from the `Dockerfile`, not from the base.**
  * No `node:24-*-slim` carries one; the image installs it. That
@@ -76,6 +90,15 @@ export const TRAY_TUNING = {
    * failure mode this whole command surface exists to avoid.
    */
   commandTimeoutMs: 20_000,
+  /**
+   * How long a SIGKILLed tray child gets to die.
+   *
+   * A killable child is gone in milliseconds. One that is still
+   * alive after this is in an uninterruptible kernel wait, which
+   * is what a drive in SCSI error recovery does to `eject`. The
+   * daemon stops waiting for that child and reports it as stuck.
+   */
+  killGraceMs: 2_000,
 } as const
 
 /** Which way the tray goes. */
@@ -143,10 +166,19 @@ export type TrayProcessResult = {
   spawnErrorCode: string | null
 }
 
-/** A started child, plus the handle to give up on it. */
+/** A started child, plus the handles to give up on it. */
 export type TrayProcess = {
   settled: Promise<TrayProcessResult>
   kill: () => void
+  /**
+   * Stop this child holding the daemon's process open.
+   *
+   * A child process and its stderr pipe are referenced handles,
+   * so Node cannot exit while either is open. A child the kernel
+   * will not kill would hold the daemon open for good. `settled`
+   * still resolves if the child exits later.
+   */
+  release: () => void
 }
 
 export type TrayDeps = {
@@ -176,6 +208,12 @@ export const defaultTrayDeps: TrayDeps = {
     return {
       kill: () => {
         child.kill("SIGKILL")
+      },
+      release: () => {
+        // The pipe first: it stays open for as long as the child
+        // holds its other end, and the child may never exit.
+        child.stderr?.destroy()
+        child.unref()
       },
       settled: new Promise<TrayProcessResult>((resolve) => {
         child.once(
@@ -212,9 +250,30 @@ export type TrayResult = {
   exitCode: number | null
   /** Plain language, already fit to read out loud. */
   detail: string
+  /**
+   * The child outlived SIGKILL, so it was detached.
+   *
+   * Present only then. The child is in an uninterruptible kernel
+   * wait on this drive, and nothing in user space can end that
+   * wait. `exited` resolves if the kernel ever lets the child go,
+   * which is what a USB reset of the drive causes.
+   */
+  stuckChild?: { exited: Promise<void> }
 }
 
 const TIMED_OUT = Symbol("tray-timed-out")
+const ABANDONED = Symbol("tray-abandoned")
+
+/** Emits once, when the caller stops wanting the answer. */
+const abandonmentOf = (
+  signal: AbortSignal | undefined,
+): Observable<typeof ABANDONED> =>
+  signal === undefined
+    ? NEVER
+    : fromEvent(signal, "abort").pipe(
+        take(1),
+        map((): typeof ABANDONED => ABANDONED),
+      )
 
 /**
  * Move one tray, and never hang the caller.
@@ -224,10 +283,22 @@ const TIMED_OUT = Symbol("tray-timed-out")
  * schedules through `asyncScheduler`, whose handles are ref'd,
  * and a ref'd timer here would stop `rip-deck rip` exiting.
  *
- * On a timeout the child is SIGKILLed and the result is reported
- * as timed out. A drive wedged in D-state will not die to
- * SIGKILL either — but by then we have already answered the
- * operator, which is the whole point.
+ * ## What happens to a child that will not die
+ *
+ * On a timeout, or when `signal` fires because the daemon is
+ * stopping, the child is SIGKILLed and given `killGraceMs` to
+ * exit. A child that is still alive after that is in an
+ * uninterruptible kernel wait. It is released, so it no longer
+ * holds the daemon's process open, and it is reported as
+ * `stuckChild`.
+ *
+ * ⚠️ **Releasing the child is not enough for a container to
+ * stop.** When the daemon is PID 1 of its container, the kernel
+ * ends every process in that PID namespace before it reports the
+ * exit, and it waits for each one. A stuck child keeps that wait
+ * open however the daemon exits. The caller has to free the
+ * drive, which the watcher does with a guarded USB reset
+ * ([decision](docs/decisions/2026-11-28-a-stuck-tray-command-is-detached-and-its-drive-is-reset.md)).
  */
 export const runTrayCommand = async (
   input: {
@@ -235,9 +306,27 @@ export const runTrayCommand = async (
     devPath: string
     eject: EjectCommand
     timeoutMs?: number
+    killGraceMs?: number
+    /** Fires when the daemon stops. The command is abandoned. */
+    signal?: AbortSignal
   },
   deps: TrayDeps = defaultTrayDeps,
 ): Promise<TrayResult> => {
+  if (input.signal?.aborted === true) {
+    // Nothing was spawned, so there is no child to account for.
+    return {
+      isSuccessful: false,
+      isCommandMissing: false,
+      isTimedOut: false,
+      exitCode: null,
+      detail:
+        "Rip Deck is shutting down, so the tray was not moved",
+    }
+  }
+
+  const timeoutMs =
+    input.timeoutMs ?? TRAY_TUNING.commandTimeoutMs
+
   const process = deps.startProcess({
     command: input.eject.command,
     args: [
@@ -253,27 +342,54 @@ export const runTrayCommand = async (
     from(process.settled).pipe(
       raceWith(
         unrefTimeout<typeof TIMED_OUT>({
-          delayMs:
-            input.timeoutMs ?? TRAY_TUNING.commandTimeoutMs,
+          delayMs: timeoutMs,
           value: TIMED_OUT,
         }),
+        abandonmentOf(input.signal),
       ),
     ),
   )
 
-  if (settled === TIMED_OUT) {
+  if (settled === TIMED_OUT || settled === ABANDONED) {
     process.kill()
+
+    const hasExited = await firstValueFrom(
+      from(process.settled).pipe(
+        map(() => true),
+        raceWith(
+          unrefTimeout<boolean>({
+            delayMs:
+              input.killGraceMs ?? TRAY_TUNING.killGraceMs,
+            value: false,
+          }),
+        ),
+      ),
+    )
+
+    if (!hasExited) process.release()
+
+    const reason =
+      settled === TIMED_OUT
+        ? `the drive did not answer within ${String(timeoutMs)}ms, ` +
+          "so the tray command was abandoned"
+        : "Rip Deck is shutting down, so the tray command " +
+          "was abandoned"
 
     return {
       isSuccessful: false,
       isCommandMissing: false,
-      isTimedOut: true,
+      isTimedOut: settled === TIMED_OUT,
       exitCode: null,
-      detail:
-        `the drive did not answer within ` +
-        `${String(
-          input.timeoutMs ?? TRAY_TUNING.commandTimeoutMs,
-        )}ms, so the tray command was abandoned`,
+      detail: hasExited
+        ? reason
+        : `${reason}. The command is still stuck inside the kernel`,
+      ...(hasExited
+        ? {}
+        : {
+            stuckChild: {
+              exited: process.settled.then(() => undefined),
+            },
+          }),
     }
   }
 
