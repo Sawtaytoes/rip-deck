@@ -4614,12 +4614,161 @@ describe("startWatcher stuck tray child", () => {
       await watcher.stop()
 
       expect(resetDrive).toHaveBeenCalledTimes(1)
-      expect(errors.mock.calls.flat().join("\n")).toContain(
-        "the container cannot stop",
-      )
+      // Once for each drive that is still stuck. The drive whose
+      // reset is out is not passed over in silence.
+      expect(
+        errors.mock.calls
+          .flat()
+          .filter((line) =>
+            String(line).includes(
+              "the container cannot stop",
+            ),
+          ),
+      ).toHaveLength(2)
     } finally {
       errors.mockRestore()
     }
+  })
+
+  it("⚠️ says that the container cannot stop when the one stuck drive's reset never finishes", async () => {
+    // One drive only, so the line can come from nowhere else. A
+    // `stop()` that returned without it would report a clean
+    // shutdown of a container that cannot stop.
+    const errors = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {})
+
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+        stuckTray: {
+          ...quickStuckTray,
+          resetTimeoutMs: 40,
+        },
+      },
+      watcherDeps({
+        probeDrives: async () => twoDrives(),
+        runBayRip: async () => {
+          throw new Error("no rip may start in this test")
+        },
+        runTray: stuckTrayOn("/dev/sr0").runTray,
+        resetDrive: async () =>
+          await new Promise<void>(() => {}),
+      }),
+    )
+
+    try {
+      await watcher.tickNow()
+
+      const pressed = await watcher.runTrayCommand(
+        openBay(SLOT_9),
+      )
+
+      expect(pressed.message).toContain(
+        "did not finish in time",
+      )
+      expect(errors).not.toHaveBeenCalled()
+
+      await watcher.stop()
+
+      expect(
+        errors.mock.calls
+          .flat()
+          .filter((line) =>
+            String(line).includes(
+              "the container cannot stop",
+            ),
+          ),
+      ).toHaveLength(1)
+    } finally {
+      errors.mockRestore()
+    }
+  })
+
+  it("⚠️ resets again once a reset that was overdue has ended", async () => {
+    // Overdue is not for ever. When the slow reset ends at last,
+    // its drive is an ordinary stuck drive again, and so is every
+    // other one.
+    const neverExits = new Promise<void>(() => {})
+    const reset = heldReset()
+
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+        stuckTray: {
+          ...quickStuckTray,
+          resetTimeoutMs: 40,
+        },
+      },
+      watcherDeps({
+        probeDrives: async () => twoDrives(),
+        runBayRip: async () => {
+          throw new Error("no rip may start in this test")
+        },
+        // Every tray command on either drive becomes stuck.
+        runTray: async () => ({
+          isSuccessful: false,
+          isCommandMissing: false,
+          isTimedOut: true,
+          exitCode: null,
+          detail: "the tray command was abandoned",
+          stuckChild: { exited: neverExits },
+        }),
+        resetDrive: reset.resetDrive,
+      }),
+    )
+
+    await watcher.tickNow()
+
+    const first = await watcher.runTrayCommand(
+      openBay(SLOT_9),
+    )
+
+    expect(first.message).toContain(
+      "did not finish in time",
+    )
+
+    const other = await watcher.runTrayCommand(
+      openBay(SLOT_8),
+    )
+
+    expect(other.message).toContain(
+      "an earlier reset of another drive has not finished",
+    )
+    expect(reset.resetDrive).toHaveBeenCalledTimes(1)
+
+    // The slow reset ends at last.
+    reset.finish()
+    await flush()
+
+    const again = await watcher.runTrayCommand(
+      openBay(SLOT_9),
+    )
+
+    expect(again.message).toContain("earlier tray command")
+    expect(again.message).not.toContain("has not finished")
+    expect(reset.resetDrive).toHaveBeenCalledTimes(2)
+    expect(reset.resetDrive).toHaveBeenLastCalledWith({
+      driveId: SLOT_9,
+      kernelName: "sr0",
+    })
+
+    const otherAgain = await watcher.runTrayCommand(
+      openBay(SLOT_8),
+    )
+
+    expect(otherAgain.message).not.toContain(
+      "has not finished",
+    )
+    expect(reset.resetDrive).toHaveBeenCalledTimes(3)
+    expect(reset.resetDrive).toHaveBeenLastCalledWith({
+      driveId: SLOT_8,
+      kernelName: "sr1",
+    })
+
+    await watcher.stop()
   })
 
   it("refuses the operator's Reset bay once it has begun to stop", async () => {
@@ -5482,6 +5631,251 @@ describe("startWatcher stuck tray child", () => {
     expect(moved).toEqual(["open", "close"])
     expect(ripper.started).toHaveLength(1)
 
+    await watcher.stop()
+  })
+
+  /**
+   * A watcher on a clock the test moves, and one trip of slot 9
+   * off the bus and back as the poll loop sees it: gone for a
+   * poll, then there again. Two presence edges.
+   */
+  const flapTower = (
+    deps: Pick<WatcherDeps, "runTray" | "resetDrive">,
+  ) => {
+    let drives = twoDrives()
+    let nowMs = 1_000_000
+
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+        stuckTray: quickStuckTray,
+      },
+      {
+        ...watcherDeps({
+          probeDrives: async () => drives,
+          runBayRip: async () => {
+            throw new Error("no rip may start in this test")
+          },
+          runTray: deps.runTray,
+          resetDrive: deps.resetDrive,
+        }),
+        now: () => nowMs,
+      },
+    )
+
+    return {
+      watcher,
+      wait: (milliseconds: number) => {
+        nowMs += milliseconds
+      },
+      leaveTheBusAndReturn: async () => {
+        drives = [twoDrives()[1]]
+        nowMs += WATCHER_TUNING.pollIntervalMs
+        await watcher.tickNow()
+
+        drives = twoDrives()
+        nowMs += WATCHER_TUNING.pollIntervalMs
+        await watcher.tickNow()
+      },
+    }
+  }
+
+  it("counts a drive that leaves the bus twice with no reset as a USB flap", async () => {
+    // The control for the two tests below: the same trips off
+    // the bus, with nothing here having asked for them.
+    const tower = flapTower({
+      runTray: stuckTrayOn("/dev/none").runTray,
+      resetDrive: async () => {},
+    })
+
+    await tower.watcher.tickNow()
+    await tower.leaveTheBusAndReturn()
+    await tower.leaveTheBusAndReturn()
+
+    expect(tower.watcher.getUsbStability()).toEqual({
+      isUnstable: true,
+      flappingDriveIds: [SLOT_9],
+      transitionCount: 4,
+    })
+
+    await tower.watcher.stop()
+  })
+
+  it("⚠️ does not count its own resets of a stuck drive as a USB flap", async () => {
+    // Each reset is a disconnect and a reconnect. Two of them
+    // inside five minutes are four edges, and three raise the
+    // banner that tells the operator to try a different USB
+    // cable. The cable is fine: the daemon unbound the drive.
+    const resetDrive = vi.fn(async () => {})
+    const tower = flapTower({
+      runTray: stuckTrayOn("/dev/sr0").runTray,
+      resetDrive,
+    })
+
+    await tower.watcher.tickNow()
+
+    // The child is stuck and stays stuck, so each press resets
+    // the drive again.
+    await tower.watcher.runTrayCommand(openBay(SLOT_9))
+    await tower.leaveTheBusAndReturn()
+
+    await tower.watcher.runTrayCommand(openBay(SLOT_9))
+    await tower.leaveTheBusAndReturn()
+
+    expect(resetDrive).toHaveBeenCalledTimes(2)
+    expect(tower.watcher.getUsbStability()).toEqual({
+      isUnstable: false,
+      flappingDriveIds: [],
+      transitionCount: 0,
+    })
+
+    await tower.watcher.stop()
+  })
+
+  it("⚠️ does not count the operator's Reset bay as a USB flap", async () => {
+    const resetDrive = vi.fn(async () => {})
+    const tower = flapTower({
+      runTray: stuckTrayOn("/dev/none").runTray,
+      resetDrive,
+    })
+
+    await tower.watcher.tickNow()
+
+    for (let press = 0; press < 2; press += 1) {
+      const result = await tower.watcher.runBayAction?.({
+        driveId: SLOT_9,
+        action: "reset_bay",
+      })
+
+      expect(result?.ok).toBe(true)
+
+      await tower.leaveTheBusAndReturn()
+    }
+
+    expect(resetDrive).toHaveBeenCalledTimes(2)
+    expect(tower.watcher.getUsbStability().isUnstable).toBe(
+      false,
+    )
+
+    await tower.watcher.stop()
+  })
+
+  it("counts a drive that keeps leaving the bus after its reset has settled", async () => {
+    // The reset explains the trips that follow it closely. It
+    // does not explain a drive that is still dropping minutes
+    // later, and that one is a real fault.
+    const tower = flapTower({
+      runTray: stuckTrayOn("/dev/sr0").runTray,
+      resetDrive: async () => {},
+    })
+
+    await tower.watcher.tickNow()
+    await tower.watcher.runTrayCommand(openBay(SLOT_9))
+    await tower.leaveTheBusAndReturn()
+
+    expect(tower.watcher.getUsbStability().isUnstable).toBe(
+      false,
+    )
+
+    tower.wait(WATCHER_TUNING.ownResetSettleMs)
+    await tower.leaveTheBusAndReturn()
+    await tower.leaveTheBusAndReturn()
+
+    expect(tower.watcher.getUsbStability()).toEqual({
+      isUnstable: true,
+      flappingDriveIds: [SLOT_9],
+      transitionCount: 4,
+    })
+
+    await tower.watcher.stop()
+  })
+
+  it("counts a drive that leaves the bus after a reset that failed", async () => {
+    // A reset that could not write moved nothing on the bus, so
+    // it explains nothing. Each press on a stuck drive would
+    // otherwise excuse a real fault for another minute.
+    const resetDrive = vi.fn(async () => {
+      throw new Error(
+        "the USB control files are not mounted",
+      )
+    })
+    const tower = flapTower({
+      runTray: stuckTrayOn("/dev/sr0").runTray,
+      resetDrive,
+    })
+
+    await tower.watcher.tickNow()
+
+    await tower.watcher.runTrayCommand(openBay(SLOT_9))
+    await tower.leaveTheBusAndReturn()
+
+    await tower.watcher.runTrayCommand(openBay(SLOT_9))
+    await tower.leaveTheBusAndReturn()
+
+    expect(resetDrive).toHaveBeenCalledTimes(2)
+    expect(tower.watcher.getUsbStability()).toEqual({
+      isUnstable: true,
+      flappingDriveIds: [SLOT_9],
+      transitionCount: 4,
+    })
+
+    await tower.watcher.stop()
+  })
+
+  it("counts another drive that leaves the bus while one is being reset", async () => {
+    // Only the drive that was reset is excused. A second drive
+    // that drops in the same seconds is not this daemon's doing.
+    const reset = heldReset()
+    let drives = twoDrives()
+    let nowMs = 1_000_000
+
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+        stuckTray: {
+          ...quickStuckTray,
+          resetTimeoutMs: 5_000,
+        },
+      },
+      {
+        ...watcherDeps({
+          probeDrives: async () => drives,
+          runBayRip: async () => {
+            throw new Error("no rip may start in this test")
+          },
+          runTray: stuckTrayOn("/dev/sr0").runTray,
+          resetDrive: reset.resetDrive,
+        }),
+        now: () => nowMs,
+      },
+    )
+
+    await watcher.tickNow()
+
+    const pressed = watcher.runTrayCommand(openBay(SLOT_9))
+    await flush()
+
+    // Slot 8 drops and returns twice while slot 9 is in its reset.
+    for (let trip = 0; trip < 2; trip += 1) {
+      drives = [twoDrives()[0]]
+      nowMs += WATCHER_TUNING.pollIntervalMs
+      await watcher.tickNow()
+
+      drives = twoDrives()
+      nowMs += WATCHER_TUNING.pollIntervalMs
+      await watcher.tickNow()
+    }
+
+    expect(watcher.getUsbStability()).toEqual({
+      isUnstable: true,
+      flappingDriveIds: [SLOT_8],
+      transitionCount: 4,
+    })
+
+    reset.finish()
+    await pressed
     await watcher.stop()
   })
 })

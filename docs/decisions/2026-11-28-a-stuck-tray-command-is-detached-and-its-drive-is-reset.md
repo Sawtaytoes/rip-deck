@@ -61,6 +61,16 @@ that first closes the tray asks again after the close returns, because another
 request can have become stuck on that drive in the meantime. The automatic
 reset does **not** clear the bay record. The operator's Reset bay still does.
 
+A reset by Rip Deck is not counted as a USB flap. The reset is a disconnect and
+a reconnect, and the flap warning counts those. Two resets of one drive inside
+five minutes would raise the warning that tells the operator to try a different
+USB cable, and the cable is not at fault. So a drive's disconnects and
+reconnects are not counted while Rip Deck resets it, or for one minute after
+a reset that ran. This covers the automatic reset and the operator's Reset
+bay. A reset that failed moved nothing on the bus, so it excuses nothing once
+it has ended. Another drive that drops in the same seconds is still counted,
+and so is a drive that someone unbinds from outside Rip Deck.
+
 ## Context
 
 On 2026-09-11 a drive entered SCSI error recovery after repeated read errors.
@@ -170,10 +180,19 @@ disc is held from the bay's own memory, and a new disc is ripped.
   another, that the poll loop starts no rip on a drive the operator is
   resetting, and that an automatic reset is not started on top of the
   operator's Reset bay.
-- The reviewer of this change removed rules from the code one at a time to see
-  which test then failed. Eight rules had no such test, in this record and in
-  the partial-output record of the same date. Each has one now, and each of
-  those tests fails when its rule is removed.
+- `watcher.test.ts` also proves that a reset which ends after its limit is no
+  longer overdue: its drive, and every other stuck drive, is reset again on
+  the next press. With one stuck drive whose reset never finishes, `stop()`
+  still says that the container cannot stop.
+- `watcher.test.ts` also proves the flap rule. Two automatic resets of one
+  drive, and two Reset bay presses, raise no flap warning. The same trips off
+  the bus with no reset do raise it. A drive that keeps dropping after the
+  minute is counted again. A drive that drops after a reset that failed is
+  counted, and so is another drive that drops during a reset.
+- The reviewers of this change removed rules from the code one at a time to
+  see which test then failed. Thirteen rules had no such test, in this record
+  and in the partial-output record of the same date. Each has one now, and
+  each of those tests fails when its rule is removed.
 - `usbReset.test.ts` runs the real waits in a separate Node process that has
   nothing else to do, and asserts that the bind is written before that process
   ends. With the first wait unreferenced, the process ends after the unbind and

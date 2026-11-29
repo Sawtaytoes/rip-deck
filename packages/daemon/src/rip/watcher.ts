@@ -327,6 +327,17 @@ export const WATCHER_TUNING = {
   stuckTrayExitGraceMs: 2_000,
 
   /**
+   * How long after one of this daemon's own USB resets a drive's
+   * disconnect and reconnect are still read as that reset.
+   *
+   * The drive is back on the bus a few seconds after the bind,
+   * and the poll that sees it return can be one interval later
+   * still. A minute covers both with room to spare. A drive that
+   * keeps dropping for longer than that is counted again.
+   */
+  ownResetSettleMs: 60_000,
+
+  /**
    * How often a latched "partial output KEPT at" sentence is
    * re-read against the disk.
    *
@@ -2893,6 +2904,22 @@ export const startWatcher = (
    * ends.
    */
   const overdueResetDriveIds = new Set<string>()
+  /**
+   * Until when a drive's presence edges are this daemon's own
+   * doing, by drive.
+   *
+   * ⚠️ A reset is a disconnect and a reconnect, which is exactly
+   * what the flap window counts (`usbStability.ts`). Two resets of
+   * one drive inside five minutes are four edges, and three are
+   * enough for the banner that tells the operator to try a
+   * different USB cable. The fault is not in the cable: the
+   * daemon unbound the drive itself. So the edges of a drive that
+   * is being reset here, or was a moment ago, are not counted.
+   *
+   * Only this daemon's own resets. A drive that someone else
+   * unbinds is still counted, because nothing here knows of it.
+   */
+  const ownResetSettledAtMs = new Map<string, number>()
   /** When the latched partial-output sentences were last re-read. */
   let partialOutputCheckedAtMs: number | null = null
   let isPartialOutputCheckInFlight = false
@@ -4025,6 +4052,15 @@ export const startWatcher = (
         )
       }
 
+      for (const [
+        driveId,
+        settledAtMs,
+      ] of ownResetSettledAtMs) {
+        if (settledAtMs <= atMs) {
+          ownResetSettledAtMs.delete(driveId)
+        }
+      }
+
       usbTransitions = pruneTransitions({
         transitions: [
           ...usbTransitions,
@@ -4032,7 +4068,13 @@ export const startWatcher = (
             previous: previousPresence,
             current: currentPresence,
             atMs,
-          }),
+          }).filter(
+            // Not an edge that the daemon made itself
+            // (`ownResetSettledAtMs`).
+            (transition) =>
+              !resettingDriveIds.has(transition.driveId) &&
+              !ownResetSettledAtMs.has(transition.driveId),
+          ),
         ],
         nowMs: atMs,
       })
@@ -4467,6 +4509,27 @@ export const startWatcher = (
     input.stuckTray?.exitGraceMs ??
     WATCHER_TUNING.stuckTrayExitGraceMs
 
+  /**
+   * One of this daemon's own USB resets of a drive has ended, and
+   * it ran: the drive was unbound and bound again.
+   *
+   * The settle time runs from here, and not from the start of the
+   * reset: `resettingDriveIds` covers the reset itself, however
+   * long it takes.
+   *
+   * ⚠️ Not for a reset that failed. A reset that could not prove
+   * its target, or could not write, moved nothing on the bus. A
+   * drive that drops after it is dropping for another reason, and
+   * each press on a stuck drive would otherwise excuse it for
+   * another minute.
+   */
+  const noteOwnResetEnded = (driveId: string): void => {
+    ownResetSettledAtMs.set(
+      driveId,
+      deps.now() + WATCHER_TUNING.ownResetSettleMs,
+    )
+  }
+
   /** No tray command and no rip may be sent to this drive now. */
   const isTrayBlocked = (driveId: string): boolean =>
     stuckTrays.has(driveId) ||
@@ -4617,7 +4680,11 @@ export const startWatcher = (
             }),
           )
           .then(
-            (): string | null => null,
+            (): string | null => {
+              noteOwnResetEnded(params.driveId)
+
+              return null
+            },
             (error: unknown): string | null =>
               error instanceof Error
                 ? error.message
@@ -5452,6 +5519,7 @@ export const startWatcher = (
           driveId: params.driveId,
           kernelName: basename(sighting.devPath),
         })
+        noteOwnResetEnded(params.driveId)
       } finally {
         resettingDriveIds.delete(params.driveId)
       }
