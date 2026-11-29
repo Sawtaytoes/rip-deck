@@ -5108,12 +5108,16 @@ describe("startWatcher partial-output sentences", () => {
     await watcher.stop()
   })
 
-  it("⚠️ keeps looking after a look that never came back", async () => {
+  it("⚠️ looks again once a look that hung has come back", async () => {
     // One hung `stat` used to be the last look this process ever
     // made: the re-read waited for it for ever, and every later
-    // one was skipped as "already in flight". Each look is
-    // bounded now, so the next minute gets its own.
+    // one was skipped as "already in flight". Each wait is
+    // bounded now. And while that `stat` is still out, no second
+    // one is sent behind it, because each would keep another of
+    // the daemon's four file-system threads.
     const ripper = controllableRipper()
+    const asked: string[] = []
+    let comeBack = (_isThere: boolean): void => {}
     let isDiskAnswering = false
     let nowMs = 1_000_000
 
@@ -5128,10 +5132,15 @@ describe("startWatcher partial-output sentences", () => {
           runBayRip: ripper.runBayRip,
         }),
         partialOutput: {
-          doesPathExist: async () =>
-            isDiskAnswering
+          doesPathExist: async (path) => {
+            asked.push(path)
+
+            return isDiskAnswering
               ? false
-              : await new Promise<boolean>(() => {}),
+              : await new Promise<boolean>((resolve) => {
+                  comeBack = resolve
+                })
+          },
           checkTimeoutMs: 20,
         },
         now: () => nowMs,
@@ -5145,18 +5154,34 @@ describe("startWatcher partial-output sentences", () => {
     })
     await flush()
 
-    // This look never comes back, and the sentence is left alone.
+    // This look does not come back, and the sentence is left
+    // alone.
     nowMs += WATCHER_TUNING.partialOutputRecheckMs + 1
     await watcher.tickNow()
-    await flush()
+    await new Promise((resolve) => setTimeout(resolve, 60))
 
+    expect(asked).toHaveLength(1)
     expect(watcher.getBays()[0].outcome?.detail).toBe(
       STORED,
     )
 
-    // The disk answers again. A later minute's look is made, and
-    // it finds the folder gone.
+    // The next minutes ask nothing of a disk that still has not
+    // answered the first look.
+    for (const _minute of [1, 2, 3]) {
+      nowMs += WATCHER_TUNING.partialOutputRecheckMs + 1
+      await watcher.tickNow()
+      await flush()
+    }
+
+    expect(asked).toHaveLength(1)
+    expect(watcher.getBays()[0].outcome?.detail).toBe(
+      STORED,
+    )
+
+    // The disk answers that first look at last. A later minute's
+    // look is sent, and it finds the folder gone.
     isDiskAnswering = true
+    comeBack(false)
 
     await vi.waitFor(
       async () => {
@@ -5170,6 +5195,8 @@ describe("startWatcher partial-output sentences", () => {
       },
       { timeout: 5_000, interval: 25 },
     )
+
+    expect(asked.length).toBeGreaterThan(1)
 
     await watcher.stop()
   })

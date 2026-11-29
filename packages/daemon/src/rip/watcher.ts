@@ -3529,8 +3529,10 @@ export const startWatcher = (
    * Fired and forgotten, on the same bargain as `persistLedger`:
    * a destination that has stopped answering must cost a
    * correction and never a poll. One re-read in flight at a time,
-   * and each look is bounded, so a hung `stat` can neither pile
-   * up behind itself nor stop the re-reads that come after it.
+   * and each wait is bounded. A `stat` that has not come back is
+   * the last one sent until it does (`checkPartialOutput`), so a
+   * dead destination costs one file-system thread and never a
+   * pile of them. The re-reads resume when it answers.
    *
    * Both wordings are re-read. A sentence that already says the
    * folder is gone is put back if the folder is there again,

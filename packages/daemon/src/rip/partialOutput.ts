@@ -49,7 +49,8 @@ export const PARTIAL_OUTPUT_TUNING = {
    * as long as it likes. The History page and the daemon's
    * startup both wait for this look, so it is bounded, and a look
    * that runs out of time is `unknown`. Three seconds is the same
-   * bound the drive probe has.
+   * bound the drive probe has. It bounds the wait and not the
+   * `stat`; see `LookGate` for what bounds that.
    */
   checkTimeoutMs: 3_000,
 } as const
@@ -72,41 +73,131 @@ const defaultDeps: PartialOutputDeps = {
 }
 
 /**
+ * The looks made through one set of deps.
+ *
+ * ⚠️ **A `stat` cannot be cancelled.** A watchdog ends the wait
+ * for it and not the call. On a destination that has stopped
+ * answering, the call keeps one of Node's four file-system
+ * threads for as long as the kernel keeps it, and every file call
+ * in the daemon shares those four: the drive probe, the ledger
+ * write, and the two writes of a USB reset. Four looks that never
+ * came back would stop all of them.
+ *
+ * So looks go out one at a time, and a look that has not come
+ * back is the last one sent until it does. A dead destination
+ * then costs one thread, however often the History page and the
+ * minute timer ask. The same rule the drive probe follows
+ * (`outstandingProbeCount` in `watcher.ts`).
+ */
+type LookGate = {
+  /** Looks whose watchdog fired while their `stat` was out. */
+  unansweredCount: number
+  /** The end of the look before the next one. */
+  tail: Promise<unknown>
+}
+
+/** Keyed by the deps, so a test's fake disk has its own gate. */
+const lookGates = new WeakMap<PartialOutputDeps, LookGate>()
+
+const lookGateOf = (deps: PartialOutputDeps): LookGate => {
+  const known = lookGates.get(deps)
+
+  if (known !== undefined) return known
+
+  const gate: LookGate = {
+    unansweredCount: 0,
+    tail: Promise.resolve(),
+  }
+
+  lookGates.set(deps, gate)
+
+  return gate
+}
+
+const LOOK_TIMED_OUT = Symbol(
+  "partial-output-look-timed-out",
+)
+
+/**
  * Look for one partial-output folder, and never hang the caller.
  *
  * `pathExists` throws on `EACCES`, `EIO`, and a stale mount,
  * because none of those say whether the folder is there. That is
  * `unknown` here, and so is a look that does not come back in
  * time. `unknown` never becomes a claim in either direction.
+ *
+ * The time limit starts when this is called, and it covers the
+ * wait for an earlier look as well as the look itself. So a page
+ * of rows asked together is answered within one limit, and a row
+ * whose turn never came is `unknown` and is never sent.
  */
 export const checkPartialOutput = async (
   path: string,
   deps: PartialOutputDeps = defaultDeps,
 ): Promise<PartialOutputState> => {
-  // Settled BEFORE the race, so a late rejection can never
-  // surface as an unhandled rejection after the watchdog has won.
-  // Called inside a `then`, so a `doesPathExist` that throws
-  // before it returns a promise is `unknown` too.
-  const look = Promise.resolve()
-    .then(() => deps.doesPathExist(path))
-    .then(
-      (isThere): PartialOutputState =>
-        isThere ? "present" : "absent",
-      (): PartialOutputState => "unknown",
-    )
+  const gate = lookGateOf(deps)
 
-  return await firstValueFrom(
+  // An earlier look has not come back, so the disk is not
+  // answering. Another `stat` behind it would take another thread
+  // and say nothing that the first one will not.
+  if (gate.unansweredCount > 0) return "unknown"
+
+  // False once the watchdog below has given up on this look.
+  let isWanted = true
+  // True while this look's `stat` is out.
+  let isOut = false
+
+  const look = gate.tail.then(
+    async (): Promise<PartialOutputState> => {
+      // Asked again, because this look waited its turn. The
+      // caller may have stopped waiting, and the look before
+      // this one may be the one that did not come back.
+      if (!isWanted || gate.unansweredCount > 0) {
+        return "unknown"
+      }
+
+      isOut = true
+
+      try {
+        // Inside the `try`, so a `doesPathExist` that throws
+        // before it returns a promise is `unknown` too.
+        return (await deps.doesPathExist(path))
+          ? "present"
+          : "absent"
+      } catch {
+        return "unknown"
+      } finally {
+        isOut = false
+
+        // Counted below, when the watchdog gave up on it.
+        if (!isWanted) gate.unansweredCount -= 1
+      }
+    },
+  )
+
+  // `look` never rejects: everything inside it is caught.
+  gate.tail = look
+
+  const answer = await firstValueFrom(
     from(look).pipe(
       raceWith(
-        unrefTimeout<PartialOutputState>({
+        unrefTimeout<typeof LOOK_TIMED_OUT>({
           delayMs:
             deps.checkTimeoutMs ??
             PARTIAL_OUTPUT_TUNING.checkTimeoutMs,
-          value: "unknown",
+          value: LOOK_TIMED_OUT,
         }),
       ),
     ),
   )
+
+  if (answer !== LOOK_TIMED_OUT) return answer
+
+  isWanted = false
+
+  if (isOut) gate.unansweredCount += 1
+
+  return "unknown"
 }
 
 /**

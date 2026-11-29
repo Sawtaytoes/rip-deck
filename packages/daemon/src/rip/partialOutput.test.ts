@@ -113,6 +113,121 @@ describe("looking for a partial-output folder", () => {
     ).toBe("unknown")
   })
 
+  it("⚠️ sends no second look while one has not come back", async () => {
+    // A `stat` cannot be cancelled. Each one that hangs keeps one
+    // of Node's four file-system threads, and the drive probe,
+    // the ledger write, and a USB reset share those four. So a
+    // look that has not come back is the last one sent until it
+    // does.
+    const asked: string[] = []
+    let comeBack = (_isThere: boolean): void => {}
+    let isDiskAnswering = false
+
+    const deps = {
+      doesPathExist: async (path: string) => {
+        asked.push(path)
+
+        return isDiskAnswering
+          ? true
+          : await new Promise<boolean>((resolve) => {
+              comeBack = resolve
+            })
+      },
+      checkTimeoutMs: 20,
+    }
+
+    expect(await checkPartialOutput("/first", deps)).toBe(
+      "unknown",
+    )
+    // Answered at once, and nothing was sent to the disk.
+    expect(await checkPartialOutput("/second", deps)).toBe(
+      "unknown",
+    )
+    expect(await checkPartialOutput("/third", deps)).toBe(
+      "unknown",
+    )
+    expect(asked).toEqual(["/first"])
+
+    // The disk answers the first look at last. The next look is
+    // sent, and it is believed.
+    isDiskAnswering = true
+    comeBack(false)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(await checkPartialOutput("/fourth", deps)).toBe(
+      "present",
+    )
+    expect(asked).toEqual(["/first", "/fourth"])
+  })
+
+  it("sends the looks of one page one at a time", async () => {
+    let outNow = 0
+    let mostOutAtOnce = 0
+
+    const deps = {
+      doesPathExist: async () => {
+        outNow += 1
+        mostOutAtOnce = Math.max(mostOutAtOnce, outNow)
+        await new Promise((resolve) =>
+          setTimeout(resolve, 1),
+        )
+        outNow -= 1
+
+        return true
+      },
+    }
+
+    expect(
+      await Promise.all(
+        ["/a", "/b", "/c", "/d", "/e", "/f"].map((path) =>
+          checkPartialOutput(path, deps),
+        ),
+      ),
+    ).toEqual([
+      "present",
+      "present",
+      "present",
+      "present",
+      "present",
+      "present",
+    ])
+    expect(mostOutAtOnce).toBe(1)
+  })
+
+  it("⚠️ answers a whole page within one limit when the first look hangs", async () => {
+    // Six rows asked together, and the disk never answers the
+    // first. Only that one look is ever sent: the five behind it
+    // run out of time while they wait their turn.
+    const asked: string[] = []
+    const deps = {
+      doesPathExist: async (path: string) => {
+        asked.push(path)
+
+        return await new Promise<boolean>(() => {})
+      },
+      checkTimeoutMs: 40,
+    }
+    const startedAtMs = Date.now()
+
+    expect(
+      await Promise.all(
+        ["/a", "/b", "/c", "/d", "/e", "/f"].map((path) =>
+          checkPartialOutput(path, deps),
+        ),
+      ),
+    ).toEqual([
+      "unknown",
+      "unknown",
+      "unknown",
+      "unknown",
+      "unknown",
+      "unknown",
+    ])
+    expect(asked).toEqual(["/a"])
+    // One limit, not six. Generous, for a busy machine.
+    expect(Date.now() - startedAtMs).toBeLessThan(6 * 40)
+  })
+
   it("bounds a real look to a few seconds", () => {
     // The History page waits for one look per row that makes a
     // claim, so this bound is how long a dead destination can
