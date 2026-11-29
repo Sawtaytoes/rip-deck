@@ -3676,10 +3676,12 @@ export const startWatcher = (
         // `resetStuckDrive` refuses a bay that a rip owns. Hold
         // until the child exits, which clears the entry.
         const action: BayDecision =
-          decided.action === "start" && isTrayBlocked(driveId)
+          decided.action === "start" &&
+          isTrayBlocked(driveId)
             ? {
                 action: "hold",
-                reason: "a tray command is stuck on this drive",
+                reason:
+                  "a tray command is stuck on this drive",
               }
             : decided
 
@@ -4248,7 +4250,8 @@ export const startWatcher = (
 
   /** No tray command and no rip may be sent to this drive now. */
   const isTrayBlocked = (driveId: string): boolean =>
-    stuckTrays.has(driveId) || resettingDriveIds.has(driveId)
+    stuckTrays.has(driveId) ||
+    resettingDriveIds.has(driveId)
 
   /**
    * Write down a tray child that outlived SIGKILL.
@@ -4322,7 +4325,8 @@ export const startWatcher = (
 
         // The child exited while this reset waited its turn, so
         // the drive answered and there is nothing left to free.
-        if (stuck === undefined) return { kind: "exited_first" }
+        if (stuck === undefined)
+          return { kind: "exited_first" }
 
         const phase = bays.get(params.driveId)?.phase
 
@@ -4532,7 +4536,8 @@ export const startWatcher = (
 
       // The newest `/dev/srN` if the drive is on the bus, because
       // the name the child was aimed at may have moved since.
-      const devPath = sightings.get(driveId)?.devPath ?? null
+      const devPath =
+        sightings.get(driveId)?.devPath ?? null
 
       const reset = await resetStuckDrive({
         driveId,
@@ -4547,7 +4552,10 @@ export const startWatcher = (
         continue
       }
 
-      if (reset.kind === "still_stuck" || reset.kind === "failed") {
+      if (
+        reset.kind === "still_stuck" ||
+        reset.kind === "failed"
+      ) {
         console.error(
           `[tray] ${placementForDriveId(driveId).label}: a ` +
             "tray command is still stuck inside the kernel. " +
@@ -5225,7 +5233,9 @@ export const startWatcher = (
       // all the same: a tray child is never allowed to be the
       // reason this function does not return.
       await firstValueFrom(
-        from(Promise.allSettled([...trayMovesInFlight])).pipe(
+        from(
+          Promise.allSettled([...trayMovesInFlight]),
+        ).pipe(
           map(() => undefined),
           raceWith(
             unrefTimeout<undefined>({

@@ -4166,9 +4166,9 @@ describe("startWatcher stuck tray child", () => {
     const ripper = controllableRipper()
     const resetDrive = vi.fn(async () => {})
     let drives = twoDrives()
-    let finishTray = (_result: {
+    let finishTray: (stuckChild: {
       exited: Promise<void>
-    }): void => {}
+    }) => void = () => {}
 
     const watcher = startWatcher(
       {

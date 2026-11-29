@@ -1,7 +1,4 @@
-import {
-  defaultTrayDeps,
-  runTrayCommand,
-} from "../tray.ts"
+import { defaultTrayDeps, runTrayCommand } from "../tray.ts"
 
 /**
  * A process that abandons a tray child and then has nothing left

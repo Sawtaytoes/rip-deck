@@ -291,7 +291,9 @@ describe("runTrayCommand", () => {
     expect(child.getKillCount()).toBe(1)
     expect(child.getReleaseCount()).toBe(1)
     expect(result.stuckChild).toBeDefined()
-    expect(result.detail).toContain("stuck inside the kernel")
+    expect(result.detail).toContain(
+      "stuck inside the kernel",
+    )
   })
 
   it("reports the stuck child's exit when the kernel lets go", async () => {
@@ -326,9 +328,9 @@ describe("runTrayCommand", () => {
     // A slow drive is not a wedged one. The child here dies as
     // soon as it is killed, so nothing is released and nothing is
     // reported for the watcher to reset.
-    let resolveSettled = (
-      _result: TrayProcessResult,
-    ): void => {}
+    let resolveSettled: (
+      result: TrayProcessResult,
+    ) => void = () => {}
     let releaseCount = 0
 
     const result = await runTrayCommand(
@@ -526,6 +528,8 @@ describe("TRAY_TUNING", () => {
     // A container runtime waits ten seconds between SIGTERM and
     // SIGKILL. The grace, the reset of a stuck drive and the rest
     // of shutdown all have to fit inside that.
-    expect(TRAY_TUNING.killGraceMs).toBeLessThanOrEqual(3_000)
+    expect(TRAY_TUNING.killGraceMs).toBeLessThanOrEqual(
+      3_000,
+    )
   })
 })
