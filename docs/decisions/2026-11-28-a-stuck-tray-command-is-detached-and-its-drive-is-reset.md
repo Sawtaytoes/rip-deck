@@ -67,9 +67,13 @@ five minutes would raise the warning that tells the operator to try a different
 USB cable, and the cable is not at fault. So a drive's disconnects and
 reconnects are not counted while Rip Deck resets it, or for one minute after
 a reset that ran. This covers the automatic reset and the operator's Reset
-bay. A reset that failed moved nothing on the bus, so it excuses nothing once
-it has ended. Another drive that drops in the same seconds is still counted,
-and so is a drive that someone unbinds from outside Rip Deck.
+bay. A reset that failed excuses nothing once it has ended. Most failures come
+before any write, and then nothing has moved on the bus. One kind does move
+the drive: the unbind is written, and the bind then fails. That drive's
+changes are counted all the same. They are two at most, the warning needs
+three, and a bind that fails is worth noticing. Another drive that drops in
+the same seconds is still counted, and so is a drive that someone unbinds from
+outside Rip Deck.
 
 ## Context
 
@@ -194,9 +198,11 @@ disc is held from the bay's own memory, and a new disc is ripped.
   drive, and two Reset bay presses, raise no flap warning. The same trips off
   the bus with no reset do raise it. A drive that keeps dropping after the
   minute is counted again. A drive that drops after a reset that failed is
-  counted, and so is another drive that drops during a reset.
+  counted, for the automatic reset and for Reset bay, and so is another drive
+  that drops during a reset. A drive that leaves the bus and returns while its
+  own reset is still running is not counted.
 - The reviewers of this change removed rules from the code one at a time to
-  see which test then failed. Thirteen rules had no such test, in this record
+  see which test then failed. Fifteen rules had no such test, in this record
   and in the partial-output record of the same date. Each has one now, and
   each of those tests fails when its rule is removed.
 - `usbReset.test.ts` runs the real waits in a separate Node process that has

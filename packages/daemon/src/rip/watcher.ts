@@ -4518,10 +4518,14 @@ export const startWatcher = (
    * long it takes.
    *
    * ⚠️ Not for a reset that failed. A reset that could not prove
-   * its target, or could not write, moved nothing on the bus. A
-   * drive that drops after it is dropping for another reason, and
-   * each press on a stuck drive would otherwise excuse it for
-   * another minute.
+   * its target, or could not write the unbind, moved nothing on
+   * the bus. A drive that drops after it is dropping for another
+   * reason, and each press on a stuck drive would otherwise
+   * excuse it for another minute.
+   *
+   * A reset whose bind failed did take the drive off the bus, and
+   * it is counted all the same. That is two edges at most, the
+   * banner needs three, and a bind that fails is worth noticing.
    */
   const noteOwnResetEnded = (driveId: string): void => {
     ownResetSettledAtMs.set(

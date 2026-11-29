@@ -5878,6 +5878,77 @@ describe("startWatcher stuck tray child", () => {
     await pressed
     await watcher.stop()
   })
+
+  it("⚠️ does not count a drive that leaves the bus while its own reset is still running", async () => {
+    // The real reset takes three seconds, and a slow one takes
+    // longer. The drive is off the bus for part of that time, so
+    // the poll loop can see it go and return before the reset has
+    // ended. Nothing has noted the end of the reset yet.
+    const reset = heldReset()
+    const tower = flapTower({
+      runTray: stuckTrayOn("/dev/sr0").runTray,
+      resetDrive: reset.resetDrive,
+    })
+
+    await tower.watcher.tickNow()
+
+    const pressed = tower.watcher.runTrayCommand(
+      openBay(SLOT_9),
+    )
+    await flush()
+
+    // The reset is out, and it stays out for both trips.
+    expect(reset.resetDrive).toHaveBeenCalledTimes(1)
+
+    await tower.leaveTheBusAndReturn()
+    await tower.leaveTheBusAndReturn()
+
+    expect(tower.watcher.getUsbStability()).toEqual({
+      isUnstable: false,
+      flappingDriveIds: [],
+      transitionCount: 0,
+    })
+
+    reset.finish()
+    await pressed
+    await tower.watcher.stop()
+  })
+
+  it("counts a drive that leaves the bus after a Reset bay that failed", async () => {
+    // The same rule for the operator's reset. One that could not
+    // write moved nothing on the bus, so it explains nothing.
+    const resetDrive = vi.fn(async () => {
+      throw new Error(
+        "the USB control files are not mounted",
+      )
+    })
+    const tower = flapTower({
+      runTray: stuckTrayOn("/dev/none").runTray,
+      resetDrive,
+    })
+
+    await tower.watcher.tickNow()
+
+    for (let press = 0; press < 2; press += 1) {
+      await expect(
+        tower.watcher.runBayAction?.({
+          driveId: SLOT_9,
+          action: "reset_bay",
+        }),
+      ).rejects.toThrow("not mounted")
+
+      await tower.leaveTheBusAndReturn()
+    }
+
+    expect(resetDrive).toHaveBeenCalledTimes(2)
+    expect(tower.watcher.getUsbStability()).toEqual({
+      isUnstable: true,
+      flappingDriveIds: [SLOT_9],
+      transitionCount: 4,
+    })
+
+    await tower.watcher.stop()
+  })
 })
 
 /* ------------------------------------------------------------ *
