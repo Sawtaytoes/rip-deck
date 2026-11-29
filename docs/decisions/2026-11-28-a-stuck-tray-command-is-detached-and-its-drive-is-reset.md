@@ -39,10 +39,17 @@ them:
   runs, and an automatic reset is not started while Reset bay runs.
 - Nothing retries by itself. Each reset follows a tray press, a Rip press, or
   the shutdown.
+- A reset that has written the unbind also writes the bind. `resetUsbDrive`
+  holds the process open between its two writes. The watcher stops waiting for
+  a slow reset after ten seconds, and the daemon can then finish shutting down
+  while that reset is still running. Without the hold, the process could end
+  between the two writes and leave the drive unbound.
 
 While a drive has a stuck tray child, Rip Deck sends it no second tray command
-and starts no rip on it. The same holds while the drive's USB connection is
-being reset, by either path. A Rip press that first closes the tray asks again
+and starts no rip on it. Two requests can each have a command in flight on one
+drive before either is found stuck, so a drive can hold more than one stuck
+child. It stays blocked until every one of them has exited. The same holds
+while the drive's USB connection is being reset, by either path. A Rip press that first closes the tray asks again
 after the close returns, because another request can have become stuck on that
 drive in the meantime. The automatic reset does **not** clear the bay record.
 The operator's Reset bay still does.
@@ -103,8 +110,13 @@ disc is held from the bay's own memory, and a new disc is ripped.
 - The reset can fail: the two USB control files are not mounted, the drive is
   off the bus, or a rip owns the bay until after the runtime's SIGKILL. The
   container then still cannot stop. The log names the bay and says so.
+- Drives that are stuck at the same time are freed one after another at
+  shutdown, and each reset takes about three seconds. A container runtime's
+  default stop grace of ten seconds covers one stuck drive with room to spare.
+  The example compose file sets thirty seconds for that reason.
 - A SIGKILL that lands between the unbind and the bind leaves the drive unbound
-  until it is replugged, rebound, or power-cycled.
+  until it is replugged, rebound, or power-cycled. The daemon's own exit does
+  not, because of the hold above.
 - A rip child stuck the same way is a separate fault. With per-rip containers
   the stuck process is in the rip's container, which does not block the daemon.
   Without them it blocks the daemon exactly as `eject` did.
@@ -127,6 +139,13 @@ disc is held from the bay's own memory, and a new disc is ripped.
   It also proves that a Rip press starts no rip on a drive whose reset began
   while its tray was closing, and that the two resets never run on one drive at
   once.
+- `watcher.test.ts` also proves that a drive with two stuck children takes no
+  third command until both have exited. With an entry for the newest child
+  alone, the third command is sent as soon as that child exits.
+- `usbReset.test.ts` runs the real waits in a separate Node process that has
+  nothing else to do, and asserts that the bind is written before that process
+  ends. With the first wait unreferenced, the process ends after the unbind and
+  the bind is never written.
 - No test uses a real drive. The kernel's part, that the reset ends the wait, is
   proven only by the manual recovery above.
 - The implementing agent chose between the options while fixing the reported

@@ -2727,11 +2727,13 @@ type BayDispatch = {
   explicitName: string | null
 }
 
-/** One tray child that outlived SIGKILL. */
+/** The tray children on one drive that outlived SIGKILL. */
 type StuckTray = {
-  /** The `srN` name the child was aimed at. */
+  /** The `srN` name the newest child was aimed at. */
   kernelName: string
-  /** Resolves when the kernel lets the child go. */
+  /** How many children this entry stands for. Almost always one. */
+  childCount: number
+  /** Resolves when the kernel has let every one of them go. */
   exited: Promise<void>
 }
 
@@ -2853,8 +2855,8 @@ export const startWatcher = (
   let usbStability: UsbStability = STABLE_USB
 
   /**
-   * Tray children the kernel will not let die, one per drive at
-   * most.
+   * Tray children the kernel will not let die, one entry per
+   * drive.
    *
    * A drive in SCSI error recovery holds `eject` in an
    * uninterruptible wait that SIGKILL cannot end. `runTray`
@@ -2864,9 +2866,9 @@ export const startWatcher = (
    * reads to free those drives before the process exits
    * ([decision](docs/decisions/2026-11-28-a-stuck-tray-command-is-detached-and-its-drive-is-reset.md)).
    *
-   * An entry removes itself when its child exits. Never
-   * persisted: it describes processes, and they do not outlive
-   * this one.
+   * An entry removes itself when every child it stands for has
+   * exited. Never persisted: it describes processes, and they do
+   * not outlive this one.
    */
   const stuckTrays = new Map<string, StuckTray>()
   /**
@@ -4455,15 +4457,32 @@ export const startWatcher = (
    * The entry removes itself when the child exits, and only then:
    * the child's own exit is the one direct sign that the kernel
    * has let go of the drive.
+   *
+   * ⚠️ **A drive can hold more than one stuck child.** Nothing
+   * serializes tray commands across requests, so two requests can
+   * each have a command in flight on one drive before either is
+   * known to be stuck. Both children then wait in the same kernel
+   * queue. The entry stands for all of them and removes itself
+   * when the last one has exited. An entry for the newest child
+   * alone would unblock the drive while an older child was still
+   * stuck on it.
    */
   const rememberStuckTray = (params: {
     driveId: string
     kernelName: string
     exited: Promise<void>
   }): void => {
+    const earlier = stuckTrays.get(params.driveId)
     const entry: StuckTray = {
       kernelName: params.kernelName,
-      exited: params.exited,
+      childCount: (earlier?.childCount ?? 0) + 1,
+      exited:
+        earlier === undefined
+          ? params.exited
+          : Promise.all([
+              earlier.exited,
+              params.exited,
+            ]).then(() => undefined),
     }
     const { label } = placementForDriveId(params.driveId)
 
@@ -4474,15 +4493,18 @@ export const startWatcher = (
         "is stuck inside the kernel and was detached.",
     )
 
-    void params.exited.then(() => {
-      // Only this child's own entry. A later stuck child on the
-      // same drive has its own.
+    void entry.exited.then(() => {
+      // Only this entry. A later stuck child on the same drive
+      // replaced it with an entry that waits for both.
       if (stuckTrays.get(params.driveId) !== entry) return
 
       stuckTrays.delete(params.driveId)
 
       console.warn(
-        `[tray] ${label}: the stuck tray command has exited.`,
+        entry.childCount === 1
+          ? `[tray] ${label}: the stuck tray command has exited.`
+          : `[tray] ${label}: all ${String(entry.childCount)} ` +
+              "stuck tray commands have exited.",
       )
     })
   }

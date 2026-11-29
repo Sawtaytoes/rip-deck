@@ -4158,6 +4158,120 @@ describe("startWatcher stuck tray child", () => {
     await watcher.stop()
   })
 
+  it("⚠️ keeps a drive blocked until every stuck child on it has exited", async () => {
+    // Nothing serializes tray commands across requests, so two
+    // requests (the web page and a physical button, say) can each
+    // have a command in flight on one drive before either is
+    // known to be stuck. Both children then wait in the same
+    // kernel queue, and the drive is free only when both are gone.
+    const finishes: ((result: TrayResult) => void)[] = []
+    const children = [0, 1].map(() => {
+      let letGo = (): void => {}
+      const exited = new Promise<void>((resolve) => {
+        letGo = resolve
+      })
+
+      return { exited, letGo: () => letGo() }
+    })
+    const stuckWith = (
+      exited: Promise<void>,
+    ): TrayResult => ({
+      isSuccessful: false,
+      isCommandMissing: false,
+      isTimedOut: true,
+      exitCode: null,
+      detail:
+        "the drive did not answer within 20000ms, so the " +
+        "tray command was abandoned. The command is still " +
+        "stuck inside the kernel",
+      stuckChild: { exited },
+    })
+    // A reset that frees nothing, which is what leaves two stuck
+    // children on one drive: the control files are not mounted.
+    const resetDrive = vi.fn(async () => {
+      throw new Error(
+        "the USB control files are not mounted",
+      )
+    })
+
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+        stuckTray: quickStuckTray,
+      },
+      watcherDeps({
+        probeDrives: async () => twoDrives(),
+        runBayRip: async () => {
+          throw new Error("no rip may start in this test")
+        },
+        // Each call is answered by the test, so two commands can
+        // be in flight on the drive at once.
+        runTray: async () =>
+          await new Promise<TrayResult>((resolve) => {
+            finishes.push(resolve)
+          }),
+        resetDrive,
+      }),
+    )
+
+    await watcher.tickNow()
+
+    // One after the other, and not in the same instant: a
+    // request whose probe overlaps another's is turned away
+    // before it reaches a tray. The first command is in flight
+    // when the second request arrives.
+    const first = watcher.runTrayCommand(openBay(SLOT_9))
+    await flush()
+    const second = watcher.runTrayCommand(openBay(SLOT_9))
+    await flush()
+
+    expect(finishes).toHaveLength(2)
+
+    finishes[0](stuckWith(children[0].exited))
+    finishes[1](stuckWith(children[1].exited))
+    await first
+    await second
+
+    // The NEWER child exits. The older one is still stuck on the
+    // drive, so the drive takes no third command.
+    children[1].letGo()
+    await flush()
+
+    const whileOneIsLeft = watcher.runTrayCommand(
+      openBay(SLOT_9),
+    )
+    await flush()
+
+    expect(finishes).toHaveLength(2)
+    expect((await whileOneIsLeft).message).toContain(
+      "earlier tray command",
+    )
+
+    // Both are gone now, so the next press reaches the drive.
+    children[0].letGo()
+    await flush()
+
+    const afterBoth = watcher.runTrayCommand(
+      openBay(SLOT_9),
+    )
+    await flush()
+
+    expect(finishes).toHaveLength(3)
+
+    finishes[2]({
+      isSuccessful: true,
+      isCommandMissing: false,
+      isTimedOut: false,
+      exitCode: 0,
+      detail: "opened",
+    })
+
+    expect((await afterBoth).counts.failed).toBe(0)
+
+    await watcher.stop()
+  })
+
   it("never resets a bay that a rip owns", async () => {
     // A rip can start between a tray command and its watchdog:
     // Close is pressed on a loaded bay, the disc reads, the poll
