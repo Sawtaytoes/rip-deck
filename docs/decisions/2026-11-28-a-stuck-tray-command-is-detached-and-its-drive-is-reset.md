@@ -4,7 +4,8 @@
 - **Date:** 2026-11-28
 - **Type:** Recovery / safety
 - **Supersedes:** —
-- **Superseded by:** —
+- **Superseded by:** [At shutdown, one more stuck drive is reset while a reset is still out](2026-11-28-at-shutdown-one-more-stuck-drive-is-reset-while-a-reset-is-still-out.md)
+  (the limit of one overdue reset, at shutdown only; everything else stands)
 - **Related:** [A stale bay can be reset without restarting Rip Deck](2026-09-08-a-stale-bay-can-be-reset-without-restarting-rip-deck.md)
   supplies the reset this decision reuses.
   [Bulk tray moves are serial](2026-08-29-bulk-tray-moves-are-serial-and-close-is-blocked-during-a-rip.md)
@@ -44,6 +45,8 @@ them:
   the daemon's four file-system threads. So Rip Deck starts no other automatic
   reset, on that drive or on any other, until that one ends. It tells the
   operator to turn the drive off and on, and it does not say to press again.
+  At shutdown the limit is two resets, by
+  [a later decision](2026-11-28-at-shutdown-one-more-stuck-drive-is-reset-while-a-reset-is-still-out.md).
 - Nothing retries by itself. Each reset follows a tray press, a Rip press, or
   the shutdown.
 - A reset that has written the unbind also writes the bind. `resetUsbDrive`
@@ -70,10 +73,10 @@ a reset that ran. This covers the automatic reset and the operator's Reset
 bay. A reset that failed excuses nothing once it has ended. Most failures come
 before any write, and then nothing has moved on the bus. One kind does move
 the drive: the unbind is written, and the bind then fails. That drive's
-changes are counted all the same. They are two at most, the warning needs
-three, and a bind that fails is worth noticing. Another drive that drops in
-the same seconds is still counted, and so is a drive that someone unbinds from
-outside Rip Deck.
+changes are counted all the same. They are two at most for one such reset,
+the warning needs three, and a bind that fails is worth noticing. Another
+drive that drops in the same seconds is still counted, and so is a drive that
+someone unbinds from outside Rip Deck.
 
 ## Context
 
@@ -144,7 +147,9 @@ disc is held from the bay's own memory, and a new disc is ripped.
   it does not come back for that drive when the slow reset ends a moment
   later. The log names the bay and says that the container cannot stop. This
   needs two drives that are stuck at the same time and a reset that takes more
-  than ten seconds.
+  than ten seconds. [A later decision](2026-11-28-at-shutdown-one-more-stuck-drive-is-reset-while-a-reset-is-still-out.md)
+  changes this bullet: once `stop()` has begun, one more stuck drive is reset,
+  and no third reset starts while two are out.
 - A SIGKILL that lands between the unbind and the bind leaves the drive unbound
   until it is replugged, rebound, or power-cycled. The daemon's own exit does
   not, because of the hold above.
@@ -181,7 +186,10 @@ disc is held from the bay's own memory, and a new disc is ripped.
   never finishes: no second reset of that drive, no reset of another stuck
   drive, a refused Reset bay, and a `stop()` that returns and says that the
   container cannot stop. It also proves that Reset bay is refused once
-  `stop()` has begun.
+  `stop()` has begun. Since
+  [the later decision](2026-11-28-at-shutdown-one-more-stuck-drive-is-reset-while-a-reset-is-still-out.md),
+  the test proves "no reset of another stuck drive" while the daemon runs,
+  and it expects that `stop()` resets the other drive once.
 - `watcher.test.ts` also proves the order that `stop()` works in, with a rip
   that lands only when the test says so. A stuck drive is reset before `stop()`
   waits for a rip on another bay. A drive that was refused because a rip owned
