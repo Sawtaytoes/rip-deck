@@ -207,15 +207,30 @@ describe("looking for a partial-output folder", () => {
       },
       checkTimeoutMs: 40,
     }
-    const startedAtMs = Date.now()
 
-    expect(
-      await Promise.all(
+    // One limit, not six. A second timer, three limits long and
+    // set before the looks, answers "waited" if they take longer.
+    // No clock is read: a machine that stalls delays both timers,
+    // and the shorter one still runs first.
+    let giveUp: ReturnType<typeof setTimeout> | undefined
+    const waited = new Promise<"waited">((resolve) => {
+      giveUp = setTimeout(() => {
+        resolve("waited")
+      }, 3 * 40)
+    })
+
+    const answers = await Promise.race([
+      Promise.all(
         ["/a", "/b", "/c", "/d", "/e", "/f"].map((path) =>
           checkPartialOutput(path, deps),
         ),
       ),
-    ).toEqual([
+      waited,
+    ])
+
+    clearTimeout(giveUp)
+
+    expect(answers).toEqual([
       "unknown",
       "unknown",
       "unknown",
@@ -224,8 +239,6 @@ describe("looking for a partial-output folder", () => {
       "unknown",
     ])
     expect(asked).toEqual(["/a"])
-    // One limit, not six. Generous, for a busy machine.
-    expect(Date.now() - startedAtMs).toBeLessThan(6 * 40)
   })
 
   it("⚠️ looks again after a page ran out of time behind one slow look", async () => {

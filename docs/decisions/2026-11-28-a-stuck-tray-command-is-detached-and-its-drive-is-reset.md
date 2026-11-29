@@ -135,6 +135,12 @@ disc is held from the bay's own memory, and a new disc is ripped.
 - A reset whose write never returns cannot be undone or repeated from inside
   the daemon. The drive stays blocked, nothing else is reset automatically,
   and the container cannot stop until the drive is turned off and on.
+- The same holds at shutdown for a reset that is only slow. While one drive's
+  reset is out past its limit, `stop()` does not reset another stuck drive, and
+  it does not come back for that drive when the slow reset ends a moment
+  later. The log names the bay and says that the container cannot stop. This
+  needs two drives that are stuck at the same time and a reset that takes more
+  than ten seconds.
 - A SIGKILL that lands between the unbind and the bind leaves the drive unbound
   until it is replugged, rebound, or power-cycled. The daemon's own exit does
   not, because of the hold above.

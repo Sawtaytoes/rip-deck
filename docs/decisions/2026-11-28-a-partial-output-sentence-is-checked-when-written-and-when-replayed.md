@@ -90,6 +90,10 @@ again.
 - The two other closing sentences, `No partial output was left` and
   `Rip Deck could not check whether partial output is at <path>`, are written
   once and are not re-read.
+- The look when a sentence is written and the looks of a replay share one
+  gate. A rip that fails while a look has not come back therefore writes
+  `Rip Deck could not check whether partial output is at <path>` at once, and
+  does not look. That sentence is true, and it is not re-read.
 
 ## Evidence
 
