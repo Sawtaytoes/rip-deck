@@ -327,6 +327,22 @@ export const WATCHER_TUNING = {
   stuckTrayExitGraceMs: 2_000,
 
   /**
+   * How many guarded resets may be out past their watchdog at
+   * once while the daemon shuts down.
+   *
+   * While the daemon runs, the answer is one. At shutdown nobody
+   * can press again, so the next stuck drive is still reset.
+   * Two is the cap. It counts every guarded reset whose turn
+   * comes after `stop()` has begun, and not only the ones that
+   * `stop()` starts itself. A reset the kernel will not finish
+   * keeps one of Node's four file-system threads, a
+   * partial-output look that has not come back may keep a third,
+   * and the rips that are landing need the last one for the
+   * ledger.
+   */
+  overdueResetLimitAtStop: 2,
+
+  /**
    * How long after one of this daemon's own USB resets a drive's
    * disconnect and reconnect are still read as that reset.
    *
@@ -2902,6 +2918,9 @@ export const startWatcher = (
    * them. The operator is told to turn the drive off and on, and
    * not to press again. A drive leaves this set when its reset
    * ends.
+   *
+   * `stop()` is the one exception, and it is capped
+   * (`WATCHER_TUNING.overdueResetLimitAtStop`).
    */
   const overdueResetDriveIds = new Set<string>()
   /**
@@ -2928,11 +2947,18 @@ export const startWatcher = (
   /** Fires at `stop()`. Every tray command in flight is abandoned. */
   const shutdown = new AbortController()
   /**
-   * One guarded reset at a time, on any drive: the drives share
-   * one powered USB tree, and the bus events this code causes by
-   * itself stay serial. The operator's own Reset bay is not
-   * queued behind them. It marks its drive in `resettingDriveIds`
-   * instead, so the two never run on the same drive at once.
+   * One guarded reset is started at a time, on any drive: the
+   * drives share one powered USB tree, and the bus events this
+   * code causes by itself stay serial while the daemon runs.
+   *
+   * ⚠️ Serial is not the same as one at a time once `stop()`
+   * has begun. A reset that is out past its watchdog has left
+   * this queue and still runs, and at shutdown one more may
+   * start beside it (`overdueResetLimitAtStop`).
+   *
+   * The operator's own Reset bay is not queued behind them. It
+   * marks its drive in `resettingDriveIds` instead, so the two
+   * never run on the same drive at once.
    */
   let resetQueue: Promise<unknown> = Promise.resolve()
 
@@ -4524,8 +4550,9 @@ export const startWatcher = (
    * excuse it for another minute.
    *
    * A reset whose bind failed did take the drive off the bus, and
-   * it is counted all the same. That is two edges at most, the
-   * banner needs three, and a bind that fails is worth noticing.
+   * it is counted all the same. That is two edges at most for
+   * one reset, the banner needs three, and a bind that fails is
+   * worth noticing.
    */
   const noteOwnResetEnded = (driveId: string): void => {
     ownResetSettledAtMs.set(
@@ -4614,7 +4641,9 @@ export const startWatcher = (
    *    stale `srN` name can never reset a hub or another bay.
    *  - **One reset at a time, and never two on one drive.** A
    *    reset that outlasts its watchdog still counts: nothing
-   *    else is started until it ends.
+   *    else is started until it ends. Once `stop()` has begun,
+   *    one more may start, on another drive, because nobody can
+   *    press again once the daemon has gone.
    *  - **It does not repeat.** One attempt per call. A caller is a
    *    tray press, a Rip press, or `stop()`; nothing here retries.
    *
@@ -4656,7 +4685,24 @@ export const startWatcher = (
 
         // One guarded reset at a time means its WRITES, and not
         // only the wait for them (`overdueResetDriveIds`).
-        if (overdueResetDriveIds.size > 0) {
+        //
+        // ⚠️ Once `stop()` has begun, one more may start: for
+        // `stop()` itself, for a tray command that was in flight,
+        // or for a press that was already waiting here. The limit
+        // is read when the turn comes, and not when the press
+        // arrived. While the daemon runs, a drive behind an
+        // overdue reset waits, because the operator can press
+        // again. At shutdown nobody can, and a drive that is not
+        // reset keeps a container from stopping. Every rip has
+        // been cancelled by then, so a second bus event can only
+        // reach a rip that is already ending.
+        const overdueResetLimit = isStopped
+          ? WATCHER_TUNING.overdueResetLimitAtStop
+          : 1
+
+        if (
+          overdueResetDriveIds.size >= overdueResetLimit
+        ) {
           return {
             kind: "failed",
             reason:
