@@ -6,8 +6,11 @@ import { incompleteDirName } from "./destination.ts"
 import {
   checkPartialOutput,
   findPartialOutputClaim,
+  findPartialOutputMention,
   keptPartialOutputSentence,
+  PARTIAL_OUTPUT_TUNING,
   partialOutputClause,
+  restorePartialOutputClaim,
   verifyPartialOutputClaim,
   withdrawPartialOutputClaim,
 } from "./partialOutput.ts"
@@ -85,6 +88,38 @@ describe("looking for a partial-output folder", () => {
         },
       }),
     ).toBe("unknown")
+  })
+
+  it("⚠️ gives up on a look that never comes back", async () => {
+    // A destination that has stopped answering holds `stat` for
+    // as long as it likes. The History page and the daemon's
+    // startup both wait for this look, so it has to end.
+    expect(
+      await checkPartialOutput("/any/path", {
+        doesPathExist: async () =>
+          await new Promise<boolean>(() => {}),
+        checkTimeoutMs: 20,
+      }),
+    ).toBe("unknown")
+  })
+
+  it("reads a look that throws before it starts as unknown", async () => {
+    expect(
+      await checkPartialOutput("/any/path", {
+        doesPathExist: () => {
+          throw new Error("not even a promise")
+        },
+      }),
+    ).toBe("unknown")
+  })
+
+  it("bounds a real look to a few seconds", () => {
+    // The History page waits for one look per row that makes a
+    // claim, so this bound is how long a dead destination can
+    // hold that page.
+    expect(
+      PARTIAL_OUTPUT_TUNING.checkTimeoutMs,
+    ).toBeLessThanOrEqual(5_000)
   })
 })
 
@@ -180,6 +215,39 @@ describe("finding the claim in a stored sentence", () => {
       withdrawn,
     )
   })
+
+  it("still finds the folder in a withdrawn sentence", () => {
+    // A withdrawn sentence is re-read too, so it has to name its
+    // folder as exactly as the claim did.
+    const stored = `stall_timeout (exit null). Partial output KEPT at ${path}`
+
+    expect(findPartialOutputMention(stored)).toEqual({
+      path,
+      isWithdrawn: false,
+    })
+    expect(
+      findPartialOutputMention(
+        withdrawPartialOutputClaim(stored),
+      ),
+    ).toEqual({ path, isWithdrawn: true })
+    expect(
+      findPartialOutputMention("stall_timeout (exit null)"),
+    ).toBeNull()
+  })
+
+  it("puts a withdrawn claim back word for word", () => {
+    const stored =
+      "stall_timeout (exit null). Partial output KEPT at " +
+      `/media/Disc Rips/${incompleteDirName(JOB_UUID)}`
+
+    expect(
+      restorePartialOutputClaim(
+        withdrawPartialOutputClaim(stored),
+      ),
+    ).toBe(stored)
+    // A sentence that was never withdrawn is left as it is.
+    expect(restorePartialOutputClaim(stored)).toBe(stored)
+  })
 })
 
 describe("a stall_timeout report is true in every case", () => {
@@ -255,5 +323,46 @@ describe("a stall_timeout report is true in every case", () => {
         },
       }),
     ).toBe(stored)
+  })
+
+  it("⚠️ says it is kept again when the folder is there again", async () => {
+    // A destination that was not mounted for a while answers
+    // "not there" for every folder on it. The sentence that was
+    // withdrawn then must not stay withdrawn once the folder can
+    // be seen again, or the correction becomes the false report.
+    const root = await makeRoot()
+    const kept = join(root, incompleteDirName(JOB_UUID))
+    const stored = `stall_timeout (exit null). Partial output KEPT at ${kept}`
+
+    const whileUnmounted =
+      await verifyPartialOutputClaim(stored)
+
+    expect(whileUnmounted).toContain("is no longer there")
+
+    await mkdir(kept)
+
+    expect(
+      await verifyPartialOutputClaim(whileUnmounted),
+    ).toBe(stored)
+  })
+
+  it("leaves a withdrawn sentence alone while the folder stays gone", async () => {
+    const root = await makeRoot()
+    const kept = join(root, incompleteDirName(JOB_UUID))
+    const withdrawn = withdrawPartialOutputClaim(
+      `stall_timeout (exit null). Partial output KEPT at ${kept}`,
+    )
+
+    expect(await verifyPartialOutputClaim(withdrawn)).toBe(
+      withdrawn,
+    )
+    // And when the disk will not say, it is not put back either.
+    expect(
+      await verifyPartialOutputClaim(withdrawn, {
+        doesPathExist: async () => {
+          throw new Error("ESTALE")
+        },
+      }),
+    ).toBe(withdrawn)
   })
 })

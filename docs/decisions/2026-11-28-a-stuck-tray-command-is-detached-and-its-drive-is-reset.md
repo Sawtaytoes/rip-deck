@@ -34,12 +34,17 @@ them:
   `stop()` resets such a drive only after its rip has landed.
 - `resetUsbDrive` still proves that the kernel device belongs to the bay's own
   USB port. It cannot reset a hub or another bay.
-- One reset runs at a time. A drive is never reset twice at once.
+- One automatic reset runs at a time. A drive is never reset twice at once:
+  the operator's Reset bay is refused while an automatic reset of that drive
+  runs, and an automatic reset is not started while Reset bay runs.
 - Nothing retries by itself. Each reset follows a tray press, a Rip press, or
   the shutdown.
 
 While a drive has a stuck tray child, Rip Deck sends it no second tray command
-and starts no rip on it. The automatic reset does **not** clear the bay record.
+and starts no rip on it. The same holds while the drive's USB connection is
+being reset, by either path. A Rip press that first closes the tray asks again
+after the close returns, because another request can have become stuck on that
+drive in the meantime. The automatic reset does **not** clear the bay record.
 The operator's Reset bay still does.
 
 ## Context
@@ -114,9 +119,14 @@ disc is held from the bay's own memory, and a new disc is ripped.
   Node process and asserts that process exits while the abandoned child is
   still alive. With the release removed, the same process is still running
   after eight seconds.
+- `tray.test.ts` also proves, with a real child, that the exit of a released
+  child is still heard. The watcher keeps a bay blocked until that exit.
 - `watcher.test.ts`, "startWatcher stuck tray child", proves that a stuck child
   costs one bay, that a later command for another bay runs, that only the stuck
   drive is reset, that a bay a rip owns is not reset, and that `stop()` returns.
+  It also proves that a Rip press starts no rip on a drive whose reset began
+  while its tray was closing, and that the two resets never run on one drive at
+  once.
 - No test uses a real drive. The kernel's part, that the reset ends the wait, is
   proven only by the manual recovery above.
 - The implementing agent chose between the options while fixing the reported

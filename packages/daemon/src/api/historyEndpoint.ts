@@ -12,7 +12,10 @@ import {
   computedVerdictPath,
   featureVectorPath,
 } from "../health/sampleStore.ts"
-import { verifyPartialOutputClaim } from "../rip/partialOutput.ts"
+import {
+  type PartialOutputDeps,
+  verifyPartialOutputClaim,
+} from "../rip/partialOutput.ts"
 import {
   type RipHistoryRecord,
   type RipHistorySource,
@@ -619,11 +622,12 @@ export const handleHistoryList = async (input: {
     | ((jobUuid: string) => Promise<boolean>)
     | null
   /**
-   * Is this partial-output folder still there?
+   * How a partial-output folder is looked for.
    *
-   * Tests only. The default is the real disk.
+   * Tests only. The default is the real disk, with a bounded
+   * wait for each look.
    */
-  doesPathExist?: (path: string) => Promise<boolean>
+  partialOutput?: PartialOutputDeps
 }): Promise<HistoryEndpointResult> => {
   if (input.stateDir === null) {
     return {
@@ -678,11 +682,11 @@ export const handleHistoryList = async (input: {
         }),
         // One more `stat`, and only for a row that claims
         // partial output. Inside the page slice, like the join.
+        // Bounded: a destination that has stopped answering
+        // leaves the sentence as stored and never holds the page.
         outcomeDetail: await verifyPartialOutputClaim(
           record.outcome.detail,
-          input.doesPathExist === undefined
-            ? undefined
-            : { doesPathExist: input.doesPathExist },
+          input.partialOutput,
         ),
       }),
     ),

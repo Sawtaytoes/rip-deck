@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 import {
   buildTrayArgs,
+  defaultTrayDeps,
   resolveEjectCommand,
   runTrayCommand,
   TRAY_TUNING,
@@ -512,6 +513,29 @@ describe("the real tray process", () => {
       process.kill(childPid, "SIGKILL")
       await rm(workDir, { recursive: true })
     }
+  }, 30_000)
+
+  it("still hears a released child exit", async () => {
+    // A stuck child is released so that it cannot hold the daemon
+    // open. The watcher then waits for that same child's exit to
+    // learn that the drive is free, and it keeps the bay blocked
+    // until then. So releasing a child must not make its exit go
+    // unheard: a bay would stay blocked until the next restart.
+    const child = defaultTrayDeps.startProcess({
+      command: process.execPath,
+      args: ["-e", "setTimeout(() => {}, 60_000)"],
+    })
+
+    child.release()
+    // Real, unlike the fixture's: this is the drive leaving the
+    // bus and the kernel letting the child go.
+    child.kill()
+
+    expect(await child.settled).toEqual({
+      exitCode: null,
+      stderr: "",
+      spawnErrorCode: null,
+    })
   }, 30_000)
 })
 

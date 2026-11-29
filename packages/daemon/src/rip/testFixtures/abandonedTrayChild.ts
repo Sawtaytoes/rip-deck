@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs"
+import { setTimeout as sleep } from "node:timers/promises"
 import { defaultTrayDeps, runTrayCommand } from "../tray.ts"
 
 /**
@@ -46,6 +48,20 @@ const result = await runTrayCommand(
     }),
   },
 )
+
+// The child writes its pid as its first act. On a busy machine
+// that can come after the watchdog above, and the test needs the
+// pid to prove that the child is still alive. So wait for the
+// file here. Once it exists nothing below holds this process
+// open, and the proof is unchanged.
+const pidFileDeadlineMs = Date.now() + 20_000
+
+while (
+  !existsSync(pidFilePath) &&
+  Date.now() < pidFileDeadlineMs
+) {
+  await sleep(50)
+}
 
 console.log(
   JSON.stringify({

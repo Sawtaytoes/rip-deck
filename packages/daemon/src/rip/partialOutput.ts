@@ -1,7 +1,9 @@
+import { firstValueFrom, from, raceWith } from "rxjs"
 import {
   incompleteDirName,
   pathExists,
 } from "./destination.ts"
+import { unrefTimeout } from "./unrefTimers.ts"
 
 /**
  * The "partial output" sentence of a failed rip, kept true.
@@ -29,12 +31,28 @@ import {
  *  - **When it is replayed.** A stored sentence is re-read
  *    against the disk, and a claim about a folder that is gone is
  *    reworded as the past event it now is
- *    (`verifyPartialOutputClaim`).
+ *    (`verifyPartialOutputClaim`). The same re-read puts the
+ *    claim back if the folder is there again, so a destination
+ *    that was not mounted for a while cannot leave a bay saying
+ *    "no longer there" about a folder that is.
  *
  * ⚠️ The path is the daemon's own view of the destination. In a
  * container that is the mount point inside the container, which
  * is where this check runs, and it is not a path on the host.
  */
+
+export const PARTIAL_OUTPUT_TUNING = {
+  /**
+   * How long one look at the disk may take.
+   *
+   * A destination that has stopped answering holds a `stat` for
+   * as long as it likes. The History page and the daemon's
+   * startup both wait for this look, so it is bounded, and a look
+   * that runs out of time is `unknown`. Three seconds is the same
+   * bound the drive probe has.
+   */
+  checkTimeoutMs: 3_000,
+} as const
 
 /** Is the folder there? `unknown` when the disk would not say. */
 export type PartialOutputState =
@@ -45,6 +63,8 @@ export type PartialOutputState =
 export type PartialOutputDeps = {
   /** Throws for anything but "it exists" and "it does not". */
   doesPathExist: (path: string) => Promise<boolean>
+  /** Tests only. Production reads `PARTIAL_OUTPUT_TUNING`. */
+  checkTimeoutMs?: number
 }
 
 const defaultDeps: PartialOutputDeps = {
@@ -52,24 +72,41 @@ const defaultDeps: PartialOutputDeps = {
 }
 
 /**
- * Look for one partial-output folder.
+ * Look for one partial-output folder, and never hang the caller.
  *
  * `pathExists` throws on `EACCES`, `EIO`, and a stale mount,
  * because none of those say whether the folder is there. That is
- * `unknown` here, and `unknown` never becomes a claim in either
- * direction.
+ * `unknown` here, and so is a look that does not come back in
+ * time. `unknown` never becomes a claim in either direction.
  */
 export const checkPartialOutput = async (
   path: string,
   deps: PartialOutputDeps = defaultDeps,
 ): Promise<PartialOutputState> => {
-  try {
-    return (await deps.doesPathExist(path))
-      ? "present"
-      : "absent"
-  } catch {
-    return "unknown"
-  }
+  // Settled BEFORE the race, so a late rejection can never
+  // surface as an unhandled rejection after the watchdog has won.
+  // Called inside a `then`, so a `doesPathExist` that throws
+  // before it returns a promise is `unknown` too.
+  const look = Promise.resolve()
+    .then(() => deps.doesPathExist(path))
+    .then(
+      (isThere): PartialOutputState =>
+        isThere ? "present" : "absent",
+      (): PartialOutputState => "unknown",
+    )
+
+  return await firstValueFrom(
+    from(look).pipe(
+      raceWith(
+        unrefTimeout<PartialOutputState>({
+          delayMs:
+            deps.checkTimeoutMs ??
+            PARTIAL_OUTPUT_TUNING.checkTimeoutMs,
+          value: "unknown",
+        }),
+      ),
+    ),
+  )
 }
 
 /**
@@ -113,23 +150,63 @@ export const partialOutputClause = async (
 }
 
 /**
- * The claim inside a stored sentence.
+ * The path of one incomplete folder, as a capture group.
  *
  * Anchored on the incomplete folder's own name rather than on
  * whitespace, so a destination root with a space in it is still
- * found whole. `\s+` because one producer once split the two
- * halves of the phrase across a line.
+ * found whole.
+ */
+const INCOMPLETE_PATH =
+  "(.+?" +
+  incompleteDirName("").replaceAll(".", "\\.") +
+  "[A-Za-z0-9-]+)"
+
+/**
+ * The claim inside a stored sentence.
+ *
+ * `\s+` because one producer once split the two halves of the
+ * phrase across a line.
  */
 const KEPT_CLAIM = new RegExp(
-  "Partial output\\s+KEPT at (.+?" +
-    incompleteDirName("").replaceAll(".", "\\.") +
-    "[A-Za-z0-9-]+)",
+  `Partial output\\s+KEPT at ${INCOMPLETE_PATH}`,
 )
+
+/** What `withdrawPartialOutputClaim` writes, found again. */
+const WITHDRAWN_CLAIM = new RegExp(
+  `Partial output was kept at ${INCOMPLETE_PATH}, ` +
+    "but that folder is no longer there",
+)
+
+/** What a stored sentence says about one partial-output folder. */
+export type PartialOutputMention = {
+  path: string
+  /** The sentence already says that the folder is gone. */
+  isWithdrawn: boolean
+}
 
 /** The folder a stored sentence says is still there, or null. */
 export const findPartialOutputClaim = (
   detail: string,
 ): string | null => KEPT_CLAIM.exec(detail)?.[1] ?? null
+
+/**
+ * The folder a stored sentence talks about, in either wording,
+ * or null. This is what is worth re-reading against the disk.
+ */
+export const findPartialOutputMention = (
+  detail: string,
+): PartialOutputMention | null => {
+  const kept = findPartialOutputClaim(detail)
+
+  if (kept !== null)
+    return { path: kept, isWithdrawn: false }
+
+  const withdrawn = WITHDRAWN_CLAIM.exec(detail)?.[1]
+
+  return withdrawn === undefined
+    ? null
+    : { path: withdrawn, isWithdrawn: true }
+}
 
 /**
  * Reword a claim about a folder that is gone.
@@ -149,20 +226,45 @@ export const withdrawPartialOutputClaim = (
   )
 
 /**
+ * Put a withdrawn claim back, because the folder is there again.
+ *
+ * The reverse of `withdrawPartialOutputClaim`. A folder comes
+ * back when the destination was not mounted while it was looked
+ * for, and a sentence that stayed withdrawn then would be as
+ * wrong as the one this file exists to correct.
+ */
+export const restorePartialOutputClaim = (
+  detail: string,
+): string =>
+  detail.replace(WITHDRAWN_CLAIM, (_claim, path: string) =>
+    keptPartialOutputSentence(path),
+  )
+
+/**
  * Re-read one stored sentence against the disk.
  *
- * Unchanged unless the folder is KNOWN to be gone. A disk that
- * would not answer leaves the sentence as it was written.
+ * Changed only when the disk KNOWS otherwise: a claim whose
+ * folder is gone is withdrawn, and a withdrawn claim whose folder
+ * is there is put back. A disk that would not answer leaves the
+ * sentence as it is.
  */
 export const verifyPartialOutputClaim = async (
   detail: string,
   deps: PartialOutputDeps = defaultDeps,
 ): Promise<string> => {
-  const path = findPartialOutputClaim(detail)
+  const mention = findPartialOutputMention(detail)
 
-  if (path === null) return detail
+  if (mention === null) return detail
 
-  return (await checkPartialOutput(path, deps)) === "absent"
-    ? withdrawPartialOutputClaim(detail)
-    : detail
+  const state = await checkPartialOutput(mention.path, deps)
+
+  if (state === "absent" && !mention.isWithdrawn) {
+    return withdrawPartialOutputClaim(detail)
+  }
+
+  if (state === "present" && mention.isWithdrawn) {
+    return restorePartialOutputClaim(detail)
+  }
+
+  return detail
 }

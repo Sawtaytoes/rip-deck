@@ -81,7 +81,6 @@ import {
   createOutputOwnership,
   finaliseDestination,
   incompleteDirName,
-  pathExists,
   prepareDestination,
   renameIntoFreeName,
 } from "./destination.ts"
@@ -111,8 +110,9 @@ import {
   summariseLoadedDiscs,
 } from "./loadedDiscs.ts"
 import {
-  findPartialOutputClaim,
+  findPartialOutputMention,
   keptPartialOutputSentence,
+  type PartialOutputDeps,
   partialOutputClause,
   verifyPartialOutputClaim,
 } from "./partialOutput.ts"
@@ -2494,13 +2494,13 @@ export type WatcherDeps = {
     kernelName: string
   }) => Promise<void>
   /**
-   * Is this partial-output folder still there?
+   * How a partial-output folder is looked for.
    *
    * Optional so a watcher test needs no destination directory;
-   * the default is the real `pathExists`. Throws when the disk
-   * will not say, which leaves a sentence as it was written.
+   * the default is the real disk. A look that throws, or that
+   * does not come back in time, leaves a sentence as it is.
    */
-  doesPathExist?: (path: string) => Promise<boolean>
+  partialOutput?: PartialOutputDeps
   now: () => number
 }
 
@@ -2745,6 +2745,8 @@ type StuckTrayReset =
   | { kind: "still_stuck" }
   /** A rip owns the bay. The drive was not touched. */
   | { kind: "refused_ripping" }
+  /** Another reset of this drive is running. Nothing was added. */
+  | { kind: "already_resetting" }
   | { kind: "failed"; reason: string }
 
 /**
@@ -2779,6 +2781,12 @@ const describeStuckTrayReset = (
       return (
         "Rip Deck did not reset the drive, because a rip is " +
         "using it"
+      )
+
+    case "already_resetting":
+      return (
+        "Rip Deck is already resetting this drive's USB " +
+        "connection. Press the button again in a few seconds"
       )
 
     case "failed":
@@ -2861,7 +2869,10 @@ export const startWatcher = (
    * this one.
    */
   const stuckTrays = new Map<string, StuckTray>()
-  /** Drives whose USB connection is being reset right now. */
+  /**
+   * Drives whose USB connection is being reset right now, by the
+   * guarded reset or by the operator's Reset bay.
+   */
   const resettingDriveIds = new Set<string>()
   /** When the latched partial-output sentences were last re-read. */
   let partialOutputCheckedAtMs: number | null = null
@@ -2871,8 +2882,11 @@ export const startWatcher = (
   /** Fires at `stop()`. Every tray command in flight is abandoned. */
   const shutdown = new AbortController()
   /**
-   * One reset at a time, on any drive: the drives share one
-   * powered USB tree, and bus events on it stay serial.
+   * One guarded reset at a time, on any drive: the drives share
+   * one powered USB tree, and the bus events this code causes by
+   * itself stay serial. The operator's own Reset bay is not
+   * queued behind them. It marks its drive in `resettingDriveIds`
+   * instead, so the two never run on the same drive at once.
    */
   let resetQueue: Promise<unknown> = Promise.resolve()
 
@@ -3478,49 +3492,33 @@ export const startWatcher = (
     })
   }
 
-  const partialOutputDeps = {
-    doesPathExist: deps.doesPathExist ?? pathExists,
-  }
-
   /**
    * The ledger, with every latched partial-output sentence
    * re-read against the disk.
    *
-   * Raced against the probe's own watchdog. A destination that
-   * will not answer must cost the correction and never the
-   * startup, so a late answer leaves the sentences as written and
-   * the periodic re-read below gets the next chance.
+   * Every look is bounded by its own watchdog
+   * (`checkPartialOutput`), and the looks run side by side. A
+   * destination that will not answer must cost the correction and
+   * never the startup, so a late answer leaves the sentences as
+   * written and the periodic re-read below gets the next chance.
    */
   const withVerifiedPartialOutput = async (
     read: BayLedger,
-  ): Promise<BayLedger> => {
-    const work = Promise.all(
+  ): Promise<BayLedger> => ({
+    ...read,
+    records: await Promise.all(
       read.records.map(async (record) => ({
         ...record,
         outcome: {
           ...record.outcome,
           detail: await verifyPartialOutputClaim(
             record.outcome.detail,
-            partialOutputDeps,
+            deps.partialOutput,
           ),
         },
       })),
-    ).then(
-      (records): BayLedger => ({ ...read, records }),
-      () => read,
-    )
-
-    return await firstValueFrom(
-      from(work).pipe(
-        raceWith(
-          unrefTimeout<BayLedger>({
-            delayMs: WATCHER_TUNING.probeTimeoutMs,
-            value: read,
-          }),
-        ),
-      ),
-    )
-  }
+    ),
+  })
 
   /**
    * Re-read the latched partial-output sentences, about once a
@@ -3529,7 +3527,13 @@ export const startWatcher = (
    * Fired and forgotten, on the same bargain as `persistLedger`:
    * a destination that has stopped answering must cost a
    * correction and never a poll. One re-read in flight at a time,
-   * so a hung `stat` cannot pile up behind itself.
+   * and each look is bounded, so a hung `stat` can neither pile
+   * up behind itself nor stop the re-reads that come after it.
+   *
+   * Both wordings are re-read. A sentence that already says the
+   * folder is gone is put back if the folder is there again,
+   * which is what a destination that was not mounted for a while
+   * leaves behind.
    *
    * ⚠️ Only the sentence that was checked is replaced. A rip that
    * started on the bay while the check was out has its own
@@ -3552,7 +3556,7 @@ export const startWatcher = (
 
     const claims = [...bays.values()].flatMap((bay) =>
       bay.outcome !== null &&
-      findPartialOutputClaim(bay.outcome.detail) !== null
+      findPartialOutputMention(bay.outcome.detail) !== null
         ? [
             {
               driveId: bay.driveId,
@@ -3571,7 +3575,7 @@ export const startWatcher = (
         ...claim,
         verified: await verifyPartialOutputClaim(
           claim.detail,
-          partialOutputDeps,
+          deps.partialOutput,
         ),
       })),
     )
@@ -3869,8 +3873,9 @@ export const startWatcher = (
           isTrayBlocked(driveId)
             ? {
                 action: "hold",
-                reason:
-                  "a tray command is stuck on this drive",
+                reason: stuckTrays.has(driveId)
+                  ? "a tray command is stuck on this drive"
+                  : "this drive's USB connection is being reset",
               }
             : decided
 
@@ -4525,12 +4530,10 @@ export const startWatcher = (
           return { kind: "refused_ripping" }
         }
 
+        // By an earlier guarded reset that outran its watchdog,
+        // or by the operator's Reset bay.
         if (resettingDriveIds.has(params.driveId)) {
-          return {
-            kind: "failed",
-            reason:
-              "an earlier reset of this drive has not finished",
-          }
+          return { kind: "already_resetting" }
         }
 
         resettingDriveIds.add(params.driveId)
@@ -4624,7 +4627,12 @@ export const startWatcher = (
     driveId: string
     devPath: string
   }): Promise<string> => {
-    if (!stuckTrays.has(params.driveId)) {
+    // A reset that is running is the answer already, whether or
+    // not a stuck child is why it runs.
+    if (
+      resettingDriveIds.has(params.driveId) ||
+      !stuckTrays.has(params.driveId)
+    ) {
       return (
         "this drive's USB connection is being reset. Press " +
         "the button again in a few seconds"
@@ -4858,6 +4866,24 @@ export const startWatcher = (
       }
 
       rememberTrayCommand({ driveId, action: "close" })
+    }
+
+    // ⚠️ Asked again, because the close above was awaited. A tray
+    // command from another request can have become stuck on this
+    // drive in the meantime, and its guarded reset may be running
+    // right now. Nothing is awaited between this check and the
+    // bay becoming `starting`, so a rip is never started on a
+    // drive that is being reset, and a reset is never started on a
+    // bay that a rip has just claimed.
+    if (isTrayBlocked(driveId)) {
+      return {
+        ...base,
+        resultKind: "failed",
+        detail: await answerForBlockedDrive({
+          driveId,
+          devPath: drive.address.devPath,
+        }),
+      }
     }
 
     // The lease, before any state is changed: a bay moved to
@@ -5303,11 +5329,33 @@ export const startWatcher = (
         }
       }
 
+      // The guarded reset of a stuck tray command may be running
+      // on this drive already (`resetStuckDrive`). A second
+      // disconnect on top of it would fail half way and report a
+      // fault that is not there.
+      if (resettingDriveIds.has(params.driveId)) {
+        return {
+          ok: false,
+          msg: "Rip Deck is already resetting this drive's USB connection. Try again in a few seconds.",
+        }
+      }
+
       const resetDrive = deps.resetDrive ?? resetUsbDrive
-      await resetDrive({
-        driveId: params.driveId,
-        kernelName: basename(sighting.devPath),
-      })
+
+      // Marked for as long as this reset runs. The mark is what
+      // stops the guarded reset starting on top of this one, and
+      // what stops a tray command or a rip being sent to a drive
+      // that is off the bus (`isTrayBlocked`).
+      resettingDriveIds.add(params.driveId)
+
+      try {
+        await resetDrive({
+          driveId: params.driveId,
+          kernelName: basename(sighting.devPath),
+        })
+      } finally {
+        resettingDriveIds.delete(params.driveId)
+      }
 
       bays.set(
         params.driveId,

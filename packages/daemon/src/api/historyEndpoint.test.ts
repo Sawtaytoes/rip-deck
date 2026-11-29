@@ -509,11 +509,46 @@ describe("listing the history over HTTP", () => {
       stateDir: tmpRoot,
       params: new URLSearchParams(),
       readLogExists: null,
-      doesPathExist: async () => {
-        throw new Error("EIO")
+      partialOutput: {
+        doesPathExist: async () => {
+          throw new Error("EIO")
+        },
       },
     })
 
+    expect(
+      "rips" in result.payload
+        ? result.payload.rips[0].outcome_detail
+        : "",
+    ).toBe(stored)
+  })
+
+  it("⚠️ answers when the disk never answers at all", async () => {
+    // A destination that has stopped answering holds a `stat` for
+    // as long as it likes. The page must not wait for it: the row
+    // comes back as stored, and the look is given up.
+    const stored =
+      "stall_timeout (exit null). Partial output KEPT at " +
+      "/media/Disc-Rips/.rip-deck-incomplete-abc"
+
+    await seed([
+      record({
+        outcome: { kind: "failed", detail: stored },
+      }),
+    ])
+
+    const result = await handleHistoryList({
+      stateDir: tmpRoot,
+      params: new URLSearchParams(),
+      readLogExists: null,
+      partialOutput: {
+        doesPathExist: async () =>
+          await new Promise<boolean>(() => {}),
+        checkTimeoutMs: 20,
+      },
+    })
+
+    expect(result.status).toBe(200)
     expect(
       "rips" in result.payload
         ? result.payload.rips[0].outcome_detail

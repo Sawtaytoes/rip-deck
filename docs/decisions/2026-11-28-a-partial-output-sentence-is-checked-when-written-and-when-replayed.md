@@ -20,8 +20,11 @@ checked against the disk at two moments.
    to `Partial output was kept at <path>, but that folder is no longer there`.
    This happens in three places: the History endpoint on every request, the bay
    ledger when the daemon starts, and each latched bay about once a minute.
+   The same re-read puts the claim back when the folder is there again.
 
-A disk that will not answer changes nothing. The sentence stays as written.
+A disk that will not answer changes nothing. The sentence stays as it is. Each
+look at the disk is given three seconds, so a destination that has stopped
+answering cannot hold the History page or the daemon's startup.
 
 The history file is not edited. The History endpoint rewords the sentence in its
 answer only. The bay ledger is current state, so the corrected sentence is
@@ -51,6 +54,12 @@ The path in the sentence is the daemon's own view of the destination. In a
 container it is the mount point inside the container, which is where the check
 runs.
 
+The re-read works in both directions because "not there" has two causes. The
+folder was removed, or the destination was not mounted when the daemon looked.
+The bay ledger keeps the reworded sentence, so a one-way correction made while
+the destination was not mounted would stay wrong after the folder could be seen
+again.
+
 ## What we rejected
 
 - **Past tense only.** `was kept at` is true for ever, and it still sends the
@@ -58,12 +67,17 @@ runs.
 - **Editing the history file.** The history is append-only by decision.
 - **A check in the poll loop that is awaited.** A destination that stops
   answering must not stop the poll. The check is started and not waited for.
+- **A look with no time limit.** One hung look would hold the History page for
+  as long as the destination stayed silent, and it would be the last look the
+  bay re-read ever made.
 
 ## Evidence
 
-- `partialOutput.test.ts` covers the three states of one folder for a
-  `stall_timeout` report: never created, still there, and removed since.
+- `partialOutput.test.ts` covers the states of one folder for a
+  `stall_timeout` report: never created, still there, removed since, and there
+  again. It also covers a look that never comes back.
 - `historyEndpoint.test.ts` and `watcher.test.ts` cover the replay on the
-  History page, on a running bay, and after a restart.
+  History page, on a running bay, and after a restart. Both cover a disk that
+  never answers, and `watcher.test.ts` covers the claim being put back.
 - `cyanripJob.test.ts` covers an audio CD whose folder is gone before the rip
   is abandoned.
