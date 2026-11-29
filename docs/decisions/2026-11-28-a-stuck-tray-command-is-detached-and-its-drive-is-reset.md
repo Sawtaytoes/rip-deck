@@ -7,6 +7,8 @@
 - **Superseded by:** —
 - **Related:** [A stale bay can be reset without restarting Rip Deck](2026-09-08-a-stale-bay-can-be-reset-without-restarting-rip-deck.md)
   supplies the reset this decision reuses.
+  [At shutdown, one more stuck drive is reset while a reset is still out](2026-11-28-at-shutdown-one-more-stuck-drive-is-reset-while-a-reset-is-still-out.md)
+  changes the limit of one overdue reset, for shutdown only.
   [Bulk tray moves are serial](2026-08-29-bulk-tray-moves-are-serial-and-close-is-blocked-during-a-rip.md)
   is why the reset runs inside the tray loop.
 
@@ -44,6 +46,8 @@ them:
   the daemon's four file-system threads. So Rip Deck starts no other automatic
   reset, on that drive or on any other, until that one ends. It tells the
   operator to turn the drive off and on, and it does not say to press again.
+  At shutdown the limit is two resets, by
+  [a later decision](2026-11-28-at-shutdown-one-more-stuck-drive-is-reset-while-a-reset-is-still-out.md).
 - Nothing retries by itself. Each reset follows a tray press, a Rip press, or
   the shutdown.
 - A reset that has written the unbind also writes the bind. `resetUsbDrive`
@@ -139,12 +143,10 @@ disc is held from the bay's own memory, and a new disc is ripped.
 - A reset whose write never returns cannot be undone or repeated from inside
   the daemon. The drive stays blocked, nothing else is reset automatically,
   and the container cannot stop until the drive is turned off and on.
-- The same holds at shutdown for a reset that is only slow. While one drive's
-  reset is out past its limit, `stop()` does not reset another stuck drive, and
-  it does not come back for that drive when the slow reset ends a moment
-  later. The log names the bay and says that the container cannot stop. This
-  needs two drives that are stuck at the same time and a reset that takes more
-  than ten seconds.
+- When this record was written, the same held at shutdown for a reset that is
+  only slow: `stop()` did not reset another stuck drive while one drive's reset
+  was out past its limit. [A later decision](2026-11-28-at-shutdown-one-more-stuck-drive-is-reset-while-a-reset-is-still-out.md)
+  changes that. `stop()` now resets one more stuck drive, and stops at two.
 - A SIGKILL that lands between the unbind and the bind leaves the drive unbound
   until it is replugged, rebound, or power-cycled. The daemon's own exit does
   not, because of the hold above.
@@ -179,8 +181,8 @@ disc is held from the bay's own memory, and a new disc is ripped.
   second time.
 - `watcher.test.ts` also proves that nothing is started on top of a reset that
   never finishes: no second reset of that drive, no reset of another stuck
-  drive, a refused Reset bay, and a `stop()` that returns and says that the
-  container cannot stop. It also proves that Reset bay is refused once
+  drive while the daemon runs, a refused Reset bay, and a `stop()` that returns
+  and says that the container cannot stop. It also proves that Reset bay is refused once
   `stop()` has begun.
 - `watcher.test.ts` also proves the order that `stop()` works in, with a rip
   that lands only when the test says so. A stuck drive is reset before `stop()`

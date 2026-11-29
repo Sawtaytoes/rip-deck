@@ -4523,7 +4523,8 @@ describe("startWatcher stuck tray child", () => {
     // A reset is two file writes, and a write the kernel will not
     // finish keeps one of the daemon's four file-system threads.
     // So a reset that has outlasted its watchdog is not repeated,
-    // and no other guarded reset is started while it is out.
+    // and while the daemon runs no other guarded reset is started
+    // while it is out.
     const neverExits = new Promise<void>(() => {})
     const resetDrive = vi.fn(
       async () => await new Promise<void>(() => {}),
@@ -4609,11 +4610,16 @@ describe("startWatcher stuck tray child", () => {
       )
       expect(resetDrive).toHaveBeenCalledTimes(1)
 
-      // `stop()` returns, starts nothing, and says plainly that
-      // a container cannot stop like this.
+      // `stop()` returns. It tries the other drive once, because
+      // nobody can press again after the daemon has gone, and it
+      // says plainly that a container cannot stop like this.
       await watcher.stop()
 
-      expect(resetDrive).toHaveBeenCalledTimes(1)
+      expect(resetDrive).toHaveBeenCalledTimes(2)
+      expect(resetDrive).toHaveBeenLastCalledWith({
+        driveId: SLOT_8,
+        kernelName: "sr1",
+      })
       // Once for each drive that is still stuck. The drive whose
       // reset is out is not passed over in silence.
       expect(
@@ -4769,6 +4775,184 @@ describe("startWatcher stuck tray child", () => {
     })
 
     await watcher.stop()
+  })
+
+  it("⚠️ resets the next stuck drive at shutdown while an earlier reset is still out", async () => {
+    // While the daemon runs, a drive behind an overdue reset
+    // waits, because the operator can press again. After `stop()`
+    // nobody can, and a drive that is not reset keeps a container
+    // from stopping. So `stop()` still tries it.
+    const neverExits = new Promise<void>(() => {})
+    let letSlot8Go = (): void => {}
+    const slot8Exited = new Promise<void>((resolve) => {
+      letSlot8Go = resolve
+    })
+    const resetDrive = vi.fn(
+      async (params: { driveId: string }) => {
+        // Slot 9's reset never ends. Slot 8's works: the drive
+        // leaves the bus, and the kernel lets its child go.
+        if (params.driveId === SLOT_9) {
+          await new Promise<void>(() => {})
+        }
+
+        letSlot8Go()
+      },
+    )
+    const errors = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {})
+
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+        stuckTray: {
+          ...quickStuckTray,
+          resetTimeoutMs: 40,
+        },
+      },
+      watcherDeps({
+        probeDrives: async () => twoDrives(),
+        runBayRip: async () => {
+          throw new Error("no rip may start in this test")
+        },
+        // Every tray command on either drive becomes stuck.
+        runTray: async (params) => ({
+          isSuccessful: false,
+          isCommandMissing: false,
+          isTimedOut: true,
+          exitCode: null,
+          detail: "the tray command was abandoned",
+          stuckChild: {
+            exited:
+              params.devPath === "/dev/sr0"
+                ? neverExits
+                : slot8Exited,
+          },
+        }),
+        resetDrive,
+      }),
+    )
+
+    try {
+      await watcher.tickNow()
+
+      const first = await watcher.runTrayCommand(
+        openBay(SLOT_9),
+      )
+
+      expect(first.message).toContain(
+        "did not finish in time",
+      )
+
+      // The daemon still runs, so this drive waits.
+      const other = await watcher.runTrayCommand(
+        openBay(SLOT_8),
+      )
+
+      expect(other.message).toContain(
+        "an earlier reset of another drive has not finished",
+      )
+      expect(resetDrive).toHaveBeenCalledTimes(1)
+
+      await watcher.stop()
+
+      expect(resetDrive).toHaveBeenCalledTimes(2)
+      expect(resetDrive).toHaveBeenLastCalledWith({
+        driveId: SLOT_8,
+        kernelName: "sr1",
+      })
+      // Slot 8 is free. Only slot 9 still holds the container.
+      expect(
+        errors.mock.calls
+          .flat()
+          .filter((line) =>
+            String(line).includes(
+              "the container cannot stop",
+            ),
+          ),
+      ).toHaveLength(1)
+    } finally {
+      errors.mockRestore()
+    }
+  })
+
+  it("⚠️ starts no third reset at shutdown while two are still out", async () => {
+    // Each reset the kernel will not finish keeps one of the
+    // daemon's four file-system threads, and the rips that land
+    // during `stop()` still need one for the ledger. So `stop()`
+    // goes one reset past the usual limit, and no further.
+    const SLOT_7 = "2-1.1.2.4.4.4"
+    const neverExits = new Promise<void>(() => {})
+    const resetDrive = vi.fn(
+      async () => await new Promise<void>(() => {}),
+    )
+    const errors = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {})
+
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+        stuckTray: {
+          ...quickStuckTray,
+          resetTimeoutMs: 40,
+        },
+      },
+      watcherDeps({
+        probeDrives: async () => [
+          ...twoDrives(),
+          probedDrive({
+            driveId: SLOT_7,
+            kernelName: "sr2",
+            sizeSectors: EMPTY_TRAY_SECTORS,
+          }),
+        ],
+        runBayRip: async () => {
+          throw new Error("no rip may start in this test")
+        },
+        // Every tray command on any drive becomes stuck.
+        runTray: async () => ({
+          isSuccessful: false,
+          isCommandMissing: false,
+          isTimedOut: true,
+          exitCode: null,
+          detail: "the tray command was abandoned",
+          stuckChild: { exited: neverExits },
+        }),
+        resetDrive,
+      }),
+    )
+
+    try {
+      await watcher.tickNow()
+
+      // Three stuck drives. Only the first is reset while the
+      // daemon runs, and that reset never ends.
+      await watcher.runTrayCommand(openBay(SLOT_9))
+      await watcher.runTrayCommand(openBay(SLOT_8))
+      await watcher.runTrayCommand(openBay(SLOT_7))
+
+      expect(resetDrive).toHaveBeenCalledTimes(1)
+
+      await watcher.stop()
+
+      // One more, and not two more.
+      expect(resetDrive).toHaveBeenCalledTimes(2)
+      // All three still hold the container, and each is named.
+      expect(
+        errors.mock.calls
+          .flat()
+          .filter((line) =>
+            String(line).includes(
+              "the container cannot stop",
+            ),
+          ),
+      ).toHaveLength(3)
+    } finally {
+      errors.mockRestore()
+    }
   })
 
   it("refuses the operator's Reset bay once it has begun to stop", async () => {
