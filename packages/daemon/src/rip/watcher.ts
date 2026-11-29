@@ -2945,11 +2945,18 @@ export const startWatcher = (
   /** Fires at `stop()`. Every tray command in flight is abandoned. */
   const shutdown = new AbortController()
   /**
-   * One guarded reset at a time, on any drive: the drives share
-   * one powered USB tree, and the bus events this code causes by
-   * itself stay serial. The operator's own Reset bay is not
-   * queued behind them. It marks its drive in `resettingDriveIds`
-   * instead, so the two never run on the same drive at once.
+   * One guarded reset is started at a time, on any drive: the
+   * drives share one powered USB tree, and the bus events this
+   * code causes by itself stay serial while the daemon runs.
+   *
+   * ⚠️ Serial is not the same as one at a time once `stop()`
+   * has begun. A reset that is out past its watchdog has left
+   * this queue and still runs, and at shutdown one more may
+   * start beside it (`overdueResetLimitAtStop`).
+   *
+   * The operator's own Reset bay is not queued behind them. It
+   * marks its drive in `resettingDriveIds` instead, so the two
+   * never run on the same drive at once.
    */
   let resetQueue: Promise<unknown> = Promise.resolve()
 
@@ -4541,8 +4548,9 @@ export const startWatcher = (
    * excuse it for another minute.
    *
    * A reset whose bind failed did take the drive off the bus, and
-   * it is counted all the same. That is two edges at most, the
-   * banner needs three, and a bind that fails is worth noticing.
+   * it is counted all the same. That is two edges at most for
+   * one reset, the banner needs three, and a bind that fails is
+   * worth noticing.
    */
   const noteOwnResetEnded = (driveId: string): void => {
     ownResetSettledAtMs.set(

@@ -4519,7 +4519,7 @@ describe("startWatcher stuck tray child", () => {
     })
   }
 
-  it("⚠️ starts nothing on top of a reset that never finishes", async () => {
+  it("⚠️ starts nothing on top of a reset that never finishes while the daemon runs", async () => {
     // A reset is two file writes, and a write the kernel will not
     // finish keeps one of the daemon's four file-system threads.
     // So a reset that has outlasted its watchdog is not repeated,
@@ -4940,6 +4940,115 @@ describe("startWatcher stuck tray child", () => {
 
       // One more, and not two more.
       expect(resetDrive).toHaveBeenCalledTimes(2)
+      // All three still hold the container, and each is named.
+      expect(
+        errors.mock.calls
+          .flat()
+          .filter((line) =>
+            String(line).includes(
+              "the container cannot stop",
+            ),
+          ),
+      ).toHaveLength(3)
+    } finally {
+      errors.mockRestore()
+    }
+  })
+
+  it("⚠️ gives a tray command in flight at shutdown the second reset, and starts no third", async () => {
+    // The limit of two is one limit for everything that resets a
+    // stuck drive after `stop()` has begun. A tray command that
+    // was in flight comes back stuck and resets its drive on the
+    // way out. `stop()` then finds two resets out, and the drive
+    // that waited gets none.
+    const SLOT_7 = "2-1.1.2.4.4.4"
+    const neverExits = new Promise<void>(() => {})
+    const resetDrive = vi.fn(
+      async () => await new Promise<void>(() => {}),
+    )
+    const errors = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {})
+
+    const watcher = startWatcher(
+      {
+        config: noopConfig,
+        governor: createGovernor({ maxConcurrentRips: 9 }),
+        stuckTray: {
+          ...quickStuckTray,
+          resetTimeoutMs: 40,
+        },
+      },
+      watcherDeps({
+        probeDrives: async () => [
+          ...twoDrives(),
+          probedDrive({
+            driveId: SLOT_7,
+            kernelName: "sr2",
+            sizeSectors: EMPTY_TRAY_SECTORS,
+          }),
+        ],
+        runBayRip: async () => {
+          throw new Error("no rip may start in this test")
+        },
+        // Slot 8's command is still running when `stop()` begins.
+        // It is abandoned then, and its child survives SIGKILL.
+        // A command on either other drive is stuck at once.
+        runTray: async ({ devPath, signal }) => {
+          if (devPath === "/dev/sr1") {
+            await new Promise<void>((resolve) => {
+              signal?.addEventListener("abort", () => {
+                resolve()
+              })
+            })
+          }
+
+          return {
+            isSuccessful: false,
+            isCommandMissing: false,
+            isTimedOut: true,
+            exitCode: null,
+            detail: "the tray command was abandoned",
+            stuckChild: { exited: neverExits },
+          }
+        },
+        resetDrive,
+      }),
+    )
+
+    try {
+      await watcher.tickNow()
+
+      // Slot 9's reset never ends, so slot 7 waits while the
+      // daemon runs.
+      await watcher.runTrayCommand(openBay(SLOT_9))
+
+      const waited = await watcher.runTrayCommand(
+        openBay(SLOT_7),
+      )
+
+      expect(waited.message).toContain(
+        "an earlier reset of another drive has not finished",
+      )
+      expect(resetDrive).toHaveBeenCalledTimes(1)
+
+      const inFlight = watcher.runTrayCommand(
+        openBay(SLOT_8),
+      )
+
+      await flush()
+      // Nothing was reset for it yet: its command still runs.
+      expect(resetDrive).toHaveBeenCalledTimes(1)
+
+      await watcher.stop()
+      await inFlight
+
+      // One more reset, and the command in flight got it.
+      expect(resetDrive).toHaveBeenCalledTimes(2)
+      expect(resetDrive).toHaveBeenLastCalledWith({
+        driveId: SLOT_8,
+        kernelName: "sr1",
+      })
       // All three still hold the container, and each is named.
       expect(
         errors.mock.calls

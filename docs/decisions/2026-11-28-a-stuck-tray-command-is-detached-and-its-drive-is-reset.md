@@ -4,11 +4,10 @@
 - **Date:** 2026-11-28
 - **Type:** Recovery / safety
 - **Supersedes:** —
-- **Superseded by:** —
+- **Superseded by:** [At shutdown, one more stuck drive is reset while a reset is still out](2026-11-28-at-shutdown-one-more-stuck-drive-is-reset-while-a-reset-is-still-out.md)
+  (the limit of one overdue reset, at shutdown only; everything else stands)
 - **Related:** [A stale bay can be reset without restarting Rip Deck](2026-09-08-a-stale-bay-can-be-reset-without-restarting-rip-deck.md)
   supplies the reset this decision reuses.
-  [At shutdown, one more stuck drive is reset while a reset is still out](2026-11-28-at-shutdown-one-more-stuck-drive-is-reset-while-a-reset-is-still-out.md)
-  changes the limit of one overdue reset, for shutdown only.
   [Bulk tray moves are serial](2026-08-29-bulk-tray-moves-are-serial-and-close-is-blocked-during-a-rip.md)
   is why the reset runs inside the tray loop.
 
@@ -74,10 +73,10 @@ a reset that ran. This covers the automatic reset and the operator's Reset
 bay. A reset that failed excuses nothing once it has ended. Most failures come
 before any write, and then nothing has moved on the bus. One kind does move
 the drive: the unbind is written, and the bind then fails. That drive's
-changes are counted all the same. They are two at most, the warning needs
-three, and a bind that fails is worth noticing. Another drive that drops in
-the same seconds is still counted, and so is a drive that someone unbinds from
-outside Rip Deck.
+changes are counted all the same. They are two at most for one such reset,
+the warning needs three, and a bind that fails is worth noticing. Another
+drive that drops in the same seconds is still counted, and so is a drive that
+someone unbinds from outside Rip Deck.
 
 ## Context
 
@@ -143,10 +142,14 @@ disc is held from the bay's own memory, and a new disc is ripped.
 - A reset whose write never returns cannot be undone or repeated from inside
   the daemon. The drive stays blocked, nothing else is reset automatically,
   and the container cannot stop until the drive is turned off and on.
-- When this record was written, the same held at shutdown for a reset that is
-  only slow: `stop()` did not reset another stuck drive while one drive's reset
-  was out past its limit. [A later decision](2026-11-28-at-shutdown-one-more-stuck-drive-is-reset-while-a-reset-is-still-out.md)
-  changes that. `stop()` now resets one more stuck drive, and stops at two.
+- The same holds at shutdown for a reset that is only slow. While one drive's
+  reset is out past its limit, `stop()` does not reset another stuck drive, and
+  it does not come back for that drive when the slow reset ends a moment
+  later. The log names the bay and says that the container cannot stop. This
+  needs two drives that are stuck at the same time and a reset that takes more
+  than ten seconds. [A later decision](2026-11-28-at-shutdown-one-more-stuck-drive-is-reset-while-a-reset-is-still-out.md)
+  changes this bullet: `stop()` now resets one more stuck drive, and stops at
+  two.
 - A SIGKILL that lands between the unbind and the bind leaves the drive unbound
   until it is replugged, rebound, or power-cycled. The daemon's own exit does
   not, because of the hold above.
@@ -181,9 +184,12 @@ disc is held from the bay's own memory, and a new disc is ripped.
   second time.
 - `watcher.test.ts` also proves that nothing is started on top of a reset that
   never finishes: no second reset of that drive, no reset of another stuck
-  drive while the daemon runs, a refused Reset bay, and a `stop()` that returns
-  and says that the container cannot stop. It also proves that Reset bay is refused once
-  `stop()` has begun.
+  drive, a refused Reset bay, and a `stop()` that returns and says that the
+  container cannot stop. It also proves that Reset bay is refused once
+  `stop()` has begun. Since
+  [the later decision](2026-11-28-at-shutdown-one-more-stuck-drive-is-reset-while-a-reset-is-still-out.md),
+  the test proves "no reset of another stuck drive" while the daemon runs,
+  and it expects that `stop()` resets the other drive once.
 - `watcher.test.ts` also proves the order that `stop()` works in, with a rip
   that lands only when the test says so. A stuck drive is reset before `stop()`
   waits for a rip on another bay. A drive that was refused because a rip owned
