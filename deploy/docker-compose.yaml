@@ -13,6 +13,10 @@ services:
     image: ghcr.io/sawtaytoes/rip-deck:latest
     pull_policy: always
     restart: unless-stopped
+    # Time to cancel the running rips and to free a drive that
+    # holds a stuck tray command before the runtime sends SIGKILL.
+    # The default of 10 seconds is enough for one stuck drive.
+    stop_grace_period: 30s
     ports:
       - "3007:3007"
     # Block(11) = sr optical, char(21) = SCSI generic. `rmw` on a
