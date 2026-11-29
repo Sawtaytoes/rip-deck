@@ -48,6 +48,8 @@ Normal rips show Cancel. Keep trying appears only for a known issue that permits
 
 Bulk tray commands move one motor at a time. Simultaneous tray motors on the shared USB tower can disconnect the complete bus, so Rip Deck never runs two tray moves together.
 
+A drive that does not answer a tray command within 20 seconds is reported for its own bay only. The other bays still move. If the command is stuck inside the kernel, Rip Deck resets that drive's USB connection and asks you to press the control again. It never resets a bay that is ripping. The drive leaves the bus for a few seconds and returns, and a finished disc in it stays held.
+
 Close trays shuts every drawer Rip Deck opened. A rip in another bay does not stop it. The ripping bay's own drawer is never commanded, because that drawer is already shut and a motor command mid-read can destroy the copy. A targeted close against a ripping bay is still refused. See the [close-during-a-rip decision](decisions/2026-09-11-close-trays-closes-the-safe-bays-during-a-rip.md).
 
 Do not restart the service or power-cycle the tower while any bay is starting or ripping.

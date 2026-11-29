@@ -13,6 +13,10 @@ import {
   featureVectorPath,
 } from "../health/sampleStore.ts"
 import {
+  type PartialOutputDeps,
+  verifyPartialOutputClaim,
+} from "../rip/partialOutput.ts"
+import {
   type RipHistoryRecord,
   type RipHistorySource,
   readRipHistory,
@@ -111,7 +115,15 @@ export type HistoryRipView = {
   /** Null when nothing recorded a start. */
   duration_ms: number | null
   outcome_kind: RipHistoryRecord["outcome"]["kind"]
-  /** rip-deck's own sentence. Rendered, never rewritten. */
+  /**
+   * rip-deck's own sentence. The page renders it and never
+   * rewrites it.
+   *
+   * The one part of it that can stop being true is re-read here
+   * on every request: a "partial output KEPT at" claim about a
+   * folder that has since been removed is reworded to say so
+   * (`rip/partialOutput.ts`). The stored row is not changed.
+   */
   outcome_detail: string
   is_successful: boolean
   failure_reason: string | null
@@ -554,6 +566,8 @@ const joinJob = async (input: {
 const buildRipView = (input: {
   record: RipHistoryRecord
   join: JobJoin
+  /** The record's sentence, re-read against the disk. */
+  outcomeDetail: string
 }): HistoryRipView => {
   const { record, join } = input
 
@@ -579,7 +593,7 @@ const buildRipView = (input: {
     finished_at_ms: record.finishedAtMs,
     duration_ms: join.durationMs,
     outcome_kind: record.outcome.kind,
-    outcome_detail: record.outcome.detail,
+    outcome_detail: input.outcomeDetail,
     is_successful: isSuccessful(record),
     failure_reason: join.failureReason,
     verdict: join.verdict,
@@ -607,6 +621,13 @@ export const handleHistoryList = async (input: {
   readLogExists:
     | ((jobUuid: string) => Promise<boolean>)
     | null
+  /**
+   * How a partial-output folder is looked for.
+   *
+   * Tests only. The default is the real disk, with a bounded
+   * wait for each look.
+   */
+  partialOutput?: PartialOutputDeps
 }): Promise<HistoryEndpointResult> => {
   if (input.stateDir === null) {
     return {
@@ -659,6 +680,14 @@ export const handleHistoryList = async (input: {
           record,
           readLogExists: input.readLogExists,
         }),
+        // One more `stat`, and only for a row that claims
+        // partial output. Inside the page slice, like the join.
+        // Bounded: a destination that has stopped answering
+        // leaves the sentence as stored and never holds the page.
+        outcomeDetail: await verifyPartialOutputClaim(
+          record.outcome.detail,
+          input.partialOutput,
+        ),
       }),
     ),
   )

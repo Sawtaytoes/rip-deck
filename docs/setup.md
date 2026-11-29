@@ -55,7 +55,7 @@ volumes:
 
 Do not use a fixed `devices:` list. `/dev/srN` values can change after USB re-enumeration, and Docker refuses to start when a listed device is absent.
 
-Bind `/run/udev` read-only so the daemon can receive disc metadata. Bind the two USB driver controls so **Reset bay** can reconnect one validated optical drive without restarting the service. Bind `/var/run/docker.sock` when the daemon launches one device-scoped container per rip.
+Bind `/run/udev` read-only so the daemon can receive disc metadata. Bind the two USB driver controls so **Reset bay** can reconnect one validated optical drive without restarting the service. Rip Deck uses the same two controls by itself when a tray command is stuck inside the kernel. Without them it cannot free that drive, and a container that holds a stuck tray command cannot stop. Bind `/var/run/docker.sock` when the daemon launches one device-scoped container per rip.
 
 ## Map drives to bays
 

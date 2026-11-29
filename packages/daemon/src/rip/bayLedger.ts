@@ -413,6 +413,14 @@ export const ledgerFingerprint = (input: {
           record.outcome.kind,
           String(record.outcome.failureReason),
           String(record.outcome.readErrorCount),
+          // The sentence itself, because it can change while
+          // every field above stays the same: a "partial output
+          // KEPT at" claim is reworded once its folder is gone
+          // (`partialOutput.ts`). Left out, that correction
+          // would never reach the disk and the next restart
+          // would replay the stale sentence. It is frozen in
+          // every other case, so it adds no rewrites.
+          record.outcome.detail,
           // In it for the same reason the tray commands are: a
           // dismissed bay has changed nothing else at all — same
           // phase, same outcome, same disc — so without this the

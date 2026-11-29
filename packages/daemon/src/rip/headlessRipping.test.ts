@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+import { existsSync } from "node:fs"
 import {
   mkdtemp,
   readdir,
@@ -263,5 +264,107 @@ fs.writeFileSync(map, '0x0 + 1\n0x0 0x10000 +\n');
       ).kind,
     ).toBe("needs_attention")
     expect(input.onRipStarted).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * A failed rip says where it left what it had written, and it
+ * says so only after looking. These two rippers make their own
+ * folder, so each is run against a folder that is there and
+ * against one that is gone by the time the rip fails.
+ */
+describe("the partial-output sentence of a failed headless rip", () => {
+  const incompletePathOf = (input: BayRipInput): string =>
+    join(
+      input.config.destinationRoot,
+      `.rip-deck-incomplete-${input.jobUuid}`,
+    )
+
+  it("says a failed data disc kept its output when the folder is there", async () => {
+    // ddrescue wrote nothing, so the image cannot be verified.
+    const input = await setup("process.exit(1)")
+
+    const result = await ripDataDisc({
+      input,
+      capacityBytes: 65536,
+      volumeLabel: null,
+    })
+
+    expect(result.kind).toBe("failed")
+    expect(result.detail).toContain(
+      `Partial output KEPT at ${incompletePathOf(input)}`,
+    )
+    expect(existsSync(incompletePathOf(input))).toBe(true)
+  })
+
+  it("⚠️ claims no partial output when a failed data disc's folder is gone", async () => {
+    // The image path is inside the folder the report would name,
+    // so this script removes exactly that folder. A sentence that
+    // said "KEPT at" would send someone to look for a folder that
+    // is not there.
+    const input = await setup(`
+const fs = require('node:fs');
+const path = require('node:path');
+const [image] = process.argv.slice(-2);
+fs.rmSync(path.dirname(image), { recursive: true });
+process.exit(1);
+`)
+
+    const result = await ripDataDisc({
+      input,
+      capacityBytes: 65536,
+      volumeLabel: null,
+    })
+
+    expect(existsSync(incompletePathOf(input))).toBe(false)
+    expect(result.kind).toBe("failed")
+    expect(result.detail).not.toContain("KEPT")
+    expect(result.detail).toContain(
+      "No partial output was left",
+    )
+  })
+
+  it("says a CD that cyanrip failed on kept its output when the folder is there", async () => {
+    const input = await setup(
+      "console.error('unrecoverable read error'); " +
+        "process.exit(1)",
+    )
+
+    const result = await ripAudioCd({
+      input,
+      capacityBytes: 65536,
+    })
+
+    expect(result.kind).toBe("failed")
+    expect(result.detail).toContain(
+      `Partial output KEPT at ${incompletePathOf(input)}`,
+    )
+    expect(existsSync(incompletePathOf(input))).toBe(true)
+  })
+
+  it("⚠️ claims no partial output when a CD that cyanrip failed on has no folder left", async () => {
+    // cyanrip runs with the folder as its working directory, so
+    // this script removes exactly the folder the report would
+    // name.
+    const input = await setup(
+      "require('node:fs').rmdirSync(process.cwd()); " +
+        "console.error('unrecoverable read error'); " +
+        "process.exit(1)",
+    )
+
+    const result = await ripAudioCd({
+      input,
+      capacityBytes: 65536,
+    })
+
+    expect(existsSync(incompletePathOf(input))).toBe(false)
+    expect(result.kind).toBe("failed")
+    expect(result.detail).toContain(
+      "unrecoverable read error",
+    )
+    expect(result.detail).not.toContain("KEPT")
+    expect(result.detail).toContain(
+      "No partial output was left",
+    )
   })
 })

@@ -17,6 +17,8 @@ The daemon polls drive facts, maintains bay memory, and starts work for new disc
 
 The daemon still owns each child process. Its shutdown path cancels active rips. Container isolation limits device access; it does not make a rip survive a daemon restart.
 
+Tray commands run `eject` as a child of the daemon. A drive in SCSI error recovery can hold that child in a kernel wait that SIGKILL cannot end. The daemon detaches such a child, sends that drive no second tray command and starts no rip on it, and resets the drive's USB connection so the kernel lets the child go. The shutdown path never waits for a tray child. See the [decision](decisions/2026-11-28-a-stuck-tray-command-is-detached-and-its-drive-is-reset.md).
+
 `rip-deck rip --bay N` addresses one bay by design. The watcher can run several of those jobs concurrently, up to the configured limit.
 
 ## Drive identity
