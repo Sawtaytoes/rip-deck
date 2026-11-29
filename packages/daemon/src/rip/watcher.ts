@@ -81,6 +81,7 @@ import {
   createOutputOwnership,
   finaliseDestination,
   incompleteDirName,
+  pathExists,
   prepareDestination,
   renameIntoFreeName,
 } from "./destination.ts"
@@ -123,6 +124,12 @@ import {
   type RipHistoryRecord,
   ripHistoryPath,
 } from "./ripHistory.ts"
+import {
+  findPartialOutputClaim,
+  keptPartialOutputSentence,
+  partialOutputClause,
+  verifyPartialOutputClaim,
+} from "./partialOutput.ts"
 import { type RipJobResult, runRipJob } from "./ripJob.ts"
 import { waitForSettledMedia } from "./settle.ts"
 import {
@@ -318,6 +325,18 @@ export const WATCHER_TUNING = {
    * respond to the reset.
    */
   stuckTrayExitGraceMs: 2_000,
+
+  /**
+   * How often a latched "partial output KEPT at" sentence is
+   * re-read against the disk.
+   *
+   * The folder it names can be deleted or renamed at any time,
+   * and the bay card repeats the sentence for as long as the disc
+   * sits there. A minute is short enough that the card is right
+   * by the time someone walks to the tower, and one `stat` per
+   * failed bay per minute costs nothing.
+   */
+  partialOutputRecheckMs: 60_000,
 
   /**
    * Consecutive empty-tray readings needed to re-arm a bay.
@@ -1659,9 +1678,11 @@ export const describeRipOutcome = (input: {
       (result.verificationFailure === null
         ? ""
         : ` — ${result.verificationFailure}`) +
+      // `runRipJob` looked before it reported this path, so the
+      // claim is true as it is written (`partialOutput.ts`).
       (result.incompletePath === null
         ? ""
-        : `. Partial output KEPT at ${result.incompletePath}`),
+        : `. ${keptPartialOutputSentence(result.incompletePath)}`),
     // Read errors on a rip that failed anyway still explain it,
     // so they travel with the failure rather than being dropped
     // for not being a warning-shaped outcome.
@@ -1845,7 +1866,9 @@ export const ripAudioCd = async (context: {
         (result.stallReason === null
           ? ""
           : `: ${result.stallReason}`) +
-        `. Partial output KEPT at ${incompletePath}`,
+        // Looked for, not assumed. This folder was created
+        // above, and it can still be gone by now.
+        (await partialOutputClause(incompletePath)),
     }
   }
 
@@ -1855,8 +1878,8 @@ export const ripAudioCd = async (context: {
     return {
       kind: "failed",
       detail:
-        `cyanrip exited ${String(exitCode)}: ${result.outputTail.trim().slice(-2048)}. Partial output ` +
-        `KEPT at ${incompletePath}`,
+        `cyanrip exited ${String(exitCode)}: ${result.outputTail.trim().slice(-2048)}` +
+        (await partialOutputClause(incompletePath)),
     }
   }
 
@@ -2185,8 +2208,8 @@ export const ripDataDisc = async (context: {
           ? "read_errors"
           : "empty_output",
       detail:
-        `${verification.reason}. Partial output KEPT at ` +
-        prepared.incompletePath,
+        verification.reason +
+        (await partialOutputClause(prepared.incompletePath)),
       warnings,
       // Every unrecovered sector is a read error, and reporting
       // zero here on a disc the drive could not read would put
@@ -2468,6 +2491,14 @@ export type WatcherDeps = {
     driveId: string
     kernelName: string
   }) => Promise<void>
+  /**
+   * Is this partial-output folder still there?
+   *
+   * Optional so a watcher test needs no destination directory;
+   * the default is the real `pathExists`. Throws when the disk
+   * will not say, which leaves a sentence as it was written.
+   */
+  doesPathExist?: (path: string) => Promise<boolean>
   now: () => number
 }
 
@@ -2830,6 +2861,9 @@ export const startWatcher = (
   const stuckTrays = new Map<string, StuckTray>()
   /** Drives whose USB connection is being reset right now. */
   const resettingDriveIds = new Set<string>()
+  /** When the latched partial-output sentences were last re-read. */
+  let partialOutputCheckedAtMs: number | null = null
+  let isPartialOutputCheckInFlight = false
   /** Tray moves in flight, so `stop()` can let them finish. */
   const trayMovesInFlight = new Set<Promise<TrayResult>>()
   /** Fires at `stop()`. Every tray command in flight is abandoned. */
@@ -3442,6 +3476,139 @@ export const startWatcher = (
     })
   }
 
+  const partialOutputDeps = {
+    doesPathExist: deps.doesPathExist ?? pathExists,
+  }
+
+  /**
+   * The ledger, with every latched partial-output sentence
+   * re-read against the disk.
+   *
+   * Raced against the probe's own watchdog. A destination that
+   * will not answer must cost the correction and never the
+   * startup, so a late answer leaves the sentences as written and
+   * the periodic re-read below gets the next chance.
+   */
+  const withVerifiedPartialOutput = async (
+    read: BayLedger,
+  ): Promise<BayLedger> => {
+    const work = Promise.all(
+      read.records.map(async (record) => ({
+        ...record,
+        outcome: {
+          ...record.outcome,
+          detail: await verifyPartialOutputClaim(
+            record.outcome.detail,
+            partialOutputDeps,
+          ),
+        },
+      })),
+    ).then(
+      (records): BayLedger => ({ ...read, records }),
+      () => read,
+    )
+
+    return await firstValueFrom(
+      from(work).pipe(
+        raceWith(
+          unrefTimeout<BayLedger>({
+            delayMs: WATCHER_TUNING.probeTimeoutMs,
+            value: read,
+          }),
+        ),
+      ),
+    )
+  }
+
+  /**
+   * Re-read the latched partial-output sentences, about once a
+   * minute.
+   *
+   * Fired and forgotten, on the same bargain as `persistLedger`:
+   * a destination that has stopped answering must cost a
+   * correction and never a poll. One re-read in flight at a time,
+   * so a hung `stat` cannot pile up behind itself.
+   *
+   * ⚠️ Only the sentence that was checked is replaced. A rip that
+   * started on the bay while the check was out has its own
+   * outcome, and this must not write an old sentence over it.
+   */
+  const recheckPartialOutputClaims = (): void => {
+    if (isPartialOutputCheckInFlight) return
+
+    const nowMs = deps.now()
+
+    if (
+      partialOutputCheckedAtMs !== null &&
+      nowMs - partialOutputCheckedAtMs <
+        WATCHER_TUNING.partialOutputRecheckMs
+    ) {
+      return
+    }
+
+    partialOutputCheckedAtMs = nowMs
+
+    const claims = [...bays.values()].flatMap((bay) =>
+      bay.outcome !== null &&
+      findPartialOutputClaim(bay.outcome.detail) !== null
+        ? [{ driveId: bay.driveId, detail: bay.outcome.detail }]
+        : [],
+    )
+
+    if (claims.length === 0) return
+
+    isPartialOutputCheckInFlight = true
+
+    void Promise.all(
+      claims.map(async (claim) => ({
+        ...claim,
+        verified: await verifyPartialOutputClaim(
+          claim.detail,
+          partialOutputDeps,
+        ),
+      })),
+    )
+      .then((checked) => {
+        let hasChanged = false
+
+        for (const { driveId, detail, verified } of checked) {
+          if (verified === detail) continue
+
+          const current = bays.get(driveId)
+
+          if (current?.outcome?.detail !== detail) continue
+
+          bays.set(driveId, {
+            ...current,
+            outcome: { ...current.outcome, detail: verified },
+            // The bay's own copy of the same sentence, which is
+            // what a power cycle re-holds the disc from.
+            lastFinished:
+              current.lastFinished?.outcome.detail === detail
+                ? {
+                    ...current.lastFinished,
+                    outcome: {
+                      ...current.lastFinished.outcome,
+                      detail: verified,
+                    },
+                  }
+                : current.lastFinished,
+          })
+
+          hasChanged = true
+        }
+
+        if (!hasChanged) return
+
+        persistLedger()
+        handlers.onBayTableChanged?.()
+      })
+      .catch(() => {})
+      .finally(() => {
+        isPartialOutputCheckInFlight = false
+      })
+  }
+
   const tickNow = async (): Promise<void> => {
     // Overlap would let two ticks decide about the same bay from
     // the same stale reading and start two rips on one drive.
@@ -3473,6 +3640,13 @@ export const startWatcher = (
             path: bayLedgerPath(input.config.stateDir),
           })
           .catch(() => EMPTY_BAY_LEDGER)
+
+        // A restart replays every latched sentence: on the
+        // "held on startup" note, and on the card of each bay it
+        // adopts. Re-read them against the disk first, so a
+        // folder removed while the last daemon ran is not
+        // announced as kept.
+        ledger = await withVerifiedPartialOutput(ledger)
       }
 
       const probed = await probe()
@@ -3824,6 +3998,8 @@ export const startWatcher = (
         nowMs: atMs,
       })
       previousPresence = currentPresence
+
+      recheckPartialOutputClaims()
 
       // Last, because everything above is what it announces:
       // the bay table and the sightings now describe this poll.
