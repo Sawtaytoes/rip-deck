@@ -11,7 +11,6 @@
 
 ```sh
 npm install --global --force --allow-scripts=pnpm pnpm@12.9.1
-npm install --global --force --allow-scripts=pnpm pnpm@12.9.1
 pnpm install --frozen-lockfile
 ```
 
@@ -31,8 +30,8 @@ pnpm rip-deck probe
 pnpm rip-deck probe --no-makemkv
 pnpm rip-deck parse < capture.log
 
-pnpm rip-deck rip --slot 9 --dry-run
-pnpm rip-deck rip --slot 9
+pnpm rip-deck rip --bay 9 --dry-run
+pnpm rip-deck rip --bay 9
 ```
 
 `probe` and `parse` are read-only. `rip` writes to the destination. The dry run resolves the requested work without spawning the ripper.
