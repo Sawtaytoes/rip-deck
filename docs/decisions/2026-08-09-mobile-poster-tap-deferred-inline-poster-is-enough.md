@@ -19,7 +19,7 @@ opens Charcuterie's `Lightbox` when tapped; title is no longer truncated away.
 - Replace the full-bleed "tap card → MakeMKV log" overlay on narrow cards with a
   poster-first or detail-sheet gesture (logs demoted to an explicit control).
 - Options explored with the owner as an interactive phone-frame mockup:
-  [`docs/previews/2026-08-09-mobile-poster-tap-options.html`](../previews/2026-08-09-mobile-poster-tap-options.html)
+  `2026-08-09-mobile-poster-tap-options.html` (not kept in this repository)
   (Current / A lightbox / B detail sheet / D split gestures / C banner-only).
 
 Until someone reopens this with a picked option, leave the gesture as shipped.
