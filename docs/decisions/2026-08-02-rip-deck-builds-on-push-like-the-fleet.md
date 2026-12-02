@@ -20,7 +20,7 @@ fleet app**. Hand-built `docker build`/`docker push` on Tower is retired.
   way the running `gallery-downloader` app does
   (`repository: …/gallery-downloader`, `tag: latest`, `pull_policy: always`).
   TrueNAS is pull-based
-  ([2026-05-07](2026-05-07-docker-registry-truenas-consumer-side.md)), so a
+  (a 2026-05-07 decision recorded outside this repository), so a
   redeploy force-pulls the newest build. `RIP_DECK_RIP_ISOLATION_IMAGE` moves to
   `:latest` too, so the per-rip container matches the long-running one.
 
