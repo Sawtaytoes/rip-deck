@@ -1,7 +1,7 @@
 # `@rip-deck/web` — the dashboard
 
-React 19 + Vite + Tailwind 4, ported from the ARM viewer's
-`web/packages/dashboard` and moved onto rip-deck's data.
+React 19 + Vite + Tailwind 4 on `@charcuterie/ui`. It began as a port of the
+Automatic Ripping Machine viewer's dashboard and now reads only rip-deck's data.
 
 ```
 pnpm --filter @rip-deck/web dev        # http://localhost:5173
@@ -37,9 +37,9 @@ says. A dashboard confidently showing invented rips on the real tower is
 this project's recurring failure mode, and the failure direction here is
 always toward the real API.
 
-Pick a scenario with `?fake=<name>` — the same eight names, spelled the
-same way, that `packages/daemon/src/api/fixtures.ts` and the daemon's
-router already use, so one URL means one thing against either source:
+Pick a scenario with `?fake=<name>`. `src/fixture.ts` mirrors the names in
+`packages/daemon/src/api/fixtures.ts`, spelled the same way, so one URL means
+one thing against either source:
 
 | `?fake=` | What it is for |
 | --- | --- |
@@ -52,6 +52,13 @@ router already use, so one URL means one thing against either source:
 | `quarantined` | A bay out of service, with the control that returns it. |
 | `held-at-startup` | Three discs HELD beside one that FAILED. The owner's tower, tonight. |
 | `unmeasured` | Three FINISHED rips nothing judged. The live rack, and the render that got it wrong. |
+| `usb-flap` | A flapping USB bus and the two discs it held. The banner sits above the held cards. |
+| `showcase` | The nine-bay kiosk publicity view. Every row state and all four disc types; controls disabled. |
+| `data-disc` | A data CD being imaged, a finished one with no ISO 9660 filesystem, and one held for a name. |
+
+The daemon also has `three-outcomes` (pass, warning, and fail side by side). The web
+list does not carry it because the mock has no matching scenario, so the dashboard
+reads `?fake=three-outcomes` as an unknown name and shows the real rack.
 
 Without `VITE_MOCK`, `httpDataSource` talks to the daemon on the same
 origin. `?fake=` is forwarded verbatim and the daemon stamps
@@ -67,14 +74,12 @@ where there is genuinely no rack to draw.
 ## What it reads, and what it deliberately does not
 
 `GET /json` is one document with two halves (`api/jsonDocument.ts`).
-`hosts` is the ARM-viewer-shaped compatibility projection, which is why
-the port was cheap; `rip-deck` is the native view. Where the two
+`hosts` is the compatibility projection in the old viewer's shape; `rip-deck` is the native view. Where the two
 disagree, the native field wins, and the call site says why:
 
 - **ETA** — `eta_seconds` / `eta_trend`, measured per stage. The
   viewer's linear extrapolation crossed a PRGV reset at every MakeMKV
-  stage boundary and reported a rising ETA on a healthy rip
-  (HANDOFF §2.4). No fallback: a blank beats a plausible wrong number.
+  stage boundary and reported a rising ETA on a healthy rip. No fallback: a blank beats a plausible wrong number.
 - **Activity** — `bay.state.state`, not `rip.status`. `toArmStatus`
   folds `ripping`, `throttled` and `stalled` into one word, and a bay
   that has stopped answering reading "ripping" is a lie on the card.
@@ -86,25 +91,20 @@ disagree, the native field wins, and the call site says why:
   that a quarantined bay gets a clear button. The one exception is the
   tray pair, and `trayActionsFor` argues its case in full.
 
-Two of the viewer's features are gone on purpose:
+**No hide / clear-recent.** The old viewer kept that store in its own
+server; `/json` has neither the endpoint nor the field.
 
-- **No hide / clear-recent.** That store lived in `server.py`; `/json`
-  has neither the endpoint nor the field.
-- **`LogModal` is dormant.** `/logs` answers 501 today, so `armView`
-  sends `logfile: null` and the card hides its button. Ported anyway —
-  the captures exist and it needs nothing when `/logs` lands.
+**The log viewer is live.** `/logs` serves the job's capture, and
+`LogModal` shows it. `logfile: null` means the job never wrote one, and the
+card then hides its button.
 
-A third was dropped and has been put back. This README used to say
-*"No eject/close — rip-deck never ejects"*, and that was wrong. The rule
-is **never eject-LOOP**: no auto-eject as part of the rip cycle, because
-that flap-storm is what killed valid rips on other bays. rip-deck does
-**not** auto-eject and must not — but it exposes *operator-triggered*
-tray commands over MQTT (`open_completed`, `close_open`, `open_bay`,
-`close_bay`). See
-`docs/HANDOFF-eject-and-open-questions.md`
-§1 for the correction, and
-`docs/eject-and-durable-bay-state.md`
-for the payloads and the nine result kinds.
+**Tray commands are operator-triggered, never part of the rip cycle.** The
+rule is **never eject-LOOP**: no auto-eject, because that flap-storm is what
+killed valid rips on other bays. rip-deck does **not** auto-eject and must
+not, but it exposes *operator-triggered* tray commands over MQTT
+(`open_completed`, `close_open`, `open_bay`, `close_bay`) and in the
+dashboard ([decision](../../docs/decisions/2026-07-26-operator-triggered-eject-over-mqtt.md);
+[operator guide](../../docs/operator-guide.md#use-tray-controls-safely)).
 
 So the per-bay tray control is back, with one rule attached: **a bay in
 `starting` or `ripping` is never offered one.** Opening a tray mid-rip
@@ -124,8 +124,7 @@ evidence of a problem, and on 2026-07-26 the live rack presented
 three successful, verified, 225 GB backups as a fault: a full-width
 red banner, a yellow `needs attention` heading, and a **Retry in
 another drive** button on each — an invitation to re-rip the exact
-discs the bay ledger exists to protect
-(`__screenshots__/2026-07-26-live-dashboard-0.5.0.png`).
+discs the bay ledger exists to protect.
 
 `isVerdictActionable` is the fix, and it reads the answer off
 `VERDICT_TEMPLATES` rather than listing kinds: a verdict whose
@@ -158,12 +157,13 @@ can be exercised.
 
 ## Tests
 
-`pnpm test --run`. jsdom, not vitest browser mode — CI installs nothing
-but `pnpm install`, and the logic under test is data-shaping rather
-than layout. `.spec.ts` stays reserved for Playwright and is not
-matched by the vitest `include`. See the comments in
-`vitest.config.ts`, including why `optimizeDeps.include` is there
-before it is needed.
+`pnpm test --run` from the repo root. Component tests run in Vitest browser mode
+with the Playwright provider in headless Chromium, the same setup the other
+Charcuterie apps use, so install the browser first (`pnpm install-playwright-browser`,
+or see [Local development](../../docs/development.md#tests-in-an-agent-container)).
+Every test runs in four windows. `.spec.ts` stays reserved for Playwright Test e2e
+and is not matched by the Vitest `include`. See the comments in `vitest.config.ts`,
+including why `optimizeDeps.include` is there before it is needed.
 
 There is no MSW. The seam worth faking is `RipDeckDataSource`, which
 the app already selects at build time and tests inject through context;

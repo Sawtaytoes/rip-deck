@@ -16,8 +16,8 @@ right, followed by the percentage. An empty bay is neutral, says "Ready for disc
 and shows a dash instead of `0%`. The detail view opens with the same chip and title
 as its heading and a soft status badge at the right.
 
-This keeps the [nine-row arrangement](2026-09-08-rip-deck-tower-kiosk-uses-nine-rows.md)
-and the [no-title rule](2026-09-08-rip-deck-tower-kiosk-has-no-app-title.md), and
+This keeps the nine-row arrangement and the no-title rule (both 2026-09-08, recorded
+outside this repository), and
 applies the [number-only label rule](2026-09-08-a-bay-is-labelled-by-its-number-alone-never-the-word-slot.md).
 
 ## Context
