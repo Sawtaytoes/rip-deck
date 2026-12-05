@@ -48,7 +48,7 @@ engine's confidence stand; or require a marker file written by hand when tuning 
 ## Why
 
 **The paragraph could not stay.** It was a statement about rip-deck's build state printed
-on a household appliance's status card, it repeated verbatim on all nine bays, and its
+on an appliance's status card, it repeated verbatim on all nine bays, and its
 count was typed by hand — so it was wrong from the first rip after it was written. Both
 faults have one cause: a fact about the state directory was kept somewhere other than the
 state directory.

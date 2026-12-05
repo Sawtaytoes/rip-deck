@@ -76,7 +76,7 @@ import {
  *
  * ## Why a write endpoint is not the MQTT rule being broken
  *
- * The house rule is *"services talk to each other over MQTT — not
+ * The integration rule is *"services talk to each other over MQTT — not
  * new REST/shell bridges"*, and it governs service-to-service
  * integration. Rip Deck's own dashboard calling Rip Deck's own
  * daemon is one application talking to its own backend on the
@@ -167,11 +167,9 @@ const LOGS_PATHNAME = "/logs"
  * routes, and Rip Deck is not on Kubernetes.
  *
  * `/healthz` stays as an alias rather than being renamed away,
- * and it is not free to break — the Homepage tile's `siteMonitor`
- * points at `https://example.com/healthz`, as may an
- * NPM/TrueNAS healthcheck nobody has found yet. Both spellings
- * answer identically and always will.
- * (`docs/HANDOFF-stage7-ui-and-naming.md` §6)
+ * and it is not free to break — an external monitor or a
+ * reverse proxy's healthcheck may point at `/healthz`. Both
+ * spellings answer identically and always will.
  */
 const HEALTH_PATHNAMES = ["/health", "/healthz"]
 
@@ -186,7 +184,7 @@ const HEALTH_PATHNAMES = ["/health", "/healthz"]
  * These are the VIEWER's URLs, not rip-deck's, which is the only
  * reason they are still 501. This comment previously asserted
  * that drive commands were never coming back as REST because
- * "the house rule is MQTT" — that read of the rule was wrong and
+ * "the rule is MQTT" — that read of the rule was wrong and
  * it shipped as a dashboard button that refused the owner
  * (`trayEndpoint.ts` has the argument). Tray commands ARE served,
  * at `POST /api/tray`, so the message says where to go rather
@@ -265,7 +263,7 @@ export const SERVER_PATH_PREFIXES = [
  *   would try to execute as JavaScript and fail on in a way that
  *   says nothing about the real problem.
  * - **A path with a dot is a client route too.** Drive IDs contain
- *   dots, so `/kiosk/bays/3-2.5.3` is a deep link, not a file.
+ *   dots, so `/kiosk/bays/7-5.6.4` is a deep link, not a file.
  *   That needed a special case under the old extension rule.
  *
  * A real file still wins: `readAsset` is consulted first, so every

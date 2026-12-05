@@ -67,7 +67,7 @@ describe("isSafeJobUuid", () => {
     expect(isSafeJobUuid(JOB_UUID)).toBe(true)
     // The placeholder `towerFeed` writes for a bay that never
     // got a job. It names no file, and must not be looked up.
-    expect(isSafeJobUuid("usb-3-1-2-3@1800000000000")).toBe(
+    expect(isSafeJobUuid("usb-7-4-3-4@1800000000000")).toBe(
       false,
     )
 

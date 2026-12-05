@@ -30,9 +30,8 @@ coverage/
 .DS_Store
 .claude/settings.local.json
 # Agent fan-out worktrees live INSIDE the repo, never beside it.
-# Seven `rip-deck-wt-*` directories at the Repos root read as seven
+# Seven `rip-deck-wt-*` directories beside the repo read as seven
 # separate repos, which is how they were mistaken for exactly that.
-# Matches mux-magic and the owner's other apps.
 .claude/worktrees/
 # Visual regression: the shots a capture writes and reg-suit's working
 # files. The shared `vrt` workflow writes its own `.regconfig.json`;

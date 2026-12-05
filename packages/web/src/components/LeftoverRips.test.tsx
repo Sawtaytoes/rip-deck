@@ -68,7 +68,7 @@ describe("LeftoverRips", () => {
               name: "Larkham (rip-deck-duplicate-01234567)",
               kind: "duplicate",
               occupied_name: "Larkham",
-              size_bytes: 22_400_000_000,
+              size_bytes: 22_000_000_000,
               disc_structure: "BDMV",
               detail: "A FINISHED rip that landed beside…",
               is_safe_to_delete: false,
@@ -92,7 +92,7 @@ describe("LeftoverRips", () => {
     // 0 bytes reads as "empty", never "0.0 GB" — that exact
     // number is the MSG:5068 signature an operator acts on.
     expect(screen.getByText("empty")).toBeInTheDocument()
-    expect(screen.getByText("22.4 GB")).toBeInTheDocument()
+    expect(screen.getByText("22.0 GB")).toBeInTheDocument()
   })
 
   /**
@@ -121,7 +121,7 @@ describe("LeftoverRips", () => {
               is_safe_to_delete: false,
               lock_reason:
                 "a rip is writing into this folder right now",
-              size_bytes: 31_900_000_000,
+              size_bytes: 30_000_000_000,
             }),
           ]),
         renameLeftover,
@@ -263,8 +263,9 @@ describe("LeftoverRips", () => {
               path: "/media/Disc-Rips/Sample Cartoon Hero Squadron - DVD (rip-deck-duplicate-60000008).iso",
               name: "Sample Cartoon Hero Squadron - DVD (rip-deck-duplicate-60000008).iso",
               kind: "duplicate",
-              occupied_name: "Sample Cartoon Hero Squadron - DVD.iso",
-              size_bytes: 8_200_000_000,
+              occupied_name:
+                "Sample Cartoon Hero Squadron - DVD.iso",
+              size_bytes: 8_000_000_000,
               disc_structure: "ISO",
               detail: "A FINISHED rip that landed beside…",
               is_safe_to_delete: false,
@@ -318,7 +319,8 @@ describe("LeftoverRips", () => {
 
     await waitFor(() => {
       expect(renameLeftover).toHaveBeenCalledWith({
-        newName: "Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
+        newName:
+          "Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
         path: "/media/Disc-Rips/.rip-deck-incomplete-abc-123",
       })
     })

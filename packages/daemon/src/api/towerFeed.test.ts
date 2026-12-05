@@ -87,7 +87,7 @@ import { buildTowerView } from "./towerView.ts"
  */
 
 const NOW_MS = 1_800_000_000_000
-const DRIVE_ID = "usb-3-1-2-3-6-5-2"
+const DRIVE_ID = "usb-7-4-3-4-6-5-2"
 const JOB_UUID = "9f1d2c3b-4a5e-4f60-8b71-2c3d4e5f6071"
 
 /** The watcher's own bay table, as `getBays()` returns it. */
@@ -128,10 +128,10 @@ const fakeSightings = (
     driveId: DRIVE_ID,
     isDrivePresent: true,
     bay: 2,
-    label: "02 - Pioneer BDR-211M",
-    devPath: "/dev/sr3",
-    vendor: "Pioneer",
-    model: "BDR-211M",
+    label: "02 - Example BD-X300",
+    devPath: "/dev/sr1",
+    vendor: "Example",
+    model: "BD-X300",
     serial: "EXAMPLE00007",
     ...sighting,
   }))
@@ -199,7 +199,7 @@ const createHarness = (
 const bayEvent = {
   driveId: DRIVE_ID,
   bay: 2,
-  name: "02 - Pioneer BDR-211M",
+  name: "02 - Example BD-X300",
 }
 
 const POSTER_URL = "https://example.invalid/kite.jpg"
@@ -348,7 +348,7 @@ describe("the feed", () => {
 
     const bay = harness.readBay()
 
-    expect(bay?.label).toBe("02 - Pioneer BDR-211M")
+    expect(bay?.label).toBe("02 - Example BD-X300")
     expect(bay?.bay).toBe(2)
     expect(bay?.job?.state).toBe("settling")
     expect(bay?.job?.startedAt).toBe(NOW_MS)
@@ -368,7 +368,7 @@ describe("the feed", () => {
           outcome: outcome(
             "completed_with_warnings",
             "/media/Disc-Rips/x.iso — 4 read errors",
-            ["4 read errors at 3.20 GB."],
+            ["4 read errors at 1.50 GB."],
           ),
         },
       ]),
@@ -383,7 +383,7 @@ describe("the feed", () => {
 
     expect(job?.state).toBe("completed")
     expect(job?.warnings).toEqual([
-      "4 read errors at 3.20 GB.",
+      "4 read errors at 1.50 GB.",
     ])
     // A warning is not a failure, and nothing here may turn it
     // into one.
@@ -427,7 +427,7 @@ describe("the feed", () => {
   })
 
   it("follows the job uuid when a HELD bay is ripped", () => {
-    // The 2026-07-30 defect, and it is not about the Rip button:
+    // An earlier defect, and it is not about the Rip button:
     // ANY bay held at startup that later rips hit it.
     //
     // A held bay emits a "held on startup" NOTE and deliberately
@@ -435,8 +435,8 @@ describe("the feed", () => {
     // just happen, on every restart). So the note created the
     // record and stamped the uuid the LEDGER was carrying — the
     // PREVIOUS daemon's job. `outcome` stayed null, nothing
-    // recreated the record, and the id was read only once. Bay 9
-    // then ripped 84 GB clean while its card pointed at a
+    // recreated the record, and the id was read only once. The
+    // bay then ripped a full disc clean while its card pointed at a
     // `<uuid>.robot.log` that does not exist, so Logs answered 404.
     const STALE = "30000005-0000-4000-8000-000000000005"
     const REAL = "e0000017-0000-4000-8000-000000000017"
@@ -472,7 +472,7 @@ describe("the feed", () => {
 
     harness.handlers.onBayNote?.({
       ...bayEvent,
-      message: 'identified as "AMBER HARVEST - UHD"',
+      message: 'identified as "THE LATTICE - UHD"',
     })
 
     expect(harness.readBay()?.job?.id).toBe(REAL)
@@ -599,9 +599,7 @@ describe("the feed", () => {
 
     const lastRip = harness.store.readSnapshot().lastRip
 
-    expect(lastRip?.driveLabel).toBe(
-      "02 - Pioneer BDR-211M",
-    )
+    expect(lastRip?.driveLabel).toBe("02 - Example BD-X300")
     expect(lastRip?.job.state).toBe("completed")
     expect(lastRip?.verdict.kind).toBe("unknown")
   })
@@ -736,7 +734,7 @@ describe("the feed", () => {
     const harness = createHarness({
       bays: fakeBays(
         [1, 2, 3, 4, 5, 6, 7, 8, 9].map((bay) => ({
-          driveId: `usb-3-1-2-3-6-5-${String(bay)}`,
+          driveId: `usb-7-4-3-4-6-5-${String(bay)}`,
           phase: "idle" as const,
           jobUuid: null,
         })),
@@ -751,10 +749,10 @@ describe("the feed", () => {
     expect(
       snapshot.bays.every((bay) => bay.job === null),
     ).toBe(true)
-    // No sighting and no handler has told us a house name, so
+    // No sighting and no handler has told us a display name, so
     // the stable id stands in. Never `/dev/srN`, which
     // reshuffles.
-    expect(snapshot.bays[0].label).toBe("usb-3-1-2-3-6-5-1")
+    expect(snapshot.bays[0].label).toBe("usb-7-4-3-4-6-5-1")
   })
 
   it("does not take a bus note for a roster", () => {
@@ -771,7 +769,7 @@ describe("the feed", () => {
     harness.setBays(
       fakeBays(
         [1, 2, 3, 4, 5, 6, 7, 8, 9].map((bay) => ({
-          driveId: `usb-3-1-2-3-6-5-${String(bay)}`,
+          driveId: `usb-7-4-3-4-6-5-${String(bay)}`,
           phase: "idle" as const,
           jobUuid: null,
         })),
@@ -793,8 +791,8 @@ describe("the feed", () => {
 
   it("shows a disc held from the last daemon as held", () => {
     // The defect that mattered most. `adoptBayAtStartup` latched
-    // three real finished discs `done` + `needs_attention` and saved
-    // 225 GB of duplicate rips — and `/json` rendered all three
+    // three finished discs `done` + `needs_attention` and saved
+    // three duplicate rips — and `/json` rendered all three
     // as `state: "idle", verdict: "ok"`. An adopted bay fires no
     // outcome event BY DESIGN (an outcome publishes `rip/event`
     // and would announce three rips that did not just happen),
@@ -846,7 +844,7 @@ describe("the feed", () => {
   })
 
   it("shows a disc finished by the last daemon as finished", () => {
-    // The owner marked tonight's three discs finished, so the
+    // The owner marked three discs finished, so the
     // ledger now latches them `completed` rather than
     // `needs_attention`. A finished disc sitting in a tray must
     // read as finished: `open_completed` — the eject button —
@@ -1000,9 +998,9 @@ describe("the feed", () => {
   })
 
   it("names the disc, from the bay and not the sentence", () => {
-    // Stage 7 §8. The card fell back to the BAY's label — the
-    // owner's three finished discs read as "07 - Pioneer BDR-211M"
-    // — because the only copy of the name was inside the
+    // The card fell back to the BAY's label — finished discs
+    // read as the bay label — because the only copy of the name
+    // was inside the
     // outcome's English sentence, and scraping that is
     // forbidden here. The bay carries it as a field now.
     const harness = createHarness({
@@ -1042,8 +1040,8 @@ describe("the feed", () => {
     expect(job?.identity?.discType).toBe("unknown")
     expect(job?.identity?.year).toBeNull()
     expect(job?.identity?.posterUrl).toBeNull()
-    // A field, not health evidence. §5 of the eject doc exists
-    // because this path used to render inside the verdict.
+    // A field, not health evidence: this path used to render
+    // inside the verdict.
     expect(job?.destinationPath).toBe(
       "/media/Disc-Rips/[BACKUP] KITE",
     )
@@ -1204,12 +1202,12 @@ describe("the feed", () => {
       sightings: fakeSightings([
         {
           bay: 3,
-          label: "03 - LG WH14NS40",
-          devPath: "/dev/sr5",
-          // The registry's TRUE maker and model: this bay is an
-          // LG whose OmniDrive firmware reports it as ASUS.
-          vendor: "LG",
-          model: "WH14NS40",
+          label: "03 - Example BD-R200",
+          devPath: "/dev/sr2",
+          // The registry's TRUE maker and model: a cross-flashed
+          // drive can report another vendor's model.
+          vendor: "Example",
+          model: "BD-R200",
           serial: "EXAMPLE00001",
         },
       ]),
@@ -1219,11 +1217,11 @@ describe("the feed", () => {
 
     const bay = harness.readBay()
 
-    expect(bay?.label).toBe("03 - LG WH14NS40")
+    expect(bay?.label).toBe("03 - Example BD-R200")
     expect(bay?.bay).toBe(3)
-    expect(bay?.devPath).toBe("/dev/sr5")
-    expect(bay?.vendor).toBe("LG")
-    expect(bay?.model).toBe("WH14NS40")
+    expect(bay?.devPath).toBe("/dev/sr2")
+    expect(bay?.vendor).toBe("Example")
+    expect(bay?.model).toBe("BD-R200")
     expect(bay?.serial).toBe("EXAMPLE00001")
   })
 
@@ -1253,8 +1251,8 @@ describe("the feed", () => {
     expect(bay?.isPresent).toBe(false)
     // The bay is still NAMED — a drive that vanished is worth
     // showing as gone rather than dropping off the rack.
-    expect(bay?.label).toBe("02 - Pioneer BDR-211M")
-    // But not addressed: `/dev/sr3` now belongs to whatever
+    expect(bay?.label).toBe("02 - Example BD-X300")
+    // But not addressed: `/dev/sr1` now belongs to whatever
     // inherits the name at the next re-enumeration.
     expect(bay?.devPath).toBeNull()
   })
@@ -1323,7 +1321,7 @@ describe("the feed", () => {
  *
  * Nine drives on the bus, discs in bays 7-9, and a ledger that
  * latched those three as finished by the daemon that ran before
- * this one. The live 0.4.0 answer to this exact state was
+ * this one. The 0.4.0 answer to this state was
  * `drive_count: 3` with all three reading `idle`/`ok`, which no
  * amount of handler-level testing caught — the handlers were
  * never the problem.
@@ -1340,20 +1338,20 @@ const nineBayTower = (input: { isPoweredOn: boolean }) =>
           address: {
             kernelName: `sr${String(index)}`,
             devPath: `/dev/sr${String(index)}`,
-            scsiHost: 29,
-            scsiAddress: "29:0:0:0",
+            scsiHost: 0,
+            scsiAddress: "0:0:0:0",
           },
           identity: {
-            usbPortPath: `3-1.2.3.${String(bay)}`,
+            usbPortPath: `7-4.3.4.${String(bay)}`,
             bridgeSerial: null,
-            hubPath: "3-1.2.3",
+            hubPath: "7-4.3.4",
             hubChain: [],
             // What the drive says about ITSELF, which the
-            // registry overrules — a reflashed LG says it is
-            // an ASUS.
-            vendor: "ASUS",
-            model: "BW-16D1HT",
-            revision: "3.02",
+            // registry overrules — a cross-flashed drive can
+            // report another vendor's model.
+            vendor: "EXAMPLE",
+            model: "BD-U100",
+            revision: "2.00",
             linkSpeed: 5_000,
           },
           media: {
@@ -1371,18 +1369,18 @@ const nineBayTower = (input: { isPoweredOn: boolean }) =>
     : []
 
 const towerRegistry = {
-  towerRootPortPath: "3-1.2.3",
+  towerRootPortPath: "7-4.3.4",
   entries: Array.from({ length: 9 }, (_unused, index) => {
     const bay = index + 1
 
     return {
       bay,
       // Prefixed, exactly as `config/drives.json` writes it.
-      name: `0${String(bay)} - Pioneer BDR-211M`,
-      firmwareSerial: `EXAMPLE97${String(bay)}WL`,
-      trueModel: "Pioneer BDR-211M",
-      reportedModel: "BW-16D1HT",
-      usbPortPath: `3-1.2.3.${String(bay)}`,
+      name: `0${String(bay)} - Example BD-X300`,
+      firmwareSerial: `EXAMPLE0000${String(bay)}`,
+      trueModel: "Example BD-X300",
+      reportedModel: "BD-U100",
+      usbPortPath: `7-4.3.4.${String(bay)}`,
       bridgeSerial: "",
       isUhdCapable: true,
       // Nobody has measured an offset on this tower yet.
@@ -1395,7 +1393,7 @@ const towerRegistry = {
 const heldLedger = {
   version: BAY_LEDGER_VERSION,
   records: [7, 8, 9].map((bay) => ({
-    driveId: `3-1.2.3.${String(bay)}`,
+    driveId: `7-4.3.4.${String(bay)}`,
     phase: "done" as const,
     sizeSectors: BLURAY_SECTORS,
     // v2 fields. The previous daemon read this name off the
@@ -1502,7 +1500,7 @@ describe("the watcher, feeding the store", () => {
     const { store, watcher } = startFedWatcher({
       probeDrives: async () =>
         nineBayTower({ isPoweredOn: true }).map((drive) =>
-          drive.identity.usbPortPath === "3-1.2.3.7" &&
+          drive.identity.usbPortPath === "7-4.3.4.7" &&
           !isLoaded
             ? {
                 ...drive,
@@ -1522,7 +1520,7 @@ describe("the watcher, feeding the store", () => {
     const report = await watcher.runTrayCommand({
       request: {
         kind: "open_bay",
-        target: { driveId: "3-1.2.3.7" },
+        target: { driveId: "7-4.3.4.7" },
       },
     })
 
@@ -1560,9 +1558,7 @@ describe("the watcher, feeding the store", () => {
     // from BEFORE the press. The dashboard refetches the instant
     // its POST resolves — always inside that window — so the ⏏
     // toggle kept offering `open_bay` on a drawer rip-deck had
-    // just opened, and pressing it opened an already-open tray:
-    // the owner, 2026-08-20, "I clicked eject, and it should
-    // close it, but it's not."
+    // just opened, and pressing it opened an already-open tray.
     const { store, watcher } = startFedWatcher({
       probeDrives: async () =>
         nineBayTower({ isPoweredOn: true }),
@@ -1573,7 +1569,7 @@ describe("the watcher, feeding the store", () => {
     const report = await watcher.runTrayCommand({
       request: {
         kind: "open_bay",
-        target: { driveId: "3-1.2.3.7" },
+        target: { driveId: "7-4.3.4.7" },
       },
     })
 
@@ -1593,7 +1589,7 @@ describe("the watcher, feeding the store", () => {
     await watcher.runTrayCommand({
       request: {
         kind: "close_bay",
-        target: { driveId: "3-1.2.3.7" },
+        target: { driveId: "7-4.3.4.7" },
       },
     })
 
@@ -1635,7 +1631,7 @@ describe("the watcher, feeding the store", () => {
   })
 
   it("renders nine bays for a nine-bay tower", async () => {
-    // Live 0.4.0: `drive_count: 3`, against a console that had
+    // 0.4.0: `drive_count: 3`, against a console that had
     // just printed "9 drive(s) present."
     let isPoweredOn = true
 
@@ -1654,13 +1650,13 @@ describe("the watcher, feeding the store", () => {
     ])
 
     // Every one of them named and addressable, from the
-    // registry — never the drive's self-reported ASUS.
+    // registry — never the drive's self-reported model.
     expect(snapshot.bays[6]).toMatchObject({
-      label: "07 - Pioneer BDR-211M",
+      label: "07 - Example BD-X300",
       devPath: "/dev/sr6",
-      vendor: "Pioneer",
-      model: "BDR-211M",
-      serial: "EXAMPLE977WL",
+      vendor: "Example",
+      model: "BD-X300",
+      serial: "EXAMPLE00007",
       isPresent: true,
     })
 
@@ -1790,7 +1786,7 @@ describe("the fed store, served", () => {
     expect(rip.job_uuid).toBe(JOB_UUID)
     expect(rip.status).toBe("ripping")
     expect(rip.percent).toBe(43)
-    expect(rip.drive_name).toBe("02 - Pioneer BDR-211M")
+    expect(rip.drive_name).toBe("02 - Example BD-X300")
     expect(rip.verdict).toBe("unknown")
     expect(document.ripDeck.bays).toHaveLength(1)
   })
@@ -1905,7 +1901,7 @@ describe("the fed store, served", () => {
     expect(rip.path).toBe("/media/Disc-Rips/[BACKUP] KITE")
     // The bay label is still there, as the DRIVE's name. The
     // bug was the disc borrowing it.
-    expect(rip.drive_name).toBe("02 - Pioneer BDR-211M")
+    expect(rip.drive_name).toBe("02 - Example BD-X300")
   })
 })
 
@@ -2363,7 +2359,7 @@ describe("showing the health engine's answer", () => {
     // the instant it opens. `isAnnounceable` asks for exactly
     // one property, and `hedged` takes it away — so a verdict
     // published by the automatic gate can be read and can never
-    // wake the house.
+    // wake anyone.
     expect(verdict?.kind).toBe("key_expired")
     expect(verdict?.confidence).toBe("suspected")
     expect(isAnnounceable(verdict as Verdict)).toBe(false)
@@ -2489,18 +2485,18 @@ describe("showing the health engine's answer", () => {
 
 describe("an empty tray retires the finished card", () => {
   /**
-   * Measured on the tower 2026-08-27, with every tray empty.
+   * Measured on real hardware, with every tray empty.
    *
    * the `size` attribute under `/sys/block` read the 2097151-sector empty
-   * sentinel on all nine drives, and `/json` agreed —
-   * `has_disc: false`, `disc_size_sectors: null`. Bays 1-4
-   * still published `needs_attention` and bays 8-9 still
+   * sentinel on every drive, and `/json` agreed —
+   * `has_disc: false`, `disc_size_sectors: null`. Some bays
+   * still published `needs_attention` and some still
    * published `completed`, each with its job id, its progress,
-   * and on bay 8 a health ALERT about a disc that had been
-   * taken out of the building.
+   * and on one a health ALERT about a disc that had been
+   * taken out.
    *
-   * The bays that behaved are the tell: bays 5-7 read `idle`,
-   * and those are exactly the bays whose last outcome came from
+   * The bays that behaved are the tell: the ones that read
+   * `idle` are exactly the bays whose last outcome came from
    * startup ADOPTION, which emits a note and never an outcome.
    * No outcome event, no record left to go stale.
    */
@@ -2540,8 +2536,8 @@ describe("an empty tray retires the finished card", () => {
     ripAndEmptyTheTray(harness)
     harness.handlers.onTickComplete?.()
 
-    // No disc, so no job. This is the assertion the live tower
-    // failed: it answered `completed` with the tray empty.
+    // No disc, so no job. This is the assertion the earlier
+    // build failed: it answered `completed` with the tray empty.
     expect(harness.readBay()?.job).toBeFalsy()
   })
 
@@ -2563,7 +2559,7 @@ describe("an empty tray retires the finished card", () => {
     )
     harness.handlers.onTickComplete?.()
 
-    // Four bays sat here for hours asking the owner to name a
+    // Bays sat here asking the owner to name a
     // disc that was not in the tower.
     expect(harness.readBay()?.job).toBeFalsy()
   })

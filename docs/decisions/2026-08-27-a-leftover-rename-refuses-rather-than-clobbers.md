@@ -54,7 +54,7 @@ that could see them had one button, which threw them away.
 
 **Refusing to clobber is the whole feature, not a safety margin.** The reason
 to rename is a name collision. Resolving a collision by silently overwriting
-an 8 GB ISO with another 8 GB ISO would be the worst failure this code could
+a full-disc ISO with another full-disc ISO would be the worst failure this code could
 have, and it is unrecoverable. `finaliseDestination` already makes that
 promise from the rip side; the manual control must make the same one, or the
 two halves of the same rule disagree.
@@ -67,7 +67,7 @@ presses, and `finaliseDestination` refuses the same collision from its side.
 
 **A retyped name has no reason to remember the extension.** A DVD backup is
 one ISO image and `makemkvcon` writes it with no extension at all. An
-extension-less 8 GB file is what the 2026-08-26 decision exists to stop —
+extension-less full-disc file is what the 2026-08-26 decision exists to stop —
 Windows offers to open it in a text editor and no scanner recognises it. So
 the suffix is appended for the operator, decided from the shape on disk rather
 than from the disc type.

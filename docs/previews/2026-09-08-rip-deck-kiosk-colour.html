@@ -92,14 +92,14 @@
 <script>
   const rows = [
     ["info", "The Clockwork City", "Ripping · Blu-ray · ~55m", 44],
-    ["info", "The Cabinet of Dr. Caligari", "Ripping · UHD · ~1h 10m", 20],
-    ["info", "Nosferatu: A Symphony of Horror", "Ripping · Blu-ray · ~45m", 30],
-    ["info", "Sherlock Jr.", "Ripping · DVD · ~12m", 62],
-    ["warning", "Battleship Potemkin", "Slow read · DVD · ~40m", 51],
-    ["success", "Safety Last!", "Success · Blu-ray · Ready to remove", 100],
-    ["danger", "The General", "Failed · DVD · 14 read errors", 38],
+    ["info", "The Cellar of Dr. Halvorsen", "Ripping · UHD · ~1h 10m", 20],
+    ["info", "Nightglass: A Symphony of Static", "Ripping · Blu-ray · ~45m", 30],
+    ["info", "Ridgeback Jr.", "Ripping · DVD · ~12m", 62],
+    ["warning", "Lighthouse Meridian", "Slow read · DVD · ~40m", 51],
+    ["success", "Rooftop Last!", "Success · Blu-ray · Ready to remove", 100],
+    ["danger", "The Orbit", "Failed · DVD · 14 read errors", 38],
     ["neutral", "Ready for disc", "Empty", 0],
-    ["info", "A Trip to the Moon", "Ripping · CD · ~3m", 90],
+    ["info", "A Trip to the Lattice", "Ripping · CD · ~3m", 90],
   ]
   for (const grid of document.querySelectorAll("[data-rows]")) {
     grid.innerHTML = rows.map(([intent, title, meta, pct], i) => `

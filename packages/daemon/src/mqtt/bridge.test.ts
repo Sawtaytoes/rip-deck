@@ -25,7 +25,7 @@ import {
 
 /**
  * The retention rules are the reason this file exists. Getting
- * `rip/event` retained would make the house re-announce a
+ * `rip/event` retained would make the speakers re-announce a
  * finished rip on every Home Assistant restart; getting
  * `rip/last` unretained would leave every sensor `Unknown`.
  * Neither is visible without a broker, so it is asserted here.
@@ -91,7 +91,7 @@ const topics = buildTopics(DEFAULT_TOPIC_CONFIG)
 
 const job = (overrides: Partial<Job> = {}): Job => ({
   id: "job-1",
-  driveId: "usb-3-1.2.3.6.5.2",
+  driveId: "usb-7-4.3.4.6.5.2",
   state: "completed",
   startedAt: 0,
   finishedAt: 1,
@@ -170,7 +170,7 @@ describe("createRipDeckMqtt — no broker configured", () => {
     await bridge.publishRipEvent({
       job: job(),
       verdict: makeVerdict("ok", "confirmed", []),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
     })
     await bridge.close()
   })
@@ -179,14 +179,14 @@ describe("createRipDeckMqtt — no broker configured", () => {
 describe("publishRipEvent — the retention contract", () => {
   it("does NOT retain rip/event", async () => {
     // Retained, HA would re-announce a finished rip every time
-    // it reconnected — the house saying "Larkham finished
+    // it reconnected — the speakers saying "Larkham finished
     // ripping" at 3am after a restart.
     const { bridge, broker } = await createBridge()
 
     await bridge.publishRipEvent({
       job: job(),
       verdict: makeVerdict("ok", "confirmed", []),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
     })
 
     const events = broker.messagesOn(topics.ripEvent)
@@ -203,7 +203,7 @@ describe("publishRipEvent — the retention contract", () => {
     await bridge.publishRipEvent({
       job: job(),
       verdict: makeVerdict("ok", "confirmed", []),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
     })
 
     const last = broker.messagesOn(topics.ripLast)
@@ -220,7 +220,7 @@ describe("publishRipEvent — the retention contract", () => {
     await bridge.publishRipEvent({
       job: job(),
       verdict: makeVerdict("ok", "confirmed", []),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
     })
 
     expect(
@@ -238,7 +238,7 @@ describe("publishRipEvent — the retention contract", () => {
     await bridge.publishRipEvent({
       job: job(),
       verdict: makeVerdict("ok", "confirmed", []),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
     })
 
     const payload = parse(
@@ -249,7 +249,7 @@ describe("publishRipEvent — the retention contract", () => {
     expect(payload.result).toBe("success")
     expect(payload.ok).toBe(true)
     expect(payload.disctype).toBe("bluray")
-    expect(payload.drive).toBe("07 - Pioneer BDR-211M")
+    expect(payload.drive).toBe("07 - Example BD-X300")
     expect(payload.health).toBe("ok")
 
     await bridge.close()
@@ -261,15 +261,15 @@ describe("publishDriveState", () => {
     const { bridge, broker } = await createBridge()
 
     await bridge.publishDriveState({
-      driveId: "usb-3-1.2.3.6.5.2",
+      driveId: "usb-7-4.3.4.6.5.2",
       job: job({ state: "ripping" }),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
       bay: 7,
       nowMs: 1_000,
     })
 
     const messages = broker.messagesOn(
-      "rip-deck/tower/drive/usb_3_1_2_3_6_5_2",
+      "rip-deck/tower/drive/usb_7_4_3_4_6_5_2",
     )
 
     expect(messages).toHaveLength(1)
@@ -287,14 +287,14 @@ describe("publishDriveState", () => {
     const { bridge, broker } = await createBridge()
 
     await bridge.publishDriveState({
-      driveId: "usb-3-1.2.3.6.5.2",
+      driveId: "usb-7-4.3.4.6.5.2",
       job: null,
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
       bay: 7,
       nowMs: 1_000,
       disc: {
         bay: {
-          driveId: "usb-3-1.2.3.6.5.2",
+          driveId: "usb-7-4.3.4.6.5.2",
           phase: "done",
           sizeSectors: 22_500_000,
           discName: "KITE",
@@ -321,7 +321,7 @@ describe("publishDriveState", () => {
 
     const payload = parse(
       broker.messagesOn(
-        "rip-deck/tower/drive/usb_3_1_2_3_6_5_2",
+        "rip-deck/tower/drive/usb_7_4_3_4_6_5_2",
       )[0],
     )
 
@@ -337,15 +337,15 @@ describe("publishDriveState", () => {
     const { bridge, broker } = await createBridge()
 
     await bridge.publishDriveState({
-      driveId: "usb-3-1.2.3.6.5.2",
+      driveId: "usb-7-4.3.4.6.5.2",
       job: null,
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
       bay: 7,
       nowMs: 1_000,
     })
 
     expect(broker.published.at(-1)?.topic).toBe(
-      "rip-deck/tower/drive/usb_3_1_2_3_6_5_2",
+      "rip-deck/tower/drive/usb_7_4_3_4_6_5_2",
     )
 
     await bridge.close()
@@ -358,18 +358,18 @@ describe("publishDriveAlert", () => {
     const { bridge, broker } = await createBridge()
 
     const isPublished = await bridge.publishDriveAlert({
-      driveId: "usb-3-1.2.3.6.5.2",
+      driveId: "usb-7-4.3.4.6.5.2",
       verdict: makeVerdict("disc_dirty", "confirmed", [
         "12 read errors, scattered",
       ]),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
       bay: 7,
     })
 
     expect(isPublished).toBe(true)
 
     const messages = broker.messagesOn(
-      "rip-deck/tower/drive/usb_3_1_2_3_6_5_2/alert",
+      "rip-deck/tower/drive/usb_7_4_3_4_6_5_2/alert",
     )
 
     expect(messages).toHaveLength(1)
@@ -385,16 +385,16 @@ describe("publishDriveAlert", () => {
     const { bridge, broker } = await createBridge()
 
     const isPublished = await bridge.publishDriveAlert({
-      driveId: "usb-3-1.2.3.6.5.2",
+      driveId: "usb-7-4.3.4.6.5.2",
       verdict: makeVerdict("disc_dirty", "suspected", []),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
       bay: 7,
     })
 
     expect(isPublished).toBe(false)
     expect(
       broker.messagesOn(
-        "rip-deck/tower/drive/usb_3_1_2_3_6_5_2/alert",
+        "rip-deck/tower/drive/usb_7_4_3_4_6_5_2/alert",
       ),
     ).toHaveLength(0)
 
@@ -406,9 +406,9 @@ describe("publishDriveAlert", () => {
 
     expect(
       await bridge.publishDriveAlert({
-        driveId: "usb-3-1.2.3.6.5.2",
+        driveId: "usb-7-4.3.4.6.5.2",
         verdict: makeVerdict("ok", "confirmed", []),
-        driveLabel: "07 - Pioneer BDR-211M",
+        driveLabel: "07 - Example BD-X300",
         bay: 7,
       }),
     ).toBe(false)
@@ -445,16 +445,16 @@ describe("publishLivenessAlert — H3", () => {
     const { bridge, broker } = await createBridge()
 
     const isPublished = await bridge.publishLivenessAlert({
-      driveId: "usb-3-1.2.3.6.5.2",
+      driveId: "usb-7-4.3.4.6.5.2",
       liveness: hung,
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
       bay: 7,
     })
 
     expect(isPublished).toBe(true)
 
     const messages = broker.messagesOn(
-      "rip-deck/tower/drive/usb_3_1_2_3_6_5_2/alert",
+      "rip-deck/tower/drive/usb_7_4_3_4_6_5_2/alert",
     )
 
     expect(messages[0]?.isRetained).toBe(false)
@@ -468,15 +468,15 @@ describe("publishLivenessAlert — H3", () => {
 
     expect(
       await bridge.publishLivenessAlert({
-        driveId: "usb-3-1.2.3.6.5.2",
+        driveId: "usb-7-4.3.4.6.5.2",
         liveness: working,
-        driveLabel: "07 - Pioneer BDR-211M",
+        driveLabel: "07 - Example BD-X300",
         bay: 7,
       }),
     ).toBe(false)
     expect(
       broker.messagesOn(
-        "rip-deck/tower/drive/usb_3_1_2_3_6_5_2/alert",
+        "rip-deck/tower/drive/usb_7_4_3_4_6_5_2/alert",
       ),
     ).toHaveLength(0)
 
@@ -491,8 +491,8 @@ describe("publishDiscovery", () => {
     await bridge.publishDiscovery({
       drives: [
         {
-          driveId: "usb-3-1.2.3.6.5.2",
-          label: "07 - Pioneer BDR-211M",
+          driveId: "usb-7-4.3.4.6.5.2",
+          label: "07 - Example BD-X300",
           bay: 7,
         },
       ],

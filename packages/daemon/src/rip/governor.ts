@@ -6,7 +6,7 @@ import { resolveRipIsolation } from "./ripCommand.ts"
  * The owner's requirement is the ceiling, not a target: *"I want
  * it to rip as many discs as I insert. If I insert 9 discs, start
  * 9 rips of the correct type."*
- * ([decision](docs/decisions/2026-07-26-auto-rip-every-inserted-disc-concurrently.md))
+ * ([decision](../../../../docs/decisions/2026-07-26-auto-rip-every-inserted-disc-concurrently.md))
  *
  * So why a governor at all, if the answer is "all of them"?
  *
@@ -27,11 +27,11 @@ import { resolveRipIsolation } from "./ripCommand.ts"
  *
  * `makemkvcon backup` ignores `--noscan` and re-enumerates the
  * whole USB bus before every rip, because a `disc:` source is
- * *defined* in terms of that enumeration (measured on hardware
- * 2026-07-25). Nine concurrent unisolated rips are therefore
- * eighty-one device probes contending over one 10-port hub behind
- * one long extension cable — the exact hardware that produced the
- * original 17-minute "Scanning CD-ROM devices" hang at 0% CPU.
+ * *defined* in terms of that enumeration (measured on real
+ * hardware). Nine concurrent unisolated rips are therefore
+ * eighty-one device probes contending over the shared upstream
+ * link — the setup that produced the original long
+ * "Scanning CD-ROM devices" hang at 0% CPU.
  *
  * `AGENTS.md` states the consequence as a hard constraint: per-rip
  * device isolation "is the prerequisite that closes that, and it
@@ -143,8 +143,8 @@ export const resolveRipConcurrency = (
           `concurrency cap is held at ${clamped} instead of ` +
           `${requestedMaxConcurrentRips}. Every unisolated rip ` +
           `re-scans the whole USB bus before it reads a byte, ` +
-          `and concurrent scans of this tower are what produced ` +
-          `the 17-minute hang at 0% CPU. Set the isolation ` +
+          `and concurrent scans are what produced a long ` +
+          `hang at 0% CPU. Set the isolation ` +
           `image to get the full cap back.`,
   }
 }

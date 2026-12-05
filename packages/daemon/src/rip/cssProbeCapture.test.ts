@@ -11,9 +11,8 @@ import {
 /**
  * The rip that made this change necessary, replayed.
  *
- * Bay 1 of the live tower, 2026-08-27: a CSS-protected DVD that
- * rode to `MSG:5070` / `MSG:5081` "Backup done" and left an
- * ISO of about 8 GB on the dataset. Rip Deck recorded
+ * A CSS-protected DVD that rode to `MSG:5070` / `MSG:5081`
+ * "Backup done" and left a full ISO on the dataset. Rip Deck recorded
  * `fail`, reason `read_errors`, on the strength of ONE
  * `MSG:2003` — the scrambled-sector probe near the start of the disc that
  * MakeMKV raises on every protected DVD before `mmgplsrv`
@@ -21,13 +20,13 @@ import {
  *
  * ## Why this capture is TRIMMED and the Blu-ray one is not
  *
- * The Blu-ray fixture beside it is 57k complete lines because
- * the claims made about it are about the whole stream — "no line
- * is malformed", "no read error anywhere". The claim here is
- * about the SHAPE at the two ends: what arrives before the
- * backup starts, and what arrives after it finishes. The 51,700
- * `PRGV:` lines in between prove nothing this file needs, so the
- * middle is dropped and the ends are kept line for line.
+ * The Blu-ray fixture beside it is tens of thousands of complete
+ * lines because the claims made about it are about the whole
+ * stream — "no line is malformed", "no read error anywhere". The
+ * claim here is about the SHAPE at the two ends: what arrives
+ * before the backup starts, and what arrives after it finishes.
+ * The `PRGV:` lines in between prove nothing this file needs, so
+ * the middle is dropped and the ends are kept line for line.
  *
  * The job uuid in `MSG:5072` is rewritten to a nil-ish one, the
  * drive's firmware serial to `EXAMPLE00001`, and the probe's

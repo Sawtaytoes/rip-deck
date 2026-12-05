@@ -29,9 +29,8 @@ Stage 7 gave the dashboard a tray control, because the owner asked for one:
 > should close it."*
 
 Tray position is genuinely unreadable — sysfs reports **media**, not the **door**,
-and an ioctl Node cannot issue is the only thing that would answer properly
-(`eject-and-durable-bay-state.md` §2). Both
-call sites therefore leaned on what looked like the one *fact* among the
+and an ioctl Node cannot issue is the only thing that would answer properly.
+Both call sites therefore leaned on what looked like the one *fact* among the
 inferences: **a drive cannot read a disc through an open drawer, so a disc means
 the tray is shut.**
 
@@ -39,17 +38,17 @@ The tower disagrees.
 
 ## Evidence
 
-Measured against the live rack on 2026-07-27, immediately after deploying
-`rip-deck:0.7.0`, with three finished discs held in slots 7–9:
+Measured on real hardware, immediately after a deploy, with three finished discs
+held in three slots. The slot numbers below are illustrative:
 
 ```
 POST /api/tray {"command":"open_completed"}
-→ "Opened 3 drives: slots 7, 8 and 9."   opened_not_ripped: 3
+→ "Opened 3 drives: slots 2, 4 and 6."   opened_not_ripped: 3
 
 POST /api/tray {"command":"close_open"}
-→ slot 7  skipped_has_disc  "there is a disc in this bay, so its tray is already closed"
-→ slot 8  skipped_has_disc
-→ slot 9  skipped_has_disc
+→ slot 2  skipped_has_disc  "there is a disc in this bay, so its tray is already closed"
+→ slot 4  skipped_has_disc
+→ slot 6  skipped_has_disc
 ```
 
 All three bays went on reporting `hasMedia: true` **after** being opened. So:
@@ -69,8 +68,8 @@ rather than deleted, since it is the clearest statement of what was believed.
 After the fix, on the same hardware:
 
 ```
-open_completed → opened_not_ripped: 3   (slots 7, 8, 9)
-close_open     → closed: 9              (slots 1-9, including 7, 8 and 9)
+open_completed → opened_not_ripped: 3   (slots 2, 4, 6)
+close_open     → closed: 9              (slots 1-9, including 2, 4 and 6)
 ```
 
 Nothing re-ripped: no `.rip-deck-incomplete-*`, no rip container, and all three

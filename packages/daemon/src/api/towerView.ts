@@ -74,9 +74,9 @@ import type {
  *     current job".
  *
  * `rip/event`'s payload is NOT reshaped here.
- * The job-announcement automation is shared with the 3D and
- * 2D print pipelines and its spec says replacing the disc
- * pipeline changes only the SOURCE TOPIC — so `last_rip` carries
+ * A Home Assistant automation announces jobs from this payload,
+ * and replacing the disc pipeline must change only the
+ * SOURCE TOPIC — so `last_rip` carries
  * `buildRipEventPayload`'s output byte for byte.
  */
 
@@ -117,7 +117,8 @@ export type BayView = {
    * had.** sysfs reports MEDIA, not the door: an open tray and a
    * closed empty tray are the same bytes, and separating them
    * needs a `CDROM_DRIVE_STATUS` ioctl Node cannot issue
-   * (`docs/eject-and-durable-bay-state.md` §2). What this field
+   * (`docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md`).
+   * What this field
    * is instead is rip-deck's memory of its own last act — *"the
    * last thing I did was open it"* — which is the most honest
    * basis the dashboard's ⏏ open/close toggle can stand on.
@@ -646,8 +647,7 @@ const buildUsbAlert = (
       "reconnecting. Discs cannot be read reliably while this " +
       "is happening — a drive that flaps mid-read is why a disc " +
       'lands as "could not read a name". Try a different USB ' +
-      "cable or port; a passive extension, or two cables joined, " +
-      "is the usual cause.",
+      "cable or port, and avoid unpowered extension cables.",
     confidence: "confirmed",
     is_announceable: false,
     drive_ids: [...snapshot.usbStability.flappingDriveIds],
@@ -733,7 +733,7 @@ export const buildTowerView = (input: {
       // fold MQTT publishes, phantoms from the on-disk ledger
       // included, so `/json` and the reminder never disagree after
       // a restart against a dark tower
-      // ([decision](docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
+      // ([decision](../../../../docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
       // The fallback below is for a fixture or a watcher-less
       // snapshot, which have no ledger to rebuild from anyway.
       summary:

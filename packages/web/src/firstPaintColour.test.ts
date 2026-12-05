@@ -19,7 +19,7 @@ import indexHtml from "../index.html?raw"
  * that drifts.
  *
  * **This app now FOLLOWS THE OS by default** rather than pinning
- * dark ([decision](docs/decisions/2026-08-03-first-paint-follows-the-os-scheme.md),
+ * dark ([decision](../../../docs/decisions/2026-08-03-first-paint-follows-the-os-scheme.md),
  * superseding the pinned-`data-scheme="dark"` note in the old HTML).
  * A static attribute + a single-scheme fallback was enough while the
  * scheme was constant; a dynamic scheme (persisted, or `system`)

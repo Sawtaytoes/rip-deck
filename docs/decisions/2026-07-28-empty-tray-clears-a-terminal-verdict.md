@@ -31,15 +31,14 @@ present, empty     -> +1 (a confirmed-empty read)
 
 ## Context
 
-Found live on 2026-07-27. Slot 5's `05 - Pioneer BDR-212U` sat latched `failed`
+Found on real hardware. One slot's drive sat latched `failed`
 ("Not enough information to judge this rip yet · cyanrip exited null") on the
 dashboard **with no disc in the drive.** The owner had ejected the disc hours
 earlier while testing AccurateRip, and the bay never cleared. He was right that
 it was a bug, and right that it predated the re-cabling.
 
-The rip failed during the **2026-07-27 12V-into-5V incident**
-(`../2026-07-27-12v-into-5v-usb-incident.md`),
-when the tower's USB drives were flapping on and off the bus every few seconds.
+The rip failed during a **USB power incident** (recorded outside this
+repository), when the tower's USB drives were flapping on and off the bus every few seconds.
 
 Re-arm needs two **consecutive** polls where the drive is present *and* reports
 an empty tray (`rearmEmptyObservations: 2`). The old accrual was:
@@ -86,10 +85,10 @@ exactly the "don't treat a vanished drive as an ejected disc" rule
 ## Evidence
 
 - Root cause traced to `applyBayDecision`'s `: 0` branch (`watcher.ts`), with
-  the flap reproduced from the daemon log (`9 → 0 → 6 → 5 → 9 → 0 drive(s)
+  the flap reproduced from the daemon log (`N → 0 → … → 0 drive(s)
   present`) and the `error -71` USB enumeration failures in `dmesg`.
 - The stuck record's shape confirmed from
-  `$RIP_DECK_STATE_DIR/bays.json.bak-needs-attention-20260726`: `phase: "done"`
+  `$RIP_DECK_STATE_DIR/bays.json.bak-needs-attention-<date>`: `phase: "done"`
   + an `outcome`.
 - Regression test: `watcher.test.ts` →
   *"re-arms across a drive that flaps off the bus between empty reads"* — feeds

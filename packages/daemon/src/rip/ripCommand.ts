@@ -4,17 +4,17 @@ import { createHash } from "node:crypto"
  * The `makemkvcon` invocation, built in one place.
  *
  * Every flag here earns its place, and each one is a fix for a
- * failure we have actually seen on this tower:
+ * failure we have actually seen on real hardware:
  *
  *  - `-r` robot mode. The whole health engine is fed by parsed
  *    events; scraping human-readable output after the fact is
  *    requirement C3's explicit non-goal.
- *  - `--noscan` is the direct fix for the 17-minute "Scanning
+ *  - `--noscan` is the direct fix for a long "Scanning
  *    CD-ROM devices" hang at 0% CPU. Without it, startup probes
  *    every drive on the bus, so one wedged sibling stalls a rip
  *    that had nothing to do with it (E3).
  *
- *    ⚠️ Measured on hardware 2026-07-25: `backup` IGNORES
+ *    ⚠️ Measured on real hardware: `backup` IGNORES
  *    `--noscan`. It emits `PRGT:5018 "Scanning CD-ROM devices"`
  *    and re-enumerates the whole bus regardless, because a
  *    `disc:` source is defined in terms of that enumeration.
@@ -22,7 +22,7 @@ import { createHash } from "node:crypto"
  *    the `info` paths, and costs nothing here — but it does NOT
  *    buy isolation on a rip. That comes from running the rip in
  *    a container holding one device; see `RipIsolation` below and
- *    `docs/decisions/2026-07-25-backup-takes-a-disc-index-and-scans-the-bus.md`.
+ *    [the decision](../../../../docs/decisions/2026-07-25-backup-takes-a-disc-index-and-scans-the-bus.md).
  *  - `disc:` rather than `dev:` is not a choice. `backup`
  *    rejects a device source outright ("Backup source must
  *    start with \"disc:\"", exit 10), so the caller has to
@@ -99,7 +99,7 @@ export type MakemkvCommand = {
    * makemkvcon is spawned directly and there is no elsewhere.
    *
    * This exists because a wrapper usually does not forward
-   * signals. Measured on Tower 2026-07-25: SIGTERM to a
+   * signals. Measured on real hardware: SIGTERM to a
    * `docker exec` client kills the client and leaves the process
    * inside the container running. So a cancel or a stall-abort
    * would kill our handle and orphan a makemkvcon still holding
@@ -119,11 +119,11 @@ export type MakemkvCommand = {
  * Resolve how to invoke makemkvcon.
  *
  * Deliberately a command VECTOR rather than a binary path,
- * because on this host makemkvcon is not installed natively —
- * it lives inside a container. Being able to set
+ * because on some hosts makemkvcon is not installed natively —
+ * it lives inside a container. Being able to set, for example,
  * `RIP_DECK_MAKEMKVCON="docker exec arm makemkvcon"` is what
  * makes the Stage 3 hardware test possible without installing
- * anything on Tower, and the same seam later takes the plain
+ * anything on the host, and the same seam later takes the plain
  * in-container path once rip-deck ships as its own app (Stage 6).
  *
  * Splitting on whitespace is sufficient and intentionally dumb:
@@ -151,8 +151,8 @@ export const resolveMakemkvCommand = (
  * Matched on the job UUID rather than the process name, because
  * the UUID appears in the output-directory argument and is
  * unique to this one job. `pkill -f makemkvcon` would be a
- * disaster if we are borrowing ARM's container — ARM is ripping
- * eight other discs in there.
+ * disaster if we are borrowing a shared ripping container (for
+ * example ARM's) that may be running other rips.
  *
  * Under per-rip isolation this becomes `docker exec
  * rip-deck-rip-<uuid> pkill …`, and the UUID match also catches
@@ -163,7 +163,8 @@ export const resolveMakemkvCommand = (
  *
  * `pkill` therefore has to exist in the rip image — see the
  * `procps` install in the Dockerfile, which the rip-deck image did
- * not have while it was only ever exec'd into ARM's.
+ * not have while it was only ever exec'd into a shared ripping
+ * container.
  */
 export const buildInnerKillArgs = (input: {
   wrapperArgs: string[]
@@ -182,14 +183,14 @@ export const buildInnerKillArgs = (input: {
  *
  * `backup` ignores `--noscan` and re-enumerates the whole USB bus
  * before every rip, because a `disc:` source is *defined* in
- * terms of that enumeration (measured 2026-07-25; see
- * `docs/decisions/2026-07-25-backup-takes-a-disc-index-and-scans-the-bus.md`).
+ * terms of that enumeration (measured on real hardware; see
+ * [the decision](../../../../docs/decisions/2026-07-25-backup-takes-a-disc-index-and-scans-the-bus.md)).
  * No flag suppresses it. Two consequences, and neither is
  * acceptable at nine concurrent rips:
  *
  *  - a wedged sibling delays the START of an unrelated rip, and
  *    with nine rips each scanning nine drives that is 81 device
- *    probes fighting over one hub;
+ *    probes fighting over a shared upstream hub or cable;
  *  - the index is a third numbering that shifts whenever any
  *    drive appears or disappears.
  *
@@ -200,16 +201,16 @@ export const buildInnerKillArgs = (input: {
  * wedged sibling is structurally invisible rather than merely
  * deprioritised.
  *
- * ([decision](docs/decisions/2026-07-26-each-rip-runs-in-its-own-device-scoped-container.md))
+ * ([decision](../../../../docs/decisions/2026-07-26-each-rip-runs-in-its-own-device-scoped-container.md))
  */
 
 /**
  * The only disc index an isolated rip can have.
  *
  * One visible drive, so MakeMKV's enumeration is a single row and
- * that row is index 0. **Assumed, not measured** — the tower has
- * been off since this was written. It is a safe assumption to get
- * wrong: `verifyDiscIndex` compares MakeMKV's own DRV table
+ * that row is index 0. **Assumed, not measured.** It is a safe
+ * assumption to get wrong: `verifyDiscIndex` compares MakeMKV's
+ * own DRV table
  * against the device we asked for and aborts `wrong_drive` before
  * a byte is written.
  */
@@ -313,7 +314,7 @@ export const resolveRipIsolation = (
  *    lower in the scan — they do not exist.
  *  - `--device <scsiGenericPath>` is NOT optional, and leaving it
  *    out is the failure this comment exists to stop anyone
- *    rediscovering. **Measured on hardware 2026-07-26:** a
+ *    rediscovering. **Measured on real hardware:** a
  *    container given only `--device /dev/sr0` answers
  *
  *      MSG:5042 "The program can't find any usable optical drives."
@@ -324,8 +325,8 @@ export const resolveRipIsolation = (
  *    the same command immediately reports exactly one drive.
  *
  *    ⚠️ The number is NOT `sg0`, and is not derivable from `N`.
- *    On this host `sr0..sr8` map to `sg207..sg215`, because the
- *    NAS's own disks claim the low numbers. It has to be read per
+ *    An `srN` node can map to a much higher `sgM`, because other
+ *    disks on the host claim the low numbers. It has to be read per
  *    drive from `/sys/block/srN/device/scsi_generic/`, which is
  *    what `readScsiGenericPath` does — and it is resolved fresh
  *    per rip, because it renumbers on USB re-enumeration exactly
@@ -348,7 +349,7 @@ export const buildIsolatedMakemkvCommand = (input: {
   isolation: RipIsolation
   devPath: string
   /**
-   * The drive's SCSI generic node, e.g. `/dev/sg207`.
+   * The drive's SCSI generic node, e.g. `/dev/sg12`.
    *
    * Null only when it could not be resolved. That is a REFUSAL
    * case for the caller, not something to paper over: without it

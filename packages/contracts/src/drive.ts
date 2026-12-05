@@ -11,7 +11,7 @@
  * Three tiers, most-stable first:
  *
  *  1. `usbPortPath` — PRIMARY. The physical topology position
- *     (`3-1.2.3.6.5.2`). Stable across reboots and re-plugs;
+ *     (`7-4.3.4.6.5.2`). Stable across reboots and re-plugs;
  *     changes only if someone re-cables the tower. This is also
  *     what maps to a physical bay the owner can walk up to.
  *  2. `bridgeSerial` — SECONDARY. The USB-SATA bridge serial.
@@ -20,12 +20,10 @@
  *  3. `devPath` / `scsiHost` — EPHEMERAL. Used to address the
  *     drive right now; never persisted as identity.
  *
- * Caveat learned from the real tower: the ASMedia ASMT1153e
- * bridges all report a serial with the same `123456789` vendor
- * prefix and differ only in the trailing hex. They are distinct
- * across our nine units, but they are clearly not guaranteed
- * unique, so `bridgeSerial` is a tiebreaker and never the
- * primary key.
+ * Caveat: some USB-SATA bridges all report a serial with the
+ * same vendor prefix and differ only in the trailing hex. Such
+ * serials are not guaranteed unique, so `bridgeSerial` is a
+ * tiebreaker and never the primary key.
  */
 
 /** Live, ephemeral addressing for a drive. */
@@ -42,11 +40,11 @@ export type DriveAddress = {
 
 /** Stable identity plus descriptive hardware detail. */
 export type DriveIdentity = {
-  /** PRIMARY key. e.g. "3-1.2.3.6.5.2" */
+  /** PRIMARY key. e.g. "7-4.3.4.6.5.2" */
   usbPortPath: string
   /** SECONDARY key. e.g. "A00000000009" */
   bridgeSerial: string | null
-  /** Parent hub port path, e.g. "3-1.2.3.6.5" */
+  /** Parent hub port path, e.g. "7-4.3.4.6.5" */
   hubPath: string
   /** Every ancestor hub, root-first. Used for correlation. */
   hubChain: string[]
@@ -64,7 +62,7 @@ export type DriveIdentity = {
 export type DrivePlacement = {
   /** 1-based, tower order: top = 1 … bottom = 9. */
   bay: number
-  /** Display name, house scheme: "03 - BD-RW BDR-211M". */
+  /** Display name, for example "03 - Example BD-X300". */
   name: string
 }
 
@@ -267,11 +265,11 @@ export const hubPathOf = (
 /**
  * Every ancestor hub of a port path, root-first.
  *
- * `3-1.2.3.6.5.2` -> ["3-1", "3-1.2", "3-1.2.3",
- *                     "3-1.2.3.6", "3-1.2.3.6.5"]
+ * `7-4.3.4.6.5.2` -> ["7-4", "7-4.3", "7-4.3.4",
+ *                     "7-4.3.4.6", "7-4.3.4.6.5"]
  *
- * The tower is a daisy chain of 4-port hubs, so a fault in one
- * link takes out everything below it. Correlating on the whole
+ * When drives sit behind chained hubs, a fault in one link
+ * takes out everything below it. Correlating on the whole
  * chain — not just the immediate parent — is what lets the
  * health engine blame the right hub.
  */
@@ -292,9 +290,9 @@ export const hubChainOf = (
  * The port paths one hub is known by.
  *
  * A hub in a physical hub chain is either its own port path
- * (`1-5.2`) or, when the kernel's `peer` links confirmed its
+ * (`1-9.2`) or, when the kernel's `peer` links confirmed its
  * companion on the other USB bus, both paths joined with "/"
- * (`1-5.2/2-5.2`).
+ * (`1-9.2/2-9.2`).
  */
 export const hubPathsOf = (hub: string): string[] =>
   hub.split("/")
@@ -303,9 +301,9 @@ export const hubPathsOf = (hub: string): string[] =>
  * Give every hub one name across all of these chains.
  *
  * A confirmed pair in any chain names both of its paths
- * everywhere: a drive whose companion read failed (`1-5`), one
- * on the other speed whose read also failed (`2-5`), and one
- * whose read worked (`1-5/2-5`) then all say `1-5/2-5`. So
+ * everywhere: a drive whose companion read failed (`1-9`), one
+ * on the other speed whose read also failed (`2-9`), and one
+ * whose read worked (`1-9/2-9`) then all say `1-9/2-9`. So
  * grouping and the deepest shared hub compare names exactly, and
  * do not depend on the order the chains come in.
  */

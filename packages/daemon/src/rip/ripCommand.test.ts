@@ -21,8 +21,8 @@ describe("the rip command", () => {
 
   it("passes --noscan", () => {
     // Kept for the info paths, where it IS the fix for the
-    // 17-minute "Scanning CD-ROM devices" hang at 0% CPU.
-    // Measured 2026-07-25: `backup` ignores it and scans anyway.
+    // long "Scanning CD-ROM devices" hang at 0% CPU. Measured on
+    // real hardware: `backup` ignores it and scans anyway.
     expect(args).toContain("--noscan")
   })
 
@@ -77,8 +77,8 @@ describe("resolving how to invoke makemkvcon", () => {
   })
 
   it("accepts a wrapper command vector", () => {
-    // makemkvcon is not installed on this host — it lives inside
-    // a container, so the Stage 3 hardware test needs this.
+    // When makemkvcon runs in another container (for example
+    // `docker exec arm makemkvcon`), the command is a vector.
     expect(
       resolveMakemkvCommand("docker exec arm makemkvcon"),
     ).toEqual({
@@ -166,8 +166,8 @@ describe("killing a rip that a wrapper put elsewhere", () => {
       "1f0e-uuid",
     ])
 
-    // `pkill -f makemkvcon` would be a disaster while we are
-    // borrowing ARM's container: it is ripping eight other discs.
+    // `pkill -f makemkvcon` would be a disaster in a shared
+    // container: it would kill every other rip running there.
     expect(args).not.toContain("makemkvcon")
   })
 })
@@ -324,7 +324,7 @@ describe("running one rip in its own container", () => {
       scsiGenericPath: null,
       isolation: {
         ...isolation,
-        dockerArgs: ["ssh", "tower", "docker"],
+        dockerArgs: ["ssh", "tower.example.com", "docker"],
       },
       devPath: "/dev/sr3",
       jobUuid: "1f0e-uuid",
@@ -332,12 +332,12 @@ describe("running one rip in its own container", () => {
 
     expect(remote.command).toBe("ssh")
     expect(remote.prefixArgs.slice(0, 3)).toEqual([
-      "tower",
+      "tower.example.com",
       "docker",
       "run",
     ])
     expect(remote.wrapperArgs).toEqual([
-      "tower",
+      "tower.example.com",
       "docker",
       "exec",
       "rip-deck-rip-1f0e-uuid",
@@ -351,7 +351,7 @@ describe("running one rip in its own container", () => {
   })
 })
 
-describe("the SCSI generic node (measured 2026-07-26)", () => {
+describe("the SCSI generic node (measured on hardware)", () => {
   it("passes sgN alongside srN", () => {
     // MEASURED ON HARDWARE. A container given only
     // `--device /dev/sr0` answers MSG:5042 "The program can't
@@ -366,7 +366,7 @@ describe("the SCSI generic node (measured 2026-07-26)", () => {
         extraArgs: [],
       },
       devPath: "/dev/sr0",
-      scsiGenericPath: "/dev/sg207",
+      scsiGenericPath: "/dev/sg12",
       jobUuid: "1f0e-uuid",
     })
 
@@ -377,13 +377,13 @@ describe("the SCSI generic node (measured 2026-07-26)", () => {
           : [],
     )
 
-    expect(deviceFlags).toEqual(["/dev/sr0", "/dev/sg207"])
+    expect(deviceFlags).toEqual(["/dev/sr0", "/dev/sg12"])
   })
 
   it("does not invent one when it cannot be resolved", () => {
-    // sg numbering does NOT follow srN — on this host sr0..sr8
-    // are sg207..sg215, because the NAS's own pool disks hold the
-    // low numbers. Guessing `sg0` would hand the rip container
+    // sg numbering does NOT follow srN — an `srN` node can map to
+    // a much higher `sgM` when other disks hold the low numbers.
+    // Guessing `sg0` would hand the rip container
     // somebody else's disk, so an unresolved node omits the flag
     // and lets the rip fail loudly instead.
     const command = buildIsolatedMakemkvCommand({
@@ -410,7 +410,7 @@ describe("choosing the invocation for one rip", () => {
   const base = {
     makemkv: resolveMakemkvCommand("makemkvcon"),
     devPath: "/dev/sr0",
-    scsiGenericPath: "/dev/sg207",
+    scsiGenericPath: "/dev/sg12",
     jobUuid: "1f0e-uuid",
     discIndex: 5,
   }

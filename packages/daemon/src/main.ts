@@ -41,7 +41,7 @@ import {
  * The owner's requirement, verbatim: *"I want it to rip as many
  * discs as I insert. If I insert 9 discs, start 9 rips of the
  * correct type."*
- * ([decision](docs/decisions/2026-07-26-auto-rip-every-inserted-disc-concurrently.md))
+ * ([decision](../../../docs/decisions/2026-07-26-auto-rip-every-inserted-disc-concurrently.md))
  *
  * This module is the console and the process wiring, and nothing
  * else. Every decision lives in `rip/watcher.ts` (which bay, which
@@ -119,11 +119,11 @@ const API_BIND_HOST = "0.0.0.0"
 /**
  * Bring the JSON API up, and never let it take a rip with it.
  *
- * A rip must not depend on the API being up. `docs/mqtt.md` says
- * the same thing about the broker and for the same reason: the
+ * A rip must not depend on the API being up, any more than it
+ * depends on the broker, and for the same reason: the
  * thing this daemon exists to do is move bytes off a disc, and a
- * port already in use — a second `rip-deck watch`, or the old ARM
- * viewer still holding 3007 — is not a reason to stop doing it.
+ * port already in use — a second `rip-deck watch`, or another
+ * service holding 3007 — is not a reason to stop doing it.
  * So a bind failure is a warning line and nothing else.
  *
  * Exported for its test. The failure path is the half that
@@ -346,7 +346,7 @@ export const runWatch = async (
     // snapshot, so `/json` shows what MQTT publishes — phantoms
     // from the on-disk ledger included — rather than recomputing it
     // from a bay table a restart against a dark tower starts empty
-    // ([decision](docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
+    // ([decision](../../../docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
     // Read per request, like `readTrayRunner`, because the API is
     // up before the watcher exists; until then the store's own
     // (empty) fold stands.
@@ -449,7 +449,7 @@ export const runWatch = async (
           event.progress.totalFraction * 100
         ).toFixed(1)
 
-        // MB/s, not GB/s: the two real rips ran at 15–23 MB/s, so
+        // MB/s, not GB/s: typical rips run at tens of MB/s, so
         // a GB/s figure would read "0.0" for the whole disc.
         const rate =
           event.progress.throughputBytesPerSec === null

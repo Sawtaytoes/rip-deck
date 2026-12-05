@@ -38,7 +38,7 @@ Owner, chat, 2026-09-23:
 
 > The "Drive Info" accordion could be a modal instead.
 
-> And it says "9 bays * 4 ripping". yes, I can clearly see that. That info is useless as well!
+> And it says "9 bays * [count removed] ripping". yes, I can clearly see that. That info is useless as well!
 
 > We should know the state though. We can tell if there are health issues because it tells us we need to do something. Also, it's ripping just fine!
 

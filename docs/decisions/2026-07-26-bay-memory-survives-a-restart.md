@@ -24,8 +24,8 @@ The first time the process observes a bay, `adoptBayAtStartup` decides:
 The fingerprint is `sizeSectors` from `/sys/block/srN/size`, per bay.
 
 Adoption reports through `onBayNote`, **never `onBayOutcome`** — an outcome
-publishes `rip/event`, so adopting three finished discs at boot would announce
-three rips that did not just happen, on every restart.
+publishes `rip/event`, so adopting finished discs at boot would announce
+rips that did not just happen, on every restart.
 
 ## Context
 
@@ -37,15 +37,15 @@ straight through to `action: "start"`.
 The state directory held per-job artefacts (`<uuid>.robot.log`,
 `.samples.jsonl`, `.features.json`, `.heartbeat`) and no record of a bay.
 
-Found on 2026-07-26 while trying to redeploy the daemon: three finished
-discs were sitting in closed trays, and restarting to pick up new code would
-have re-ripped all three — hundreds of gigabytes and hours of ripping. It also meant the eject
+Found while trying to redeploy the daemon: finished discs were sitting in
+closed trays, and restarting to pick up new code would have re-ripped all of
+them — full discs and hours of ripping. It also meant the eject
 command being added in the same session would have opened **zero** drives, since
 completed-ness lived only in the map the restart erased.
 
 ## Why
 
-**A duplicate 90 GB rip is a far worse failure than a disc that waits for a
+**A duplicate full-disc rip is a far worse failure than a disc that waits for a
 human.** The collision path renames rather than clobbers, so nothing would be
 destroyed — but hours of drive time would be, and the dataset would fill with
 second copies nobody asked for. Fail closed on ambiguity is already this
@@ -65,8 +65,8 @@ The wider rule would ban a capability the owner explicitly asked for: *"I want i
 to rip as many discs as I insert. If I insert 9 discs, start 9 rips."* Loading
 the tower and then starting rip-deck is a normal thing to do and still produces
 nine rips. Widening a narrow safety rule until it bans something the owner asked
-for is the exact mistake `../HANDOFF-eject-and-open-questions.md` §1 documents,
-and it would have been made twice in one session.
+for is a mistake an earlier private handoff note documents, and it would have
+been made twice in one session.
 
 **The hold is a one-off per state directory.** The first tick writes a ledger, so
 `hasPriorState` is true from the next boot on.
@@ -92,8 +92,7 @@ re-rip the rack.
   disc's own name, and `runBayRip` already calls it before every rip — so a
   ledger check *after* identify would catch what `sizeSectors` cannot, at no
   extra device cost. Deliberately not built here: it changes `runBayRip`, and
-  what was needed was the smallest change that stops the re-rip. See
-  `../eject-and-durable-bay-state.md`.
+  what was needed was the smallest change that stops the re-rip.
 
 ## Evidence
 
@@ -101,9 +100,8 @@ re-rip the rack.
 an empty `bays` map with no hydration; `decideBayAction` consults only that map
 plus the live observation.
 
-Live state directory on Tower, checked 2026-07-26 by the session lead: per-job
+Live state directory on the host, checked by the session lead: per-job
 artefacts only, no bay or completed-disc record.
 
-Owner, on the tower at the time: three finished discs deliberately left in closed
-trays, to be ejected with the new button as the live test
-(`../HANDOFF-eject-and-open-questions.md` §0).
+Owner, on the tower at the time: finished discs deliberately left in closed
+trays, to be ejected with the new button as the live test.

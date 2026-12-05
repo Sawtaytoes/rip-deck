@@ -24,14 +24,14 @@ const buildBay = (input: {
   isQuarantined?: boolean
 }): BayView => ({
   drive_id: `usb-bay-${input.bay}`,
-  label: `0${input.bay} - Pioneer BDR-211M`,
+  label: `0${input.bay} - Example BD-X300`,
   bay: input.bay,
   dev_path: `/dev/sr${input.bay}`,
   is_present: true,
   is_quarantined: input.isQuarantined ?? false,
   quarantine_reason: null,
   state: {
-    drive: `0${input.bay} - Pioneer BDR-211M`,
+    drive: `0${input.bay} - Example BD-X300`,
     bay: input.bay,
     state: input.state,
     job_id: `story-job-${input.bay}`,
@@ -73,7 +73,7 @@ type Story = StoryObj<typeof meta>
  *
  * Bay 03 is the one this story was written for. A rip that
  * FAILED produced no backup, and the chip used to paint it the
- * same green as bay 02, which produced a 90 GB one — because
+ * same green as bay 02, which produced a full one — because
  * `failed` sat in a "latched" set beside `completed`. Bay 04
  * shows the other half: the owner's own cancel is not an alarm,
  * and it is not a success either. Bay 08 is the third state —
@@ -112,9 +112,10 @@ export const EveryState: Story = {
  *
  * The row that made this story necessary: `done`, `warning` and
  * `failed` have to be three colours a glance from the doorway
- * tells apart. Bay 05 is a real rip — a CSS DVD that reached
- * `Backup done`, left a mountable 8 GB ISO and hit one bad
- * sector. It wore bay 08's colours until 2026-08-27
+ * tells apart. Bay 05 is in the shape of a real rip (values are
+ * made up) — a CSS DVD that reached `Backup done`, left a
+ * mountable ISO and hit one bad sector. It once wore bay 08's
+ * colours
  * ([decision](../../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
  */
 export const ThreeOutcomes: Story = {

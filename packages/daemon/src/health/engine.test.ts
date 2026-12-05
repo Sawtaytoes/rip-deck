@@ -171,7 +171,7 @@ describe("evaluateDrive — confidence gating", () => {
 
 describe("evaluateDrive — the kernel-invisible retry", () => {
   it("detects a stall with no reported errors at all", () => {
-    // The 47-minutes-at-0-bytes case. MakeMKV's retry counter
+    // A long stall at 0 bytes. MakeMKV's retry counter
     // never moves because the sr layer retries first, so
     // wall-clock is the only signal.
     const verdict = evaluateDrive(
@@ -366,7 +366,7 @@ describe("evaluateHealth — correlation across drives", () => {
     })
 
   it("blames the hub, not nine discs, when a bank drops", () => {
-    // The failure that actually happens on this rig. Without
+    // A failure that happens on real hardware. Without
     // this rule the owner is told to clean every disc he owns.
     const result = evaluateHealth({
       towerRootPortPath,
@@ -393,7 +393,7 @@ describe("evaluateHealth — correlation across drives", () => {
     }
   })
 
-  it("points at the aux power when the fault is tower-wide", () => {
+  it("points at the shared upstream link when the fault is tower-wide", () => {
     const result = evaluateHealth({
       towerRootPortPath,
       baselines: new Map(),
@@ -412,7 +412,7 @@ describe("evaluateHealth — correlation across drives", () => {
         .get("d1")
         ?.evidence.join(" ") ?? ""
 
-    expect(evidence).toContain("aux power")
+    expect(evidence).toContain("Check its power first")
   })
 
   it("does not blame a hub for a single sick drive", () => {
@@ -447,12 +447,12 @@ describe("evaluateHealth — correlation across drives", () => {
       "6-3.2.3.1",
       "6-3.2.3.2",
       "6-3.2.3.3",
-      "6-3.2.3.6.1",
-      "6-3.2.3.6.2",
-      "6-3.2.3.6.3",
-      "6-3.2.3.6.5.2",
-      "6-3.2.3.6.5.3",
-      "6-3.2.3.6.5.4",
+      "6-3.2.3.4",
+      "6-3.2.3.7.1",
+      "6-3.2.3.7.2",
+      "6-3.2.3.7.4",
+      "6-3.2.3.7.3.1",
+      "6-3.2.3.7.3.2",
     ]
 
     const result = evaluateHealth({
@@ -550,7 +550,7 @@ describe("evaluateHealth — correlation across drives", () => {
         towerDrive("d2", "6-3.2.3.2", {
           hasDriveDisappeared: true,
         }),
-        towerDrive("d3", "3-4.1", {
+        towerDrive("d3", "9-2.1", {
           hasDriveDisappeared: true,
         }),
       ],

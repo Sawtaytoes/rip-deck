@@ -39,18 +39,18 @@ A finished rip has **three** outcomes, not two.
 
 ## Context
 
-Slot 1 of the live tower, 2026-08-27. The MakeMKV capture ends:
+One slot, on real hardware. The MakeMKV capture ends:
 
 ```
 MSG:5070,128,0,"Backup done","Backup done"
 MSG:5081,260,0,"Backup done.","Backup done."
 ```
 
-The ISO is on the dataset at about 8 GB. Rip Deck recorded `fail`,
+The ISO is on the dataset at full size. Rip Deck recorded `fail`,
 reason `read_errors`, and the daemon printed:
 
 ```
-[slot 1 · 01 - ASUS BW-16D1HT] held on startup — read_errors (makemkvcon
+[slot N · 0N - <drive model>] held on startup — read_errors (makemkvcon
 exited 0 — the silent-success case ARM reports as a completed rip)
 ```
 
@@ -59,8 +59,8 @@ of the capture and **before** copying had started:
 
 ```
 MSG:2003,0,3,"Error 'Scsi error - ILLEGAL REQUEST:READ OF SCRAMBLED SECTOR
-WITHOUT AUTHENTICATION' occurred while reading 'BD-RE ASUS BW-16D1HT 3.02
-EXAMPLE00001' at offset '524288'", …
+WITHOUT AUTHENTICATION' occurred while reading 'BD-RE EXAMPLE BD-U100 2.00
+EXAMPLE00001' at offset '1048576'", …
 
 (The drive's firmware serial and the read offset are replaced with
 placeholders here and in the fixture, the same way the Blu-ray capture
@@ -174,15 +174,15 @@ failure test and could not be left unread.
 
 `verifyBackupStructure` already writes a plain-language sentence for every way
 it can say no — "nothing was written at the destination at all", "the output
-is a file with no ISO9660 signature in it", "only 3.9 GB landed for a 7.5 GB
-disc". `ripJob` computed it and threw it away, so all three arrived at the
+is a file with no ISO9660 signature in it", "only X GB landed for a
+Y GB disc". `ripJob` computed it and threw it away, so all three arrived at the
 owner as the single word `empty_output`. They want three different actions,
-and the bare word cost a full investigation on 2026-08-27 before anybody could
+and the bare word cost a full investigation before anybody could
 say which had happened. The sentence now travels with the failure.
 
 ## Evidence
 
-- Slot 1's capture, 2026-08-27: one `MSG:2003` near the start of the disc, before
+- The slot's capture: one `MSG:2003` near the start of the disc, before
   `MSG:5072`; `MSG:5070` + `MSG:5081` at the end; ISO on the dataset; recorded outcome `fail` / `read_errors`. A trimmed copy is the
   fixture `packages/daemon/src/makemkv/__fixtures__/real-dvd-backup-css-probe.robot.log`
   and `rip/cssProbeCapture.test.ts` replays it.

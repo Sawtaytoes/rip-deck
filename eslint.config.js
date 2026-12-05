@@ -17,8 +17,7 @@ export default tseslint.config(
     ignores: [
       ".yarn/",
       "coverage/",
-      // Agent fan-out worktrees live at `.claude/worktrees/<slug>`
-      // (see the root workspace's subagent-pr-workflow runbook),
+      // Agent fan-out worktrees live at `.claude/worktrees/<slug>`,
       // and each one is a FULL checkout of this repo. Without
       // this, `pnpm lint` in the main tree lints every parallel
       // agent's half-written branch as if it were ours: Stage 7

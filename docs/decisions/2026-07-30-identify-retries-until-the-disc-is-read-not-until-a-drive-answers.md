@@ -25,13 +25,13 @@ running only on the dispatch pipeline so a long identify freezes no other bay.
 The 2026-07-28 retry closed the "no drive answered at all" transient — a
 re-enumerating bus returning an empty event stream. Its discriminator,
 `didDeviceRespond`, read a **populated DRV line** as "a drive answered → a blank
-disc → don't retry." That is wrong for one real case, hit live on 2026-07-30:
+disc → don't retry." That is wrong for one real case, hit on real hardware:
 
-A **UHD disc in slot 9** was inserted while the bus was
-still enumerating (`6 → 9 drives` in the same window). MakeMKV lists a drive the
+A **UHD disc** was inserted while the bus was still
+enumerating (drives still appearing in the same window). MakeMKV lists a drive the
 instant it enumerates, but a UHD disc must clear LibreDrive + BD+ decrypt and
-load its content-hash table before any `CINFO` appears — and on the tower's long
-USB run that trailed the DRV line by seconds. So the first identify saw the DRV
+load its content-hash table before any `CINFO` appears — and on the tower's shared
+USB link that trailed the DRV line by seconds. So the first identify saw the DRV
 line, no `CINFO`, no name → `didDeviceRespond` called it a genuinely blank label,
 returned one-shot, and the disc **latched `needs_attention` "could not read a
 name"** and sat unread. A scoped `makemkvcon info` seconds later returned
@@ -62,12 +62,12 @@ false success is possible, because the name still comes only from a real
 
 ## Evidence
 
-- Live, 2026-07-30: slot 9 `needs_attention` "could not read a name off this
+- On real hardware: one slot `needs_attention` "could not read a name off this
   disc"; `active_count: 0` with one disc inserted read as "the tower isn't
-  ripping." Scoped `makemkvcon -r --cache=1 info dev:/dev/sr0 --noscan` returned
+  ripping." Scoped `makemkvcon -r --cache=1 info dev:/dev/srN --noscan` returned
   `MSG:1011 Using LibreDrive mode`, full title enumeration, and
   `CINFO:2,0,"<label>"`. Ripped to completion via
-  `rip-deck rip --slot 9 --name "<label>"`.
+  `rip-deck rip --slot N --name "<label>"`.
 - `packages/daemon/src/rip/identifyDisc.ts`: `wasDiscRead` replaces
   `didDeviceRespond` in `isFinalIdentification`; `identifyDisc.test.ts` adds the
   UHD regression ("re-reads a drive that answered before its disc had opened")

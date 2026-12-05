@@ -25,7 +25,7 @@ sends `SIGKILL`, and it now also answers with the events collected so far and
 
 ## Context
 
-The owner loaded 8 DVDs on 2026-08-26 and nothing ripped. Five bays sat in
+The owner loaded a batch of DVDs and nothing ripped. Several bays sat in
 `starting` for over an hour. He pressed Tower off and the dashboard refused. His
 words: *"It won't let me turn off the tower."*
 
@@ -41,16 +41,16 @@ a `reset SuperSpeed USB device` storm, SCSI error-handler and
 `ripping` *before* the ripper child is spawned, on the makemkv path and the
 cyanrip path both. So a `starting` bay has never had a ripper attached to it and
 has never written a byte. The 2026-07-30 decision priced this exactly right —
-*"trapping a disc costs a walk downstairs; a rip cut at 80% costs 90 GB and an
-hour"* — and a `starting` bay is the first of those, not the second.
+*"trapping a disc costs a trip to the tower; a rip cut at 80% costs a full disc
+and an hour"* — and a `starting` bay is the first of those, not the second.
 
 **Because `starting` had no upper bound, so the refusal was permanent.**
 `identifyDisc` spawns `makemkvcon`, and a `makemkvcon` talking to a drive in
 SCSI error recovery sits in uninterruptible sleep. A signal sent to a process in
 that state is queued, not delivered. So `SIGKILL` did nothing, the child did not
 die, `close` never fired, the promise never settled, and the bay stayed
-`starting` for as long as the bus stayed down. Five `makemkvcon` children were
-still unreaped over an hour later.
+`starting` for as long as the bus stayed down. Several `makemkvcon` children
+were still unreaped over an hour later.
 
 The file's own header claimed *"a wedged drive costs at most `maxAttempts x
 timeoutMs`"*. That claim was false in the one case the timeout was written for.
@@ -69,12 +69,12 @@ the bus is already down. The exception is about mains, and only mains.
 
 ## Evidence
 
-- Owner, 2026-08-26: *"Rip Deck has 8 DVDs in and isn't ripping."* and *"It
+- Owner, 2026-08-26: *"Rip Deck has [count removed] DVDs in and isn't ripping."* and *"It
   won't let me turn off the tower."*
-- Live on the tower, 2026-08-26: 5 bays `starting` for hours,
+- On real hardware: several bays `starting` for hours,
   `active_count: 0`, no rip container running, no new folder under
   `/media/Disc-Rips`.
-- `ps` inside the daemon's container: five `[makemkvcon] <defunct>` and one
+- `ps` inside the daemon's container: several `[makemkvcon] <defunct>` and one
   `eject --cdrom /dev/srN` blocked for many minutes.
 - Host `dmesg`: hung-task warnings (`INFO: task … blocked for more than …
   seconds`) for `makemkvcon`, the SCSI error handler, `(udev-worker)`, and

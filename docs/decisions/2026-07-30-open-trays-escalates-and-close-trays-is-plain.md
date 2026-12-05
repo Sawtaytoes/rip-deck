@@ -42,9 +42,10 @@ escalation, no toggle, no conditions beyond "is it open."
 ### Tower power-on is a new MQTT → HA capability
 
 Rip Deck today only publishes *activity* that an HA automation uses to power the
-tower **off** (`docs/tower-auto-power-off.md`); it has never powered it **on**.
+tower **off**
+([decision](2026-07-26-tower-power-off-triggers-on-idle-not-on-closed-trays.md)); it has never powered it **on**.
 "Open trays while off powers the tower on" adds that, and it goes **over MQTT per
-the house rule**, never a REST/shell bridge: Rip Deck publishes a power-on
+the owner's integration rule**, never a REST/shell bridge: Rip Deck publishes a power-on
 command on its `cmd/*` topic space, and a small HA automation turns that into
 `switch.turn_on` on the tower's power switch. The button does
 not touch the switch directly.
@@ -84,7 +85,7 @@ straight to the daemon.
   (`2026-07-27-tray-memory-beats-disc-presence.md`), so the escalation and Close
   read from it rather than the UI counting presses, which survives a page reload
   and two dashboards open at once.
-- **Power-on over MQTT** — the house rule is services integrate over MQTT
+- **Power-on over MQTT** — the owner's integration rule is services integrate over MQTT
   (Mosquitto `cmd/*`/`resp/*`), not new REST/shell bridges. A dashboard button
   poking the HA switch directly would be exactly such a bridge.
 
@@ -101,6 +102,6 @@ straight to the daemon.
 
 This records the settled design. Implementation spans the daemon (tray decision
 logic + a power-on publish + tower-off branch), the dashboard (two buttons, new
-labels, stateless escalation), and a new HA automation (`home-assistant`), and
+labels, stateless escalation), and a new Home Assistant automation, and
 ships on the next image deploy alongside the
 [`wasDiscRead` identify fix](2026-07-30-identify-retries-until-the-disc-is-read-not-until-a-drive-answers.md).

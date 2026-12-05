@@ -27,7 +27,7 @@ const bay = (
   input: Partial<LoadedDiscBay> = {},
 ): LoadedDiscBay => ({
   bay: 7,
-  label: "07 - Pioneer BDR-211M",
+  label: "07 - Example BD-X300",
   isDrivePresent: true,
   hasDisc: true,
   isLatched: true,
@@ -56,7 +56,7 @@ describe("summariseLoadedDiscs", () => {
       bay({ bay: 2 }),
       // An unregistered bay has no bay and sorts LAST — a bare
       // `?? 0` would put it in front of bay 2.
-      bay({ bay: null, label: "3-1.5.3" }),
+      bay({ bay: null, label: "7-4.6.4" }),
       bay({ bay: 7 }),
     ])
 
@@ -120,15 +120,15 @@ describe("summariseLoadedDiscs", () => {
   })
 
   it("never speaks a drive model", () => {
-    // Same rule as `spoken_message`: "07 - Pioneer BDR-211M"
-    // comes out of a house speaker as a part number.
+    // Same rule as `spoken_message`: "07 - Example BD-X300"
+    // comes out of a speaker as a part number.
     const spoken = summariseLoadedDiscs([
       bay({ bay: 7 }),
       bay({ bay: 8 }),
     ]).spokenMessage
 
-    expect(spoken).not.toContain("Pioneer")
-    expect(spoken).not.toContain("BDR")
+    expect(spoken).not.toContain("Example")
+    expect(spoken).not.toContain("BD-X300")
   })
 })
 
@@ -138,7 +138,7 @@ describe("shouldPublishLoadedDiscs", () => {
     // the ledger was unreadable, so it knows NOTHING — the summary
     // is empty out of ignorance, not because the discs came out.
     // The watcher marks that with `isBlind`. Publishing it over the
-    // retained reminder would leave the owner coming home to a
+    // retained reminder would leave the owner looking at a
     // dashboard that had quietly forgotten three discs.
     const blind = summariseLoadedDiscs([], {
       isBlind: true,
@@ -205,7 +205,7 @@ describe("phantomLoadedBays", () => {
   const record = (
     input: Partial<LedgerLoadedRecord> = {},
   ): LedgerLoadedRecord => ({
-    driveId: "usb-3-1-5-7",
+    driveId: "usb-7-4-6-8",
     phase: "done",
     discName: "KITE - BONUS DISC",
     isRipped: true,
@@ -216,8 +216,8 @@ describe("phantomLoadedBays", () => {
   // for anything the registry never heard of — the same collapse
   // `placementForDriveId` makes.
   const placementOf = (driveId: string) =>
-    driveId === "usb-3-1-5-7"
-      ? { bay: 7, label: "07 - Pioneer BDR-211M" }
+    driveId === "usb-7-4-6-8"
+      ? { bay: 7, label: "07 - Example BD-X300" }
       : { bay: null, label: driveId }
 
   it("rebuilds a loaded disc from a ledger record alone", () => {
@@ -232,7 +232,7 @@ describe("phantomLoadedBays", () => {
     expect(rest).toHaveLength(0)
     expect(phantom).toEqual({
       bay: 7,
-      label: "07 - Pioneer BDR-211M",
+      label: "07 - Example BD-X300",
       // ⚠️ Never on the bus — a phantom is a display fact, never a
       // rip input, and this false is what keeps it out of every
       // probe-driven path.
@@ -271,7 +271,7 @@ describe("phantomLoadedBays", () => {
     expect(
       phantomLoadedBays({
         records: [record()],
-        liveDriveIds: new Set(["usb-3-1-5-7"]),
+        liveDriveIds: new Set(["usb-7-4-6-8"]),
         placementOf,
       }),
     ).toHaveLength(0)
@@ -319,7 +319,7 @@ describe("buildLoadedDiscsPayload", () => {
     expect(payload.discs[0]).toEqual({
       bay: 7,
       slot: 7,
-      label: "07 - Pioneer BDR-211M",
+      label: "07 - Example BD-X300",
       title: "KITE - BONUS DISC",
       is_ripped: true,
     })
@@ -335,7 +335,7 @@ describe("buildLoadedDiscsPayload", () => {
     // make the count disagree with the list.
     const payload = buildLoadedDiscsPayload({
       summary: summariseLoadedDiscs([
-        bay({ bay: null, label: "3-1.5.3" }),
+        bay({ bay: null, label: "7-4.6.4" }),
       ]),
       nowMs: NOW_MS,
     })

@@ -14,31 +14,31 @@ describe("detecting presence flips between polls", () => {
   it("reports a drive that went absent", () => {
     expect(
       detectTransitions({
-        previous: presence({ "3-2.5": true }),
-        current: presence({ "3-2.5": false }),
+        previous: presence({ "7-5.6": true }),
+        current: presence({ "7-5.6": false }),
         atMs: 1000,
       }),
-    ).toEqual([{ driveId: "3-2.5", atMs: 1000 }])
+    ).toEqual([{ driveId: "7-5.6", atMs: 1000 }])
   })
 
   it("reports a drive that came back", () => {
     expect(
       detectTransitions({
-        previous: presence({ "3-2.5": false }),
-        current: presence({ "3-2.5": true }),
+        previous: presence({ "7-5.6": false }),
+        current: presence({ "7-5.6": true }),
         atMs: 2000,
       }),
-    ).toEqual([{ driveId: "3-2.5", atMs: 2000 }])
+    ).toEqual([{ driveId: "7-5.6", atMs: 2000 }])
   })
 
   it("says nothing when presence is unchanged", () => {
     expect(
       detectTransitions({
         previous: presence({
-          "3-2.5": true,
-          "3-2.6": true,
+          "7-5.6": true,
+          "7-5.7": true,
         }),
-        current: presence({ "3-2.5": true, "3-2.6": true }),
+        current: presence({ "7-5.6": true, "7-5.7": true }),
         atMs: 3000,
       }),
     ).toEqual([])
@@ -51,7 +51,7 @@ describe("detecting presence flips between polls", () => {
     expect(
       detectTransitions({
         previous: presence({}),
-        current: presence({ "3-2.5": true, "3-2.6": true }),
+        current: presence({ "7-5.6": true, "7-5.7": true }),
         atMs: 4000,
       }),
     ).toEqual([])
@@ -61,8 +61,8 @@ describe("detecting presence flips between polls", () => {
 describe("pruning edges out of the window", () => {
   it("keeps edges inside the window and drops the rest", () => {
     const transitions: UsbTransition[] = [
-      { driveId: "3-2.5", atMs: 100 },
-      { driveId: "3-2.5", atMs: 900 },
+      { driveId: "7-5.6", atMs: 100 },
+      { driveId: "7-5.6", atMs: 900 },
     ]
 
     expect(
@@ -71,7 +71,7 @@ describe("pruning edges out of the window", () => {
         nowMs: 1000,
         windowMs: 500,
       }),
-    ).toEqual([{ driveId: "3-2.5", atMs: 900 }])
+    ).toEqual([{ driveId: "7-5.6", atMs: 900 }])
   })
 })
 
@@ -89,8 +89,8 @@ describe("folding edges into a bus-wide answer", () => {
     // (F3), not a flap. Under the threshold, so no alarm.
     const stability = summariseUsbStability({
       transitions: [
-        flap("3-2.5", 100),
-        flap("3-2.5", 5000),
+        flap("7-5.6", 100),
+        flap("7-5.6", 5000),
       ],
       nowMs: 6000,
       windowMs: 300_000,
@@ -104,9 +104,9 @@ describe("folding edges into a bus-wide answer", () => {
   it("flags a drive that crossed back and forth repeatedly", () => {
     const stability = summariseUsbStability({
       transitions: [
-        flap("3-2.5", 100),
-        flap("3-2.5", 200),
-        flap("3-2.5", 300),
+        flap("7-5.6", 100),
+        flap("7-5.6", 200),
+        flap("7-5.6", 300),
       ],
       nowMs: 1000,
       windowMs: 300_000,
@@ -114,7 +114,7 @@ describe("folding edges into a bus-wide answer", () => {
     })
 
     expect(stability.isUnstable).toBe(true)
-    expect(stability.flappingDriveIds).toEqual(["3-2.5"])
+    expect(stability.flappingDriveIds).toEqual(["7-5.6"])
     expect(stability.transitionCount).toBe(3)
   })
 
@@ -123,9 +123,9 @@ describe("folding edges into a bus-wide answer", () => {
     // so only one counts — below the threshold.
     const stability = summariseUsbStability({
       transitions: [
-        flap("3-2.5", 100),
-        flap("3-2.5", 200),
-        flap("3-2.5", 400_000),
+        flap("7-5.6", 100),
+        flap("7-5.6", 200),
+        flap("7-5.6", 400_000),
       ],
       nowMs: 400_000,
       windowMs: 300_000,

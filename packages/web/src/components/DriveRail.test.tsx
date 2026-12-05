@@ -16,8 +16,8 @@ describe("DriveRail", () => {
           buildBayView({
             drive_id: "usb-a",
             bay: 7,
-            dev_path: "/dev/sr2",
-            label: "07 - Pioneer BDR-211M",
+            dev_path: "/dev/sr6",
+            label: "07 - Example BD-X300",
           }),
         ]}
       />,
@@ -25,7 +25,7 @@ describe("DriveRail", () => {
 
     expect(screen.getByText("07")).toBeInTheDocument()
     expect(
-      screen.queryByText("sr2"),
+      screen.queryByText("sr6"),
     ).not.toBeInTheDocument()
   })
 

@@ -25,7 +25,7 @@ After a Blu-ray finished cleanly (MakeMKV "Backup done"), on-disk
 `bays.json` held:
 
 ```json
-{ "records": [], "trayCommands": [ /* close_bay on six idle bays */ ] }
+{ "records": [], "trayCommands": [ /* close_bay on idle bays */ ] }
 ```
 
 So `discs_loaded` could not rebuild from the ledger after a restart or

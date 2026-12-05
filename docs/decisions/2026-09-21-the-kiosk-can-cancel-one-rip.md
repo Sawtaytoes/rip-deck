@@ -62,7 +62,7 @@ published the image. The required fail-closed `/json` check reported zero active
 rips before the TrueNAS update.
 
 A TrueNAS `app.pull_images` job completed successfully and redeployed the YAML
-app, and the running container changed to the new image. The deployed `/assets/index-CsNsCBqx.js` contains all three new-build markers:
+app, and the running container changed to the new image. The deployed `/assets/index-<hash>.js` contains all three new-build markers:
 `Cancel this rip?`, `confirm-cancel:`, and `Keep ripping`. The live state feed
 reported no error and every host healthy.
 
@@ -72,4 +72,4 @@ browser loaded the new Rip Deck bundle. The renderer logged
 and acknowledged new frames. A final production
 browser check at 480×320 found the disabled preview control and the complete visible effect text. The
 control's stable identity has the form `cancel:<drive id>:<job id>:ripping`; the
-sanitized fixture value is `cancel:usb-3-1-2-3-6-5-2:fixture-job-2:ripping`.
+sanitized fixture value is `cancel:usb-7-4-3-4-6-5-2:fixture-job-2:ripping`.

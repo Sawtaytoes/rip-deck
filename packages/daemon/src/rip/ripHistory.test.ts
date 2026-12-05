@@ -27,9 +27,9 @@ const record = (
 ): RipHistoryRecord => ({
   v: RIP_HISTORY_VERSION,
   jobUuid: "11111111-1111-4111-8111-111111111111",
-  driveId: "3-1.2.3.6.2",
+  driveId: "7-4.3.4.6.2",
   bay: 5,
-  bayName: "05 - Pioneer BDR-212U",
+  bayName: "05 - Example BD-U100",
   discName: "THE ORBIT",
   discType: "bluray",
   destinationPath: "/media/Disc-Rips/The Orbit - Blu-ray",

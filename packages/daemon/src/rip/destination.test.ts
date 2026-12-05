@@ -78,7 +78,7 @@ describe("folder naming (B2)", () => {
   })
 
   it("marks a disc backup so it is findable as one", () => {
-    // 723 of ARM's finished rips share this dataset. Telling a
+    // ARM's finished rips can share this dataset. Telling a
     // whole-disc backup apart from a finished rip by looking
     // inside is the manual work this prefix removes.
     expect(
@@ -142,8 +142,8 @@ describe("sanitising for an SMB-served library", () => {
 
   it("keeps spaces, hyphens and dots inside the name", () => {
     expect(
-      sanitiseFolderName("Mission - Impossible Vol. 2"),
-    ).toBe("Mission - Impossible Vol. 2")
+      sanitiseFolderName("Midfloor - Unbound Vol. 2"),
+    ).toBe("Midfloor - Unbound Vol. 2")
   })
 
   it("strips control characters", () => {
@@ -200,9 +200,9 @@ describe("addressing the output from two filesystem views", () => {
   })
 
   it("uses one path for us and another for makemkvcon", () => {
-    // Measured on Tower: the destination dataset is
+    // For example, the destination dataset can be
     // /media/Disc-Rips to us and /home/arm/media
-    // inside the arm container. Handing our path to a
+    // inside an arm container. Handing our path to a
     // container-side makemkvcon addresses a directory that does
     // not exist there, so the rip fails before it starts.
     const prepared = prepareDestination({
@@ -240,7 +240,7 @@ describe("addressing the output from two filesystem views", () => {
   })
 
   it("⚠️ does NOT create the incomplete directory", async () => {
-    // The regression guard for 2026-08-26. `makemkvcon backup`
+    // The regression guard. `makemkvcon backup`
     // REFUSES a destination that already exists — even an empty
     // one — with
     //
@@ -248,10 +248,10 @@ describe("addressing the output from two filesystem views", () => {
     //             choose another folder"
     //
     // and then exits 0 having written nothing. Pre-creating the
-    // directory here failed four DVDs in a row, and the only
+    // directory here failed DVD rips, and the only
     // symptom upstream was `empty_output` with no cause named.
     //
-    // Proven by A/B on the live tower, same disc and drive: with
+    // Proven by an A/B test on real hardware, same disc and drive: with
     // the directory present, MSG:5068; with it absent, the backup
     // runs. So the leaf is a NAME and makemkvcon owns creating
     // it. cyanrip is the opposite case and creates its own —
@@ -270,8 +270,7 @@ describe("addressing the output from two filesystem views", () => {
 
 describe("output ownership (§2.7)", () => {
   it("defaults to the uid/gid the library already uses", () => {
-    // Counted read-only on Tower 2026-07-26: 591 of the 724
-    // folders under /media/Disc-Rips are 568:568.
+    // TrueNAS SCALE `apps:apps` is 568:568.
     // rip-deck runs as root, so without this the output is
     // root:root and Plex cannot read it.
     expect(DEFAULT_OUTPUT_UID).toBe(568)
@@ -485,8 +484,7 @@ describe("finalising a rip", () => {
 /**
  * ⚠️ A DVD backup lands as a single ISO FILE, not a directory —
  * see `verifyBackup.ts` for the measurement. Everything below is
- * about the file shape, which nothing here handled until
- * 2026-08-26.
+ * about the file shape, which nothing here once handled.
  */
 describe("finalising a DVD, which is one ISO file", () => {
   const tmpRoot = join(
@@ -517,7 +515,7 @@ describe("finalising a DVD, which is one ISO file", () => {
   }
 
   it("publishes it with an .iso extension", async () => {
-    // Without this the library gains an 8 GB file named
+    // Without this the library gains a full-disc file named
     // `[BACKUP] Some Film (1987) - DVD`, which Windows offers to
     // open with a text editor.
     const prepared = await prepareImage({
@@ -626,8 +624,10 @@ describe("naming a data-disc image (A4)", () => {
     // optical image, and `.bin` would be actively misleading —
     // that means 2352-byte raw sectors with a cue sheet.
     expect(
-      buildDataImageFileName({ title: "EMU Classic Tone" }),
-    ).toBe("EMU Classic Tone.iso")
+      buildDataImageFileName({
+        title: "Sampler Sound Library 2",
+      }),
+    ).toBe("Sampler Sound Library 2.iso")
   })
 
   it("strips what SMB would choke on, in both names", () => {
@@ -649,13 +649,13 @@ describe("naming a data-disc image (A4)", () => {
       buildDataImagePaths({
         incompletePath:
           "/media/Disc-Rips/.rip-deck-incomplete-a",
-        title: "Classic Tone",
+        title: "Sound Library",
       }),
     ).toEqual({
       imagePath:
-        "/media/Disc-Rips/.rip-deck-incomplete-a/Classic Tone.iso",
+        "/media/Disc-Rips/.rip-deck-incomplete-a/Sound Library.iso",
       mapfilePath:
-        "/media/Disc-Rips/.rip-deck-incomplete-a/Classic Tone.iso.map",
+        "/media/Disc-Rips/.rip-deck-incomplete-a/Sound Library.iso.map",
     })
   })
 })

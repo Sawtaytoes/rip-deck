@@ -24,7 +24,7 @@ import type { BayOutcome } from "./watcher.ts"
  * next disc in that bay.
  *
  * So before this file, a rip from last week was unfindable. The
- * owner, 2026-08-27:
+ * owner:
  *
  * > *"there's no way to view rips that were previously done
  * > since the last time the image restarted."*
@@ -40,7 +40,7 @@ import type { BayOutcome } from "./watcher.ts"
  * current state that changes. History does not change.
  *
  * A parse failure is dropped, per line. A truncated tail must
- * never make the other 300 rips unreadable.
+ * never make the other rips unreadable.
  *
  * ## What is deliberately NOT in a record
  *
@@ -62,11 +62,11 @@ import type { BayOutcome } from "./watcher.ts"
  *
  * ## Retention
  *
- * None. A row is a few hundred bytes and this tower produces
- * about 26 rips a month, so a year is roughly 100 KB — beside
+ * None. A row is a few hundred bytes, and at a few dozen rips a
+ * month a year is roughly 100 KB — beside
  * the 1–3 MB robot capture each of those rips already keeps
  * forever. Nothing prunes this file
- * ([decision](docs/decisions/2026-08-27-rip-history-is-an-append-only-log-beside-the-job-files.md)).
+ * ([decision](../../../../docs/decisions/2026-08-27-rip-history-is-an-append-only-log-beside-the-job-files.md)).
  */
 
 /**

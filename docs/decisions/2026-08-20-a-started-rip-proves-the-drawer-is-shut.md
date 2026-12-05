@@ -19,8 +19,7 @@ Two report strings changed with it:
   `close_trays` press refused by a mid-rip bay no longer answers *"Refused to
   **open** slot 2."*
 - The opened-drawer list is sorted by slot rather than concatenated as
-  `opened` then `openedNotRipped`, which had produced *"slots 2, 1, 3, 4, 5, 6,
-  7, 8 and 9."*
+  `opened` then `openedNotRipped`, which had produced *"slots 2, 1, 3, …"*
 
 ## Context
 
@@ -36,11 +35,11 @@ stale value the answer is yes: the escalation skips its first step, resolves
 `openScope: "all"` and opens every drawer in the rack on the **first** press
 instead of the one bay with a disc to collect.
 
-Measured on the live tower, 2026-08-20: one finished disc in the rack, eight
-empty bays, and the first press answered *"Opened 9 drives."* The same tower
-proved the mechanism the other way round the same night - with that bay's memory
-reading `close_bay`, the identical press opened it alone and skipped the other
-eight as `skipped_not_finished`.
+Measured on real hardware: one finished disc in the rack, every other bay empty,
+and the first press opened every drive. The same tower proved the mechanism the
+other way round the same night - with that bay's memory reading `close_bay`, the
+identical press opened it alone and skipped the other bays as
+`skipped_not_finished`.
 
 ## Why
 

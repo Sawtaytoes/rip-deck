@@ -96,11 +96,11 @@ describe("parsing a udev database record", () => {
     // is the kind of silent wrong answer this codebase keeps
     // getting bitten by.
     const parsed = parseUdevDatabaseRecord(
-      "E:ID_SERIAL=Slimtype_BD_A_DA8AESH=abc",
+      "E:ID_SERIAL=Example_BD_U100=abc",
     )
 
     expect(parsed.get("ID_SERIAL")).toBe(
-      "Slimtype_BD_A_DA8AESH=abc",
+      "Example_BD_U100=abc",
     )
   })
 
@@ -122,10 +122,9 @@ describe("reading media facts out of udev", () => {
   })
 
   it("ignores the DRIVE's capability flags", () => {
-    // Every unit in this tower is a Blu-ray writer, so all nine
-    // permanently report ID_CDROM_BD=1 whether or not anything
-    // is inserted. Matching those would type every disc in the
-    // rack as a UHD BD.
+    // A Blu-ray writer permanently reports ID_CDROM_BD=1
+    // whether or not anything is inserted. Matching those would
+    // type every disc in the rack as a UHD BD.
     const media = readUdevMedia(emptyDrive)
 
     expect(media?.hasMedia).toBe(false)
@@ -172,9 +171,9 @@ describe("reading media facts out of udev", () => {
 })
 
 describe("the disc's own volume label", () => {
-  // Every record below has the shape of `/run/udev/data/b11:N`
-  // on the live tower, 2026-08-26, with the labels replaced by a
-  // made-up series.
+  // Every record below has the shape of a real
+  // `/run/udev/data/b11:N` record; the labels are a made-up
+  // series.
 
   it("reads the label udev already recorded", () => {
     expect(
@@ -189,7 +188,7 @@ describe("the disc's own volume label", () => {
 
   it("⚠️ prefers ID_FS_LABEL over the TRUNCATED ID_FS_VOLUME_ID", () => {
     // `ID_FS_VOLUME_ID` is the ISO9660 field and is capped at 32
-    // characters. On this very disc it truncates the name to
+    // characters. On this example disc it truncates the name to
     // `Sample_Cartoon_Hero_Squadron_V3_` (synthetic values), losing
     // the disc number —
     // which is the one part that distinguishes it from Disc 1.
@@ -524,7 +523,7 @@ describe("failing closed", () => {
 
   it("flags a video disc that reads as CD-sized", () => {
     // The size attribute is stale or the disc is unreadable.
-    // Starting a 90 GB-shaped rip against it is not the answer.
+    // Starting a full-disc-shaped rip against it is not the answer.
     const decision = decideDiscType({
       sizeSectors: SECTORS.audioCd,
       udevProperties: blurayRecord,
@@ -679,14 +678,13 @@ function assertAttention(
 
 describe("a udev record that never described the medium", () => {
   /**
-   * What `/run/udev/data/b11:8` actually held on 2026-08-27
-   * while a dual-layer DVD sat in a bay.
+   * The shape of a `/run/udev/data/b11:N` record that held only
+   * drive capabilities while a dual-layer DVD sat in a bay.
    *
    * Every key describes the DRIVE. There is not one
    * `ID_CDROM_MEDIA*` property and not one `ID_FS_*` property,
    * because `cdrom_id` timed out for 30 s reading the disc's
    * lead-out and gave up, and `blkid` never got a label either.
-   * All four MT1959 bays looked exactly like this.
    */
   const probeTimedOut = udev({
     ID_CDROM: "1",
@@ -706,9 +704,9 @@ describe("a udev record that never described the medium", () => {
 
   it("rips it rather than holding the bay", () => {
     // THE regression. This returned
-    // `needs_attention: conflicting_evidence` and parked four
-    // of nine bays, while the five Pioneer bays completed seven
-    // DVDs of this exact size in the same session.
+    // `needs_attention: conflicting_evidence` and parked some
+    // bays, while other drives ripped DVDs of this exact size
+    // in the same session.
     //
     // Silence is not contradiction. A record carrying only the
     // drive's capabilities says as much about the disc as no
@@ -750,11 +748,10 @@ describe("a udev record that never described the medium", () => {
   })
 
   it("does not mistake drive capabilities for media facts", () => {
-    // Every bay in this tower is a Blu-ray writer, so all nine
-    // permanently report ID_CDROM_BD, ID_CDROM_DVD and
-    // ID_CDROM_CD whether or not anything is inserted. Counting
-    // any of those as evidence would make the fix above
-    // unreachable.
+    // A Blu-ray writer permanently reports ID_CDROM_BD,
+    // ID_CDROM_DVD and ID_CDROM_CD whether or not anything is
+    // inserted. Counting any of those as evidence would make the
+    // fix above unreachable.
     const media = readUdevMedia(probeTimedOut)
 
     expect(media?.hasMediaEvidence).toBe(false)

@@ -14,7 +14,7 @@ const NOW_MS = 1_780_000_000_000
 
 const bay = (overrides: Partial<BayState>): BayState => ({
   ...createBayState({
-    driveId: "usb-3-1-2-3-3",
+    driveId: "usb-7-4-3-4-3",
     atMs: NOW_MS,
   }),
   ...overrides,
@@ -22,7 +22,7 @@ const bay = (overrides: Partial<BayState>): BayState => ({
 
 const job = (overrides: Partial<Job> = {}): Job => ({
   id: "job-1",
-  driveId: "usb-3-1-2-3-3",
+  driveId: "usb-7-4-3-4-3",
   state: "ripping",
   startedAt: 0,
   finishedAt: null,
@@ -57,7 +57,7 @@ describe("buildDriveStatePayload", () => {
   it("reports an idle bay without inventing a job", () => {
     const payload = buildDriveStatePayload({
       job: null,
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
       bay: 7,
       nowMs: 1_000,
     })
@@ -72,7 +72,7 @@ describe("buildDriveStatePayload", () => {
   it("rounds the whole-backup progress to a percent", () => {
     const payload = buildDriveStatePayload({
       job: job(),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
       bay: 7,
       nowMs: 1_000,
     })
@@ -91,7 +91,7 @@ describe("buildDriveStatePayload", () => {
           etaTrend: "rising",
         },
       }),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
       bay: 7,
       nowMs: 1_000,
     })
@@ -102,7 +102,7 @@ describe("buildDriveStatePayload", () => {
   it("never hides a read error", () => {
     const payload = buildDriveStatePayload({
       job: job({ readErrorCount: 3 }),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
       bay: 7,
       nowMs: 1_000,
     })
@@ -113,7 +113,7 @@ describe("buildDriveStatePayload", () => {
   it("tolerates an unidentified disc", () => {
     const payload = buildDriveStatePayload({
       job: job({ identity: null }),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
       bay: 7,
       nowMs: 1_000,
     })
@@ -125,7 +125,7 @@ describe("buildDriveStatePayload", () => {
   it("stamps the reading so a stale card looks stale", () => {
     const payload = buildDriveStatePayload({
       job: job(),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
       bay: 7,
       nowMs: 1_753_000_000_000,
     })
@@ -147,7 +147,7 @@ describe("buildDriveStatePayload — the tray", () => {
   }) =>
     buildDriveStatePayload({
       job: null,
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
       bay: 7,
       nowMs: NOW_MS,
       disc: {
@@ -246,9 +246,9 @@ describe("buildDriveStatePayload — the tray", () => {
     const payload = buildDriveStatePayload({
       job: job({
         state: "completed",
-        warnings: ["4 read errors at 3.20 GB."],
+        warnings: ["4 read errors at 1.50 GB."],
       }),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
       bay: 7,
       nowMs: NOW_MS,
     })
@@ -260,7 +260,7 @@ describe("buildDriveStatePayload — the tray", () => {
   it("does not flag a clean rip", () => {
     const payload = buildDriveStatePayload({
       job: job({ state: "completed" }),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
       bay: 7,
       nowMs: NOW_MS,
     })
@@ -274,7 +274,7 @@ describe("buildDriveStatePayload — the tray", () => {
     // "nothing loaded" these fields exist to correct.
     const payload = buildDriveStatePayload({
       job: null,
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
       bay: 7,
       nowMs: NOW_MS,
     })

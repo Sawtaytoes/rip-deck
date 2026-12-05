@@ -29,7 +29,7 @@ const NOW_MS = 1_800_000_000_000
 
 const buildJob = (overrides: Partial<Job> = {}): Job => ({
   id: "6f1b2c3d-0000-4000-8000-000000000001",
-  driveId: "usb-3-1-2-3-6-5-2",
+  driveId: "usb-7-4-3-4-6-5-2",
   state: "ripping",
   startedAt: NOW_MS - 600_000,
   finishedAt: null,
@@ -66,12 +66,12 @@ const buildBay = (input: {
   job?: Job | null
 }) =>
   createBaySnapshot({
-    driveId: `usb-3-1-2-3-6-5-${input.bay}`,
-    label: `0${input.bay} - Pioneer BDR-211M`,
+    driveId: `usb-7-4-3-4-6-5-${input.bay}`,
+    label: `0${input.bay} - Example BD-X300`,
     bay: input.bay,
-    devPath: `/dev/sr${9 - input.bay}`,
-    vendor: "PIONEER",
-    model: "BD-RW BDR-211M",
+    devPath: `/dev/sr${input.bay - 1}`,
+    vendor: "EXAMPLE",
+    model: "BD-RW BD-X300",
     serial: `SERIAL00${input.bay}`,
     job: input.job ?? null,
   })
@@ -94,8 +94,8 @@ describe("the ARM-viewer projection", () => {
     expect(rip.status).toBe("ripping")
     expect(rip.kind).toBe("bluray")
     expect(rip.label).toBe("Larkham")
-    expect(rip.drive).toBe("/dev/sr7")
-    expect(rip.drive_name).toBe("02 - Pioneer BDR-211M")
+    expect(rip.drive).toBe("/dev/sr1")
+    expect(rip.drive_name).toBe("02 - Example BD-X300")
     expect(rip.path).toBe("/media/Disc-Rips/Larkham")
     expect(rip.percent).toBe(43.1)
     expect(rip.stage).toBe("Saving file 3 of 78")
@@ -116,7 +116,7 @@ describe("the ARM-viewer projection", () => {
     expect(rip.job_id).toBeGreaterThan(0)
     expect(Number.isInteger(rip.job_id)).toBe(true)
     expect(rip.job_uuid).toBe(job.id)
-    expect(rip.drive_id).toBe("usb-3-1-2-3-6-5-2")
+    expect(rip.drive_id).toBe("usb-7-4-3-4-6-5-2")
   })
 
   it("keeps the surrogate stable across calls", () => {
@@ -134,7 +134,7 @@ describe("the ARM-viewer projection", () => {
     expect(state.hosts[0].drives[0].current).toBe(
       state.hosts[0].rips[0].job_id,
     )
-    expect(state.hosts[0].drives[0].name).toBe("sr7")
+    expect(state.hosts[0].drives[0].name).toBe("sr1")
     expect(state.hosts[0].drives[0].serial_id).toBe(
       "SERIAL002",
     )
@@ -293,7 +293,7 @@ describe("the log capture", () => {
       buildBay({
         bay: 2,
         job: buildJob({
-          id: "usb-3-1-2-3-6-5-2@1800000000000",
+          id: "usb-7-4-3-4-6-5-2@1800000000000",
         }),
       }),
     ]).hosts[0].rips[0]
@@ -372,7 +372,7 @@ describe("media kind", () => {
     expect(toArmKind("bluray")).toBe("bluray")
   })
 
-  it("carries the house label for a rip-deck-aware UI", () => {
+  it("carries the bay label for a rip-deck-aware UI", () => {
     const rip = armState([
       buildBay({
         bay: 2,

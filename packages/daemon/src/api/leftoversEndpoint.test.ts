@@ -253,12 +253,14 @@ describe("reading a rename request", () => {
       parseRenameBody(
         JSON.stringify({
           command: "rename",
-          new_name: "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
+          new_name:
+            "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
           path: "/media/Disc-Rips/x (rip-deck-duplicate-01234567)",
         }),
       ),
     ).toEqual({
-      new_name: "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
+      new_name:
+        "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
       path: "/media/Disc-Rips/x (rip-deck-duplicate-01234567)",
     })
   })
@@ -364,7 +366,8 @@ describe("renaming over HTTP", () => {
       readLiveRips: async () => NO_LIVE_RIPS,
       body: JSON.stringify({
         command: "rename",
-        new_name: "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
+        new_name:
+          "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
         path: join(
           tmpRoot,
           "[BACKUP] Sample Cartoon Hero Squadron - DVD (rip-deck-duplicate-60000008)",

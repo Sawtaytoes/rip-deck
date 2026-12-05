@@ -58,12 +58,12 @@ import {
  * different clothes.
  */
 
-const SLOT_9 = "3-1.2.3.6.5.2"
+const SLOT_1 = "7-4.3.4.6.5.2"
 const BLURAY_SECTORS = 66_000_000
 
 /** The capture id a previous daemon left in the ledger. */
 const LEDGER_JOB_UUID =
-  "9c1e6a5d-2b8f-4e11-8d4a-3f2b1c8e0d4a"
+  "00000000-0000-4000-8000-000000000001"
 const CD_SECTORS = 1_200_000
 
 const probedDrive = (input: {
@@ -82,9 +82,9 @@ const probedDrive = (input: {
     bridgeSerial: null,
     hubPath: input.driveId,
     hubChain: [],
-    vendor: "PIONEER",
-    model: "BD-RW BDR-211M",
-    revision: "1.53",
+    vendor: "EXAMPLE",
+    model: "BD-RW BD-X300",
+    revision: "1.00",
     linkSpeed: 5_000,
   },
   media: {
@@ -143,7 +143,7 @@ const step = (input: {
 /** An idle bay that has just been handed a disc and started. */
 const ripping = (): BayState => {
   const started = step({
-    bay: createBayState({ driveId: SLOT_9, atMs: 0 }),
+    bay: createBayState({ driveId: SLOT_1, atMs: 0 }),
     observation: discObservation,
   }).bay
 
@@ -156,7 +156,7 @@ const finishedWith = (outcome: BayOutcome): BayState =>
 describe("the per-bay state machine", () => {
   it("starts a rip when an armed bay gets a disc", () => {
     const { decision, bay } = step({
-      bay: createBayState({ driveId: SLOT_9, atMs: 0 }),
+      bay: createBayState({ driveId: SLOT_1, atMs: 0 }),
       observation: discObservation,
     })
 
@@ -171,7 +171,7 @@ describe("the per-bay state machine", () => {
     // Zero media is the normal state of eight bays while one rips
     // and of all nine while the tower is off (F3).
     const { decision, bay } = step({
-      bay: createBayState({ driveId: SLOT_9, atMs: 0 }),
+      bay: createBayState({ driveId: SLOT_1, atMs: 0 }),
       observation: emptyObservation,
     })
 
@@ -182,7 +182,7 @@ describe("the per-bay state machine", () => {
   it("holds a bay that is already busy, disc or no disc", () => {
     for (const bay of [
       step({
-        bay: createBayState({ driveId: SLOT_9, atMs: 0 }),
+        bay: createBayState({ driveId: SLOT_1, atMs: 0 }),
         observation: discObservation,
       }).bay,
       ripping(),
@@ -199,7 +199,7 @@ describe("the per-bay state machine", () => {
 
   it("holds when the governor has no bay free", () => {
     const { decision, bay } = step({
-      bay: createBayState({ driveId: SLOT_9, atMs: 0 }),
+      bay: createBayState({ driveId: SLOT_1, atMs: 0 }),
       observation: discObservation,
       isSlotAvailable: false,
     })
@@ -281,7 +281,7 @@ describe("the per-bay state machine", () => {
     })
 
     it("does not treat a vanished drive as an ejected disc", () => {
-      // USB re-enumeration is routine on this tower. If a drive
+      // USB re-enumeration is routine on a USB tower. If a drive
       // dropping off the bus counted as "the disc left", every
       // finished disc in the rack would be re-ripped the moment
       // the tower was power-cycled.
@@ -315,7 +315,7 @@ describe("the per-bay state machine", () => {
     })
 
     it("re-arms across a drive that flaps off the bus between empty reads", () => {
-      // Regression — the 2026-07-27 12V-into-5V incident. A rip
+      // Regression — a 12V-into-5V incident. A rip
       // failed while the tower's USB power was unstable, the
       // operator pulled the disc, and the bay stayed latched with
       // an empty tray. `emptyObservationCount` used to reset to 0
@@ -410,7 +410,7 @@ describe("the per-bay state machine", () => {
       // The one input the fingerprint latch cannot hold: a drive
       // reporting alternating sizes looks like a new disc every
       // time, forever. Bounded here rather than diagnosed.
-      let bay = createBayState({ driveId: SLOT_9, atMs: 0 })
+      let bay = createBayState({ driveId: SLOT_1, atMs: 0 })
       const sizes = [BLURAY_SECTORS, CD_SECTORS]
 
       for (
@@ -457,7 +457,7 @@ describe("the per-bay state machine", () => {
       // `no_media` re-arms the bay, so without the counter
       // surviving it a drive that produces it every time would
       // retry until someone noticed.
-      let bay = createBayState({ driveId: SLOT_9, atMs: 0 })
+      let bay = createBayState({ driveId: SLOT_1, atMs: 0 })
 
       for (
         let attempt = 0;
@@ -487,7 +487,7 @@ describe("the per-bay state machine", () => {
 
     it("leaves quarantine only when the disc is taken out", () => {
       let bay: BayState = {
-        ...createBayState({ driveId: SLOT_9, atMs: 0 }),
+        ...createBayState({ driveId: SLOT_1, atMs: 0 }),
         phase: "quarantined",
         startCount: WATCHER_TUNING.maxStartsPerDisc,
       }
@@ -544,7 +544,7 @@ describe("the per-bay state machine", () => {
             const decision = decideBayAction({
               bay: {
                 ...createBayState({
-                  driveId: SLOT_9,
+                  driveId: SLOT_1,
                   atMs: 0,
                 }),
                 phase,
@@ -715,7 +715,7 @@ const watcherDeps = (input: {
 const nineLoadedDrives = (): ProbedDrive[] =>
   Array.from({ length: 9 }, (_unused, index) =>
     probedDrive({
-      driveId: `3-1.2.${index}`,
+      driveId: `7-4.3.${index}`,
       kernelName: `sr${index}`,
       sizeSectors: BLURAY_SECTORS,
     }),
@@ -724,7 +724,7 @@ const nineLoadedDrives = (): ProbedDrive[] =>
 const trayRegistry = (
   placements: { driveId: string; bay: number }[],
 ): DriveRegistry => ({
-  towerRootPortPath: "3-1",
+  towerRootPortPath: "7-4",
   entries: placements.map(({ driveId, bay }) => ({
     bay,
     name: `${bay.toString().padStart(2, "0")} - Test drive`,
@@ -789,7 +789,7 @@ describe("startWatcher", () => {
     await watcher.tickNow()
     expect(ripper.started).toHaveLength(3)
 
-    ripper.finish("3-1.2.0")
+    ripper.finish("7-4.3.0")
     await flush()
 
     await watcher.tickNow()
@@ -803,7 +803,7 @@ describe("startWatcher", () => {
     const ripper = controllableRipper()
     const drives = [
       probedDrive({
-        driveId: SLOT_9,
+        driveId: SLOT_1,
         kernelName: "sr0",
         sizeSectors: BLURAY_SECTORS,
       }),
@@ -821,7 +821,7 @@ describe("startWatcher", () => {
     )
 
     await watcher.tickNow()
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await flush()
 
     expect(watcher.getBays()[0].phase).toBe("done")
@@ -858,7 +858,7 @@ describe("startWatcher", () => {
     expect(ripper.started).toHaveLength(9)
 
     for (let index = 1; index < 9; index += 1) {
-      ripper.finish(`3-1.2.${index}`)
+      ripper.finish(`7-4.3.${index}`)
     }
     await flush()
 
@@ -975,7 +975,7 @@ describe("startWatcher", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -1012,7 +1012,7 @@ describe("startWatcher", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -1056,7 +1056,7 @@ describe("startWatcher", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName,
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -1066,7 +1066,7 @@ describe("startWatcher", () => {
     )
 
     await watcher.tickNow()
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await flush()
 
     // The bus renumbers. Same physical drive, same disc.
@@ -1076,7 +1076,7 @@ describe("startWatcher", () => {
 
     expect(ripper.started).toHaveLength(1)
     expect(watcher.getBays()).toHaveLength(1)
-    expect(watcher.getBays()[0].driveId).toBe(SLOT_9)
+    expect(watcher.getBays()[0].driveId).toBe(SLOT_1)
 
     await watcher.stop()
   })
@@ -1089,8 +1089,8 @@ describe("startWatcher", () => {
 describe("startWatcher bay memory", () => {
   it("does not re-rip a finished disc after a restart", async () => {
     // The regression the ledger exists for. Before it, a
-    // restart with three finished discs still in their trays
-    // re-ripped all three: a fresh bay is `idle`, so THE RULE
+    // restart with finished discs still in their trays
+    // re-ripped all of them: a fresh bay is `idle`, so THE RULE
     // could not fire.
     const ripper = controllableRipper()
 
@@ -1102,7 +1102,7 @@ describe("startWatcher bay memory", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -1114,7 +1114,7 @@ describe("startWatcher bay memory", () => {
           trayCommands: [],
           records: [
             {
-              driveId: SLOT_9,
+              driveId: SLOT_1,
               phase: "done",
               sizeSectors: BLURAY_SECTORS,
               discName: "KITE - THEATRICAL CUT",
@@ -1143,7 +1143,7 @@ describe("startWatcher bay memory", () => {
     )
     // And it knows WHICH disc it is holding. Without these the
     // dashboard falls back to the bay's own label, which is how
-    // three finished discs came back as "07 - Pioneer BDR-211M".
+    // finished discs came back as "07 - Example BD-X300".
     expect(watcher.getBays()[0].discName).toBe(
       "KITE - THEATRICAL CUT",
     )
@@ -1179,7 +1179,7 @@ describe("startWatcher bay memory", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors: CD_SECTORS,
           }),
@@ -1196,11 +1196,11 @@ describe("startWatcher bay memory", () => {
     const jobUuid = ripper.started[0].jobUuid
 
     ripper.started[0].onIdentified?.({
-      title: "BEETHOVEN - SYMPHONY NO 9",
+      title: "CLASSROOM SONGS!",
       discType: "cd",
     })
 
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await flush()
 
     const [record] = written[written.length - 1].records
@@ -1213,7 +1213,7 @@ describe("startWatcher bay memory", () => {
 
   it("holds a loaded disc when it has no memory at all", async () => {
     // No ledger on disk: rip-deck cannot tell a fresh tower from
-    // three finished discs left in their trays. Fail closed.
+    // finished discs left in their trays. Fail closed.
     const ripper = controllableRipper()
 
     const watcher = startWatcher(
@@ -1257,7 +1257,7 @@ describe("startWatcher bay memory", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -1270,7 +1270,7 @@ describe("startWatcher bay memory", () => {
     )
 
     await watcher.tickNow()
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await flush()
 
     // Two writes, and both earn their place. The first is the
@@ -1286,7 +1286,7 @@ describe("startWatcher bay memory", () => {
     expect(written[1]).toMatchObject({
       records: [
         {
-          driveId: SLOT_9,
+          driveId: SLOT_1,
           phase: "done",
           sizeSectors: BLURAY_SECTORS,
         },
@@ -1315,7 +1315,7 @@ describe("startWatcher bay memory", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -1343,7 +1343,7 @@ describe("startWatcher bay memory", () => {
     )
 
     rip.onDestination?.("/dest/[BACKUP] KITE - BONUS DISC")
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await flush()
 
     expect(watcher.getBays()[0]).toMatchObject({
@@ -1354,7 +1354,7 @@ describe("startWatcher bay memory", () => {
     expect(written[written.length - 1]).toMatchObject({
       records: [
         {
-          driveId: SLOT_9,
+          driveId: SLOT_1,
           discName: "KITE - BONUS DISC",
           destinationPath:
             "/dest/[BACKUP] KITE - BONUS DISC",
@@ -1388,7 +1388,7 @@ describe("startWatcher bay memory", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors,
           }),
@@ -1403,7 +1403,7 @@ describe("startWatcher bay memory", () => {
       discType: "bluray",
     })
     ripper.started[0].onDestination?.("/dest/KITE")
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await flush()
 
     // Out it comes. The re-arm debounce wants more than one
@@ -1434,7 +1434,7 @@ describe("startWatcher bay memory", () => {
 
 describe("startWatcher loaded-discs memory", () => {
   const kiteRecord = {
-    driveId: SLOT_9,
+    driveId: SLOT_1,
     phase: "done" as const,
     sizeSectors: BLURAY_SECTORS,
     discName: "KITE - THEATRICAL CUT",
@@ -1453,7 +1453,7 @@ describe("startWatcher loaded-discs memory", () => {
     // The gap this closes: a daemon restarted against a dark
     // tower probes, sees zero drives and builds no bays — so the
     // old fold answered "nothing loaded" even though the ledger
-    // on disk knew about a finished disc still in bay 9.
+    // on disk knew about a finished disc still in bay 1.
     const ripper = controllableRipper()
 
     const watcher = startWatcher(
@@ -1511,7 +1511,7 @@ describe("startWatcher loaded-discs memory", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -1533,7 +1533,7 @@ describe("startWatcher loaded-discs memory", () => {
     const report = await watcher.runTrayCommand({
       request: {
         kind: "clear_loaded",
-        target: { driveId: SLOT_9 },
+        target: { driveId: SLOT_1 },
       },
     })
     expect(report.message).toContain("marked as taken out")
@@ -1573,7 +1573,7 @@ describe("startWatcher loaded-discs memory", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -1585,7 +1585,7 @@ describe("startWatcher loaded-discs memory", () => {
     const report = await watcher.runTrayCommand({
       request: {
         kind: "clear_loaded",
-        target: { driveId: SLOT_9 },
+        target: { driveId: SLOT_1 },
       },
     })
     expect(report.counts.refused).toBe(1)
@@ -1666,7 +1666,7 @@ describe("startWatcher loaded-discs memory", () => {
         // On the bus, and still reporting the finished disc.
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -1715,7 +1715,7 @@ describe("startWatcher loaded-discs memory", () => {
     // what speaks for the bay (`phantomLoadedBays`) — and
     // switching the rack off is the very next thing the owner does
     // after taking the discs out. Without the dismissal riding the
-    // record, the reminder he just cleared comes straight back on
+    // record, the reminder they just cleared comes straight back on
     // the next deploy.
     const ripper = controllableRipper()
 
@@ -1769,14 +1769,14 @@ describe("startWatcher loaded-discs memory", () => {
           sizeSectors === null
             ? [
                 probedDrive({
-                  driveId: SLOT_9,
+                  driveId: SLOT_1,
                   kernelName: "sr0",
                   sizeSectors: 0,
                 }),
               ]
             : [
                 probedDrive({
-                  driveId: SLOT_9,
+                  driveId: SLOT_1,
                   kernelName: "sr0",
                   sizeSectors,
                 }),
@@ -1860,7 +1860,7 @@ describe("startWatcher loaded-discs memory", () => {
   })
 
   it("does not wipe latched records while blind just because trayCommands remain", async () => {
-    // Measured 2026-08-09 after a Blu-ray finished:
+    // Seen on real hardware after a Blu-ray finished:
     // bays.json had `records: []` but a full set of close_bay
     // trayCommands. The old guard only skipped a blind write when
     // BOTH records AND trayCommands were empty, so tray memory
@@ -1883,7 +1883,7 @@ describe("startWatcher loaded-discs memory", () => {
           // the blind guard.
           trayCommands: [
             {
-              driveId: SLOT_9,
+              driveId: SLOT_1,
               lastTrayCommand: "close_bay" as const,
               updatedAtMs: 1,
             },
@@ -1915,7 +1915,7 @@ describe("startWatcher loaded-discs memory", () => {
     const written: BayLedger[] = []
     let drives: ProbedDrive[] = [
       probedDrive({
-        driveId: SLOT_9,
+        driveId: SLOT_1,
         kernelName: "sr0",
         sizeSectors: BLURAY_SECTORS,
       }),
@@ -1937,7 +1937,7 @@ describe("startWatcher loaded-discs memory", () => {
 
     await watcher.tickNow()
     await flush()
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await flush()
 
     expect(watcher.getBays()[0]?.phase).toBe("done")
@@ -1990,7 +1990,7 @@ describe("startWatcher loaded-discs memory", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -2012,7 +2012,7 @@ describe("startWatcher loaded-discs memory", () => {
     await watcher.tickNow()
     // Poll write is now in flight (blocked). Finish the rip so
     // completion queues a second persist.
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await flush()
 
     expect(gate.release).not.toBeNull()
@@ -2023,7 +2023,7 @@ describe("startWatcher loaded-discs memory", () => {
     expect(
       written.some((l) =>
         l.records.some(
-          (r) => r.driveId === SLOT_9 && r.phase === "done",
+          (r) => r.driveId === SLOT_1 && r.phase === "done",
         ),
       ),
     ).toBe(true)
@@ -2043,19 +2043,19 @@ describe("startWatcher loaded-discs memory", () => {
 describe("startWatcher cold power-on", () => {
   const empty = () =>
     probedDrive({
-      driveId: SLOT_9,
+      driveId: SLOT_1,
       kernelName: "sr0",
       sizeSectors: 0,
     })
   const loaded = () =>
     probedDrive({
-      driveId: SLOT_9,
+      driveId: SLOT_1,
       kernelName: "sr0",
       sizeSectors: BLURAY_SECTORS,
     })
 
   it("holds a disc that appears after the empty first-sight — never re-rips it", async () => {
-    // ⚠️ The Amber Harvest regression. Tower off, then on: the
+    // ⚠️ The cold power-on regression. Tower off, then on: the
     // drive enumerates EMPTY (spin-up), then the loaded disc
     // becomes readable a poll later. It must NOT be treated as a
     // fresh insert and ripped.
@@ -2112,7 +2112,7 @@ describe("startWatcher cold power-on", () => {
           trayCommands: [],
           records: [
             {
-              driveId: SLOT_9,
+              driveId: SLOT_1,
               phase: "done",
               sizeSectors: BLURAY_SECTORS,
               discName: "KITE - THEATRICAL CUT",
@@ -2238,19 +2238,19 @@ describe("startWatcher cold power-on", () => {
  * ripped, and the ~10s spin-up re-arms the finished bay. The
  * disc that comes back must be held from the bay's OWN memory,
  * never re-ripped
- * ([decision](docs/decisions/2026-07-31-power-cycle-holds-a-finished-disc-from-bay-memory.md)).
+ * ([decision](../../../../docs/decisions/2026-07-31-power-cycle-holds-a-finished-disc-from-bay-memory.md)).
  * ------------------------------------------------------------ */
 
 describe("startWatcher tower power-cycle", () => {
   const empty = () =>
     probedDrive({
-      driveId: SLOT_9,
+      driveId: SLOT_1,
       kernelName: "sr0",
       sizeSectors: 0,
     })
   const loaded = (sectors: number = BLURAY_SECTORS) =>
     probedDrive({
-      driveId: SLOT_9,
+      driveId: SLOT_1,
       kernelName: "sr0",
       sizeSectors: sectors,
     })
@@ -2258,8 +2258,8 @@ describe("startWatcher tower power-cycle", () => {
   // The daemon read its ledger at boot and it was EMPTY — this
   // disc is ripped later, in-session. So nothing on disk can
   // recognise it across the power-cycle; only the bay's own
-  // `lastFinished` can. This is the exact production condition
-  // (Tin Roof finished during a 10-hour uptime).
+  // `lastFinished` can. This is the production condition: a
+  // disc finished during a long uptime.
   const emptyLedger = async () => ({
     version: BAY_LEDGER_VERSION,
     hasPriorState: true,
@@ -2286,7 +2286,7 @@ describe("startWatcher tower power-cycle", () => {
     // Rip it to completion, as a running daemon would.
     await watcher.tickNow()
     expect(ripper.started).toHaveLength(1)
-    ripper.finish(SLOT_9, {
+    ripper.finish(SLOT_1, {
       kind: "completed",
       detail: "/dest/[BACKUP] Tin Roof - Blu-ray",
     })
@@ -2339,7 +2339,7 @@ describe("startWatcher tower power-cycle", () => {
     )
 
     await watcher.tickNow()
-    ripper.finish(SLOT_9, {
+    ripper.finish(SLOT_1, {
       kind: "completed",
       detail: "/dest/[BACKUP] Tin Roof - Blu-ray",
     })
@@ -2445,7 +2445,7 @@ describe("startWatcher tray commands", () => {
   it("opens every safe tray on the first press", async () => {
     const ripper = controllableRipper()
     const tray = trayRecorder()
-    const SLOT_8 = "3-1.2.3.6.5.3"
+    const SLOT_2 = "7-4.3.4.6.5.3"
 
     const watcher = startWatcher(
       {
@@ -2455,12 +2455,12 @@ describe("startWatcher tray commands", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors: BLURAY_SECTORS,
           }),
           probedDrive({
-            driveId: SLOT_8,
+            driveId: SLOT_2,
             kernelName: "sr1",
             sizeSectors: EMPTY_TRAY_SECTORS,
           }),
@@ -2471,7 +2471,7 @@ describe("startWatcher tray commands", () => {
     )
 
     await watcher.tickNow()
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await flush()
 
     const first = await watcher.runTrayCommand({
@@ -2483,7 +2483,7 @@ describe("startWatcher tray commands", () => {
       { action: "open", devPath: "/dev/sr1" },
     ])
     expect(
-      first.bays.find((b) => b.drive_id === SLOT_8)?.result,
+      first.bays.find((b) => b.drive_id === SLOT_2)?.result,
     ).toBe("opened_not_ripped")
 
     const second = await watcher.runTrayCommand({
@@ -2492,7 +2492,7 @@ describe("startWatcher tray commands", () => {
 
     expect(tray.moved).toHaveLength(2)
     expect(
-      second.bays.find((b) => b.drive_id === SLOT_8)
+      second.bays.find((b) => b.drive_id === SLOT_2)
         ?.result,
     ).toBe("skipped_untouched")
 
@@ -2500,9 +2500,8 @@ describe("startWatcher tray commands", () => {
   })
 
   it("opens every safe bay when a completed rip corrected stale drawer memory", async () => {
-    // The regression, measured on the live tower 2026-08-20:
-    // "Opened 9 drives" on the FIRST press, with a single finished
-    // disc in the rack and eight empty bays.
+    // The regression: "Opened 9 drives" on the FIRST press, with a
+    // single finished disc in the rack and every other bay empty.
     //
     // `lastTrayCommand` is the only drawer knowledge there is, and
     // it is written ONLY when rip-deck itself moves a tray - never
@@ -2513,10 +2512,9 @@ describe("startWatcher tray commands", () => {
     // `open_trays` folds that field to ask "is every finished bay
     // already open?". Against the stale value it answered yes,
     // widened the scope to `"all"`, and opened every empty drawer
-    // too. The tower proved the mechanism the other way round the
-    // same night: with the same bay's memory reading `close_bay`,
-    // the identical press opened bay 2 alone and skipped the
-    // other eight.
+    // too. The mechanism also works the other way round: with the
+    // same bay's memory reading `close_bay`, the identical press
+    // opens that one bay alone and skips the others.
     //
     // `applyRipStarted` now records `close_bay`, because a drive
     // cannot read a disc with its drawer hanging out.
@@ -2524,7 +2522,7 @@ describe("startWatcher tray commands", () => {
       reportsRipStarted: true,
     })
     const tray = trayRecorder()
-    const SLOT_8 = "3-1.2.3.6.5.3"
+    const SLOT_2 = "7-4.3.4.6.5.3"
 
     const watcher = startWatcher(
       {
@@ -2534,12 +2532,12 @@ describe("startWatcher tray commands", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors: BLURAY_SECTORS,
           }),
           probedDrive({
-            driveId: SLOT_8,
+            driveId: SLOT_2,
             kernelName: "sr1",
             sizeSectors: EMPTY_TRAY_SECTORS,
           }),
@@ -2547,14 +2545,14 @@ describe("startWatcher tray commands", () => {
         runBayRip: ripper.runBayRip,
         runTray: tray.runTray,
         // The drawer rip-deck last opened, remembered across the
-        // disc going in. This is the state the live tower was in.
+        // disc going in. This is the state the regression was in.
         readLedger: async () => ({
           version: BAY_LEDGER_VERSION,
           hasPriorState: true,
           records: [],
           trayCommands: [
             {
-              driveId: SLOT_9,
+              driveId: SLOT_1,
               lastTrayCommand: "open_bay" as const,
               updatedAtMs: 1,
             },
@@ -2564,7 +2562,7 @@ describe("startWatcher tray commands", () => {
     )
 
     await watcher.tickNow()
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await flush()
 
     tray.moved.length = 0
@@ -2578,7 +2576,7 @@ describe("startWatcher tray commands", () => {
       { action: "open", devPath: "/dev/sr1" },
     ])
     expect(
-      first.bays.find((b) => b.drive_id === SLOT_8)?.result,
+      first.bays.find((b) => b.drive_id === SLOT_2)?.result,
     ).toBe("opened_not_ripped")
 
     await watcher.stop()
@@ -2628,12 +2626,12 @@ describe("startWatcher tray commands", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: "3-1.2.0",
+            driveId: "7-4.3.0",
             kernelName: "sr0",
             sizeSectors: BLURAY_SECTORS,
           }),
           probedDrive({
-            driveId: "3-1.2.1",
+            driveId: "7-4.3.2",
             kernelName: "sr1",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -2645,7 +2643,7 @@ describe("startWatcher tray commands", () => {
 
     await watcher.tickNow()
 
-    ripper.finish("3-1.2.0")
+    ripper.finish("7-4.3.0")
     await flush()
 
     const report = await watcher.runTrayCommand({
@@ -2664,13 +2662,11 @@ describe("startWatcher tray commands", () => {
   })
 
   it("opens every loaded bay when NOTHING is finished", async () => {
-    // ⚠️ Tonight's tower, in one assertion (G5). Nine bays with
-    // the owner's audio CDs in them, nothing ripped this
-    // session: the selective rule answered
-    // `skipped_not_finished` nine times and moved no drawer at
-    // all, twice, while he stood at the rack. *"If there's no
-    // pass-fail like right now, the button should open and
-    // close all of them."*
+    // ⚠️ The failure, in one assertion (G5). Every bay loaded
+    // with an audio CD, nothing ripped this session: the
+    // selective rule answered `skipped_not_finished` for every
+    // bay and moved no drawer at all. *"If there's no pass-fail,
+    // the button should open and close all of them."*
     //
     // No tick first, on purpose: the poll loop has not adopted
     // these bays, so every one of them is unknown — which is
@@ -2839,7 +2835,7 @@ describe("startWatcher tray commands", () => {
     // The fallback's safety case. The cap is one, so bay 1 rips
     // and the other eight sit idle holding discs — nothing is
     // finished, so ▲ falls back to "open all". "All" still
-    // excludes the bay holding 90 GB half-written.
+    // excludes the bay holding a half-written disc.
     const ripper = controllableRipper()
     const tray = trayRecorder()
 
@@ -2898,12 +2894,12 @@ describe("startWatcher tray commands", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: "3-1.2.0",
+            driveId: "7-4.3.0",
             kernelName: "sr0",
             sizeSectors: EMPTY_TRAY_SECTORS,
           }),
           probedDrive({
-            driveId: "3-1.2.1",
+            driveId: "7-4.3.2",
             kernelName: "sr1",
             sizeSectors: CD_SECTORS,
           }),
@@ -2948,7 +2944,7 @@ describe("startWatcher tray commands", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors: CD_SECTORS,
           }),
@@ -2985,12 +2981,12 @@ describe("startWatcher tray commands", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: "3-1.2.0",
+            driveId: "7-4.3.0",
             kernelName: "sr0",
             sizeSectors: EMPTY_TRAY_SECTORS,
           }),
           probedDrive({
-            driveId: "3-1.2.1",
+            driveId: "7-4.3.2",
             kernelName: "sr1",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -3018,32 +3014,32 @@ describe("startWatcher tray commands", () => {
 
     // ⚠️ THE REGRESSION THE OWNER REPORTED FOUR TIMES. sr0's
     // drawer is open, sr1 is ripping, and the press must shut
-    // sr0. Between 2026-08-29 and 2026-09-11 this asserted
+    // sr0. For a while this asserted
     // `tray.moved` was EMPTY: one live rip anywhere on the tower
     // turned Close trays into a no-op, which is the state the
     // button is pressed in
-    // ([decision](docs/decisions/2026-09-11-close-trays-closes-the-safe-bays-during-a-rip.md)).
+    // ([decision](../../../../docs/decisions/2026-09-11-close-trays-closes-the-safe-bays-during-a-rip.md)).
     //
     // sr1's own motor is still never touched, and the moves are
     // still serial — that loop, not a tower-wide veto, is what
-    // fixed the hub reset of 2026-08-29.
+    // fixed an earlier hub reset.
     expect(tray.moved).toEqual([
       { action: "close", devPath: "/dev/sr0" },
     ])
     expect(report.counts.closed).toBe(1)
     expect(report.counts.refused).toBe(0)
     expect(report.message).toBe(
-      "Closed 1 drive: bay 3-1.2.0.",
+      "Closed 1 drive: bay 7-4.3.0.",
     )
     expect(report.spoken_message).toBe("Closed 1 tray.")
     expect(
       report.bays.find(
-        (entry) => entry.drive_id === "3-1.2.0",
+        (entry) => entry.drive_id === "7-4.3.0",
       )?.result,
     ).toBe("closed")
     expect(
       report.bays.find(
-        (entry) => entry.drive_id === "3-1.2.1",
+        (entry) => entry.drive_id === "7-4.3.2",
       )?.result,
     ).toBe("skipped_untouched")
 
@@ -3067,12 +3063,12 @@ describe("startWatcher tray commands", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: "3-1.2.0",
+            driveId: "7-4.3.0",
             kernelName: "sr0",
             sizeSectors: EMPTY_TRAY_SECTORS,
           }),
           probedDrive({
-            driveId: "3-1.2.1",
+            driveId: "7-4.3.2",
             kernelName: "sr1",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -3117,7 +3113,7 @@ describe("startWatcher tray commands", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName,
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -3128,7 +3124,7 @@ describe("startWatcher tray commands", () => {
     )
 
     await watcher.tickNow()
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await flush()
 
     kernelName = "sr7"
@@ -3185,7 +3181,7 @@ describe("startWatcher tray commands", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -3204,7 +3200,7 @@ describe("startWatcher tray commands", () => {
     )
 
     await watcher.tickNow()
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await flush()
 
     const report = await watcher.runTrayCommand({
@@ -3261,7 +3257,7 @@ describe("startWatcher tray memory", () => {
 
   const loadedBay = async (): Promise<ProbedDrive[]> => [
     probedDrive({
-      driveId: SLOT_9,
+      driveId: SLOT_1,
       kernelName: "sr0",
       sizeSectors: BLURAY_SECTORS,
     }),
@@ -3275,7 +3271,7 @@ describe("startWatcher tray memory", () => {
     })
 
     await watcher.tickNow()
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await flush()
 
     await watcher.runTrayCommand({
@@ -3291,7 +3287,7 @@ describe("startWatcher tray memory", () => {
 
   it("⚠️ does not move on a REFUSED command", async () => {
     // A refusal touched no drawer, so it is not news about one.
-    // A toggle that flipped here would tell the owner his
+    // A toggle that flipped here would tell the owner their
     // ripping bay is open — and the press after that reads
     // `close_bay`, aimed at a drive mid-rip.
     const ripper = controllableRipper()
@@ -3306,7 +3302,7 @@ describe("startWatcher tray memory", () => {
     const report = await watcher.runTrayCommand({
       request: {
         kind: "open_bay",
-        target: { driveId: SLOT_9 },
+        target: { driveId: SLOT_1 },
       },
     })
 
@@ -3326,7 +3322,7 @@ describe("startWatcher tray memory", () => {
     const watcher = trayWatcher({
       probeDrives: async () => [
         probedDrive({
-          driveId: SLOT_9,
+          driveId: SLOT_1,
           kernelName: "sr0",
           sizeSectors: BLURAY_SECTORS,
         }),
@@ -3335,7 +3331,7 @@ describe("startWatcher tray memory", () => {
     })
 
     await watcher.tickNow()
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await flush()
 
     const report = await watcher.runTrayCommand({
@@ -3355,7 +3351,7 @@ describe("startWatcher tray memory", () => {
     // takes the disc out of the drawer rip-deck opened — and
     // that removal re-arms the bay, which rebuilds every other
     // field from scratch. Dropping the tray memory there would
-    // reset the toggle to "open" at the exact moment he reaches
+    // reset the toggle to "open" at the exact moment they reach
     // for it to close.
     const ripper = controllableRipper()
     let sizeSectors = BLURAY_SECTORS
@@ -3363,7 +3359,7 @@ describe("startWatcher tray memory", () => {
     const watcher = trayWatcher({
       probeDrives: async () => [
         probedDrive({
-          driveId: SLOT_9,
+          driveId: SLOT_1,
           kernelName: "sr0",
           sizeSectors,
         }),
@@ -3372,7 +3368,7 @@ describe("startWatcher tray memory", () => {
     })
 
     await watcher.tickNow()
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await flush()
 
     await watcher.runTrayCommand({
@@ -3414,7 +3410,7 @@ describe("startWatcher tray memory", () => {
     })
 
     await first.tickNow()
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await flush()
 
     await first.runTrayCommand({
@@ -3451,16 +3447,16 @@ describe("startWatcher tray memory", () => {
 
 describe("startWatcher sightings", () => {
   const towerRegistry: DriveRegistry = {
-    towerRootPortPath: "3-1.2",
+    towerRootPortPath: "7-4.3",
     entries: [
       {
         bay: 2,
         // Prefixed, as `config/drives.json` writes it.
-        name: "02 - LG WH14NS40",
+        name: "02 - Example BD-R200",
         firmwareSerial: "EXAMPLE00001",
-        trueModel: "LG WH14NS40",
-        reportedModel: "BW-16D1HT",
-        usbPortPath: "3-1.0",
+        trueModel: "Example BD-R200",
+        reportedModel: "BD-U100",
+        usbPortPath: "7-4.0",
         bridgeSerial: "",
         isUhdCapable: true,
         readOffsetSamples: null,
@@ -3469,11 +3465,10 @@ describe("startWatcher sightings", () => {
   }
 
   it("says what the drive is, not what it claims", async () => {
-    // The probe reports vendor ASUS / model BD-RW BDR-211M for
-    // every fake drive here. A cross-flashed LG drive
-    // running OmniDrive firmware reports itself as ASUS, so
-    // a self-reported model is the one fact on this tower that
-    // is known to lie — the registry overrules it.
+    // The probe reports vendor EXAMPLE / model BD-RW BD-X300 for
+    // every fake drive here. A cross-flashed drive can report
+    // another vendor's model, so a self-reported model is
+    // known to lie — the registry overrules it.
     const watcher = startWatcher(
       {
         config: noopConfig,
@@ -3483,7 +3478,7 @@ describe("startWatcher sightings", () => {
         ...watcherDeps({
           probeDrives: async () => [
             probedDrive({
-              driveId: "3-1.0",
+              driveId: "7-4.0",
               kernelName: "sr4",
               sizeSectors: 0,
             }),
@@ -3501,13 +3496,13 @@ describe("startWatcher sightings", () => {
 
     expect(watcher.getBaySightings()).toEqual([
       {
-        driveId: "3-1.0",
+        driveId: "7-4.0",
         isDrivePresent: true,
         bay: 2,
-        label: "02 - LG WH14NS40",
+        label: "02 - Example BD-R200",
         devPath: "/dev/sr4",
-        vendor: "LG",
-        model: "WH14NS40",
+        vendor: "Example",
+        model: "BD-R200",
         serial: "EXAMPLE00001",
       },
     ])
@@ -3531,7 +3526,7 @@ describe("startWatcher sightings", () => {
           isPoweredOn
             ? [
                 probedDrive({
-                  driveId: "3-1.0",
+                  driveId: "7-4.0",
                   kernelName: "sr4",
                   sizeSectors: 0,
                 }),
@@ -3553,7 +3548,7 @@ describe("startWatcher sightings", () => {
     expect(sighting.isDrivePresent).toBe(false)
     // Still named — a bay that vanished is worth showing as
     // gone rather than dropping off the rack.
-    expect(sighting.driveId).toBe("3-1.0")
+    expect(sighting.driveId).toBe("7-4.0")
     // But not addressed: `/dev/sr4` now belongs to whatever
     // inherits the name at the next re-enumeration.
     expect(sighting.devPath).toBeNull()
@@ -3629,7 +3624,7 @@ describe("startWatcher sightings", () => {
  * `ripAudioCd` hands it the same `BayRipInput` this test does.
  */
 describe("the drive read offset reaches cyanrip", () => {
-  const OFFSET_DRIVE = "3-1.8"
+  const OFFSET_DRIVE = "7-4.9"
 
   /**
    * A bay map on disk, in the shape `config/drives.json`
@@ -3653,18 +3648,18 @@ describe("the drive read offset reaches cyanrip", () => {
         $comment: [
           "Keyed on firmwareSerial, never on model.",
         ],
-        towerRootPortPath: "3-1",
+        towerRootPortPath: "7-4",
         drives: [
           {
             bay: 3,
-            name: "03 - LG WH14NS40",
-            // The serial is the key. Bays 2-4 are LG drives
-            // whose OmniDrive firmware reports them as ASUS, so
+            name: "03 - Example BD-R200",
+            // The serial is the key. A cross-flashed drive can
+            // report another vendor's model, so
             // an offset looked up from either model string
             // below would be the wrong drive's.
             firmwareSerial: "EXAMPLE00003",
-            trueModel: "LG WH14NS40",
-            reportedModel: "BW-16D1HT",
+            trueModel: "Example BD-R200",
+            reportedModel: "BD-U100",
             usbPortPath: OFFSET_DRIVE,
             bridgeSerial: "A00000000003",
             isUhdCapable: true,
@@ -3753,7 +3748,7 @@ describe("the drive read offset reaches cyanrip", () => {
   })
 
   it("says nothing at all when no offset is measured", async () => {
-    // The state all nine drives are in today. Absent must
+    // The state of every drive until an offset is measured. Absent must
     // behave exactly as before this feature existed: no flag,
     // no warning, no log line — the same way an absent
     // `RIP_DECK_MQTT_URL` is a supported state and not an error.
@@ -3837,7 +3832,7 @@ describe("startWatcher reset_bay", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr7",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -3848,20 +3843,20 @@ describe("startWatcher reset_bay", () => {
     )
 
     await watcher.tickNow()
-    ripper.finish(SLOT_9, {
+    ripper.finish(SLOT_1, {
       kind: "failed",
       detail: "stall_timeout",
     })
     await flush()
 
     const result = await watcher.runBayAction?.({
-      driveId: SLOT_9,
+      driveId: SLOT_1,
       action: "reset_bay",
     })
 
     expect(result?.ok).toBe(true)
     expect(resetDrive).toHaveBeenCalledWith({
-      driveId: SLOT_9,
+      driveId: SLOT_1,
       kernelName: "sr7",
     })
     expect(watcher.getBays()[0].phase).toBe("idle")
@@ -3881,7 +3876,7 @@ describe("startWatcher reset_bay", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr7",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -3894,14 +3889,14 @@ describe("startWatcher reset_bay", () => {
     await watcher.tickNow()
 
     const result = await watcher.runBayAction?.({
-      driveId: SLOT_9,
+      driveId: SLOT_1,
       action: "reset_bay",
     })
 
     expect(result?.ok).toBe(false)
     expect(resetDrive).not.toHaveBeenCalled()
 
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await watcher.stop()
   })
 })
@@ -3911,7 +3906,7 @@ describe("startWatcher reset_bay", () => {
  * ------------------------------------------------------------ */
 
 /**
- * The 2026-09-11 failure: a drive in SCSI error recovery held two
+ * A past failure: a drive in SCSI error recovery held two
  * `eject` children in an uninterruptible wait, SIGKILL did
  * nothing, and the container could not stop.
  *
@@ -3923,7 +3918,7 @@ describe("startWatcher reset_bay", () => {
  * `tray.test.ts` proves Node itself exits past an abandoned child.
  */
 describe("startWatcher stuck tray child", () => {
-  const SLOT_8 = "3-1.2.3.6.5.3"
+  const SLOT_2 = "7-4.3.4.6.5.3"
 
   /**
    * A `runTray` whose child on one device never exits and ignores
@@ -3985,12 +3980,12 @@ describe("startWatcher stuck tray child", () => {
     sizes: { slot9?: number; slot8?: number } = {},
   ): ProbedDrive[] => [
     probedDrive({
-      driveId: SLOT_9,
+      driveId: SLOT_1,
       kernelName: "sr0",
       sizeSectors: sizes.slot9 ?? EMPTY_TRAY_SECTORS,
     }),
     probedDrive({
-      driveId: SLOT_8,
+      driveId: SLOT_2,
       kernelName: "sr1",
       sizeSectors: sizes.slot8 ?? EMPTY_TRAY_SECTORS,
     }),
@@ -4033,7 +4028,7 @@ describe("startWatcher stuck tray child", () => {
     await watcher.tickNow()
 
     const stuck = await watcher.runTrayCommand(
-      openBay(SLOT_9),
+      openBay(SLOT_1),
     )
 
     expect(stuck.counts.failed).toBe(1)
@@ -4041,12 +4036,12 @@ describe("startWatcher stuck tray child", () => {
     // The exact drive, by its own USB id. Never a hub, never the
     // other bay.
     expect(resetDrive.mock.calls).toEqual([
-      [{ driveId: SLOT_9, kernelName: "sr0" }],
+      [{ driveId: SLOT_1, kernelName: "sr0" }],
     ])
 
     // A later command for ANOTHER slot is not held up by it.
     const other = await watcher.runTrayCommand(
-      openBay(SLOT_8),
+      openBay(SLOT_2),
     )
 
     expect(other.counts.failed).toBe(0)
@@ -4061,7 +4056,7 @@ describe("startWatcher stuck tray child", () => {
 
     expect(resetDrive).toHaveBeenCalledTimes(2)
     expect(resetDrive).toHaveBeenLastCalledWith({
-      driveId: SLOT_9,
+      driveId: SLOT_1,
       kernelName: "sr0",
     })
   })
@@ -4093,7 +4088,7 @@ describe("startWatcher stuck tray child", () => {
     await watcher.tickNow()
 
     const first = await watcher.runTrayCommand(
-      openBay(SLOT_9),
+      openBay(SLOT_1),
     )
 
     expect(first.message).toContain("which freed it")
@@ -4101,7 +4096,7 @@ describe("startWatcher stuck tray child", () => {
 
     // Nothing is stuck any more, so the next press reaches the
     // drive again instead of being answered with a reset.
-    await watcher.runTrayCommand(openBay(SLOT_9))
+    await watcher.runTrayCommand(openBay(SLOT_1))
 
     expect(
       tray.moved.filter(
@@ -4138,10 +4133,10 @@ describe("startWatcher stuck tray child", () => {
     )
 
     await watcher.tickNow()
-    await watcher.runTrayCommand(openBay(SLOT_9))
+    await watcher.runTrayCommand(openBay(SLOT_1))
 
     const again = await watcher.runTrayCommand(
-      openBay(SLOT_9),
+      openBay(SLOT_1),
     )
 
     // One child, however many presses. The second press is
@@ -4221,9 +4216,9 @@ describe("startWatcher stuck tray child", () => {
     // request whose probe overlaps another's is turned away
     // before it reaches a tray. The first command is in flight
     // when the second request arrives.
-    const first = watcher.runTrayCommand(openBay(SLOT_9))
+    const first = watcher.runTrayCommand(openBay(SLOT_1))
     await flush()
-    const second = watcher.runTrayCommand(openBay(SLOT_9))
+    const second = watcher.runTrayCommand(openBay(SLOT_1))
     await flush()
 
     expect(finishes).toHaveLength(2)
@@ -4239,7 +4234,7 @@ describe("startWatcher stuck tray child", () => {
     await flush()
 
     const whileOneIsLeft = watcher.runTrayCommand(
-      openBay(SLOT_9),
+      openBay(SLOT_1),
     )
     await flush()
 
@@ -4253,7 +4248,7 @@ describe("startWatcher stuck tray child", () => {
     await flush()
 
     const afterBoth = watcher.runTrayCommand(
-      openBay(SLOT_9),
+      openBay(SLOT_1),
     )
     await flush()
 
@@ -4318,7 +4313,7 @@ describe("startWatcher stuck tray child", () => {
     const pending = watcher.runTrayCommand({
       request: {
         kind: "close_bay",
-        target: { driveId: SLOT_9 },
+        target: { driveId: SLOT_1 },
       },
     })
     await flush()
@@ -4339,7 +4334,7 @@ describe("startWatcher stuck tray child", () => {
     await watcher.stop()
 
     expect(resetDrive.mock.calls).toEqual([
-      [{ driveId: SLOT_9, kernelName: "sr0" }],
+      [{ driveId: SLOT_1, kernelName: "sr0" }],
     ])
   })
 
@@ -4364,7 +4359,7 @@ describe("startWatcher stuck tray child", () => {
 
     await watcher.tickNow()
     await watcher.tickNow()
-    await watcher.runTrayCommand(openBay(SLOT_9))
+    await watcher.runTrayCommand(openBay(SLOT_1))
 
     // A disc is now readable on the stuck drive. It waits.
     drives = twoDrives({ slot9: BLURAY_SECTORS })
@@ -4407,17 +4402,17 @@ describe("startWatcher stuck tray child", () => {
     )
 
     await watcher.tickNow()
-    ripper.finish(SLOT_9, {
+    ripper.finish(SLOT_1, {
       kind: "failed",
       detail: "stall_timeout",
     })
     await flush()
 
-    await watcher.runTrayCommand(openBay(SLOT_9))
+    await watcher.runTrayCommand(openBay(SLOT_1))
 
     const bay = watcher
       .getBays()
-      .find((candidate) => candidate.driveId === SLOT_9)
+      .find((candidate) => candidate.driveId === SLOT_1)
 
     expect(bay?.phase).toBe("done")
     expect(bay?.outcome?.detail).toBe("stall_timeout")
@@ -4487,11 +4482,11 @@ describe("startWatcher stuck tray child", () => {
       )
 
       await watcher.tickNow()
-      ripper.finish(SLOT_9, outcome)
+      ripper.finish(SLOT_1, outcome)
       await flush()
 
       const report = await watcher.runTrayCommand(
-        openBay(SLOT_9),
+        openBay(SLOT_1),
       )
 
       expect(report.message).toContain("which freed it")
@@ -4567,7 +4562,7 @@ describe("startWatcher stuck tray child", () => {
       await watcher.tickNow()
 
       const first = await watcher.runTrayCommand(
-        openBay(SLOT_9),
+        openBay(SLOT_1),
       )
 
       expect(first.message).toContain(
@@ -4577,7 +4572,7 @@ describe("startWatcher stuck tray child", () => {
       // The same drive again. "Press again in a few seconds"
       // would be an answer that is never true.
       const again = await watcher.runTrayCommand(
-        openBay(SLOT_9),
+        openBay(SLOT_1),
       )
 
       expect(again.message).toContain(
@@ -4590,7 +4585,7 @@ describe("startWatcher stuck tray child", () => {
 
       // The operator's Reset bay is told the same thing.
       const operator = await watcher.runBayAction?.({
-        driveId: SLOT_9,
+        driveId: SLOT_1,
         action: "reset_bay",
       })
 
@@ -4602,7 +4597,7 @@ describe("startWatcher stuck tray child", () => {
       // Another drive becomes stuck. Its reset is not started
       // while the first one is still out.
       const other = await watcher.runTrayCommand(
-        openBay(SLOT_8),
+        openBay(SLOT_2),
       )
 
       expect(other.message).toContain(
@@ -4617,7 +4612,7 @@ describe("startWatcher stuck tray child", () => {
 
       expect(resetDrive).toHaveBeenCalledTimes(2)
       expect(resetDrive).toHaveBeenLastCalledWith({
-        driveId: SLOT_8,
+        driveId: SLOT_2,
         kernelName: "sr1",
       })
       // Once for each drive that is still stuck. The drive whose
@@ -4668,7 +4663,7 @@ describe("startWatcher stuck tray child", () => {
       await watcher.tickNow()
 
       const pressed = await watcher.runTrayCommand(
-        openBay(SLOT_9),
+        openBay(SLOT_1),
       )
 
       expect(pressed.message).toContain(
@@ -4729,7 +4724,7 @@ describe("startWatcher stuck tray child", () => {
     await watcher.tickNow()
 
     const first = await watcher.runTrayCommand(
-      openBay(SLOT_9),
+      openBay(SLOT_1),
     )
 
     expect(first.message).toContain(
@@ -4737,7 +4732,7 @@ describe("startWatcher stuck tray child", () => {
     )
 
     const other = await watcher.runTrayCommand(
-      openBay(SLOT_8),
+      openBay(SLOT_2),
     )
 
     expect(other.message).toContain(
@@ -4750,19 +4745,19 @@ describe("startWatcher stuck tray child", () => {
     await flush()
 
     const again = await watcher.runTrayCommand(
-      openBay(SLOT_9),
+      openBay(SLOT_1),
     )
 
     expect(again.message).toContain("earlier tray command")
     expect(again.message).not.toContain("has not finished")
     expect(reset.resetDrive).toHaveBeenCalledTimes(2)
     expect(reset.resetDrive).toHaveBeenLastCalledWith({
-      driveId: SLOT_9,
+      driveId: SLOT_1,
       kernelName: "sr0",
     })
 
     const otherAgain = await watcher.runTrayCommand(
-      openBay(SLOT_8),
+      openBay(SLOT_2),
     )
 
     expect(otherAgain.message).not.toContain(
@@ -4770,7 +4765,7 @@ describe("startWatcher stuck tray child", () => {
     )
     expect(reset.resetDrive).toHaveBeenCalledTimes(3)
     expect(reset.resetDrive).toHaveBeenLastCalledWith({
-      driveId: SLOT_8,
+      driveId: SLOT_2,
       kernelName: "sr1",
     })
 
@@ -4789,9 +4784,9 @@ describe("startWatcher stuck tray child", () => {
     })
     const resetDrive = vi.fn(
       async (params: { driveId: string }) => {
-        // Slot 9's reset never ends. Slot 8's works: the drive
+        // Slot 1's reset never ends. Slot 2's works: the drive
         // leaves the bus, and the kernel lets its child go.
-        if (params.driveId === SLOT_9) {
+        if (params.driveId === SLOT_1) {
           await new Promise<void>(() => {})
         }
 
@@ -4838,7 +4833,7 @@ describe("startWatcher stuck tray child", () => {
       await watcher.tickNow()
 
       const first = await watcher.runTrayCommand(
-        openBay(SLOT_9),
+        openBay(SLOT_1),
       )
 
       expect(first.message).toContain(
@@ -4847,7 +4842,7 @@ describe("startWatcher stuck tray child", () => {
 
       // The daemon still runs, so this drive waits.
       const other = await watcher.runTrayCommand(
-        openBay(SLOT_8),
+        openBay(SLOT_2),
       )
 
       expect(other.message).toContain(
@@ -4859,10 +4854,10 @@ describe("startWatcher stuck tray child", () => {
 
       expect(resetDrive).toHaveBeenCalledTimes(2)
       expect(resetDrive).toHaveBeenLastCalledWith({
-        driveId: SLOT_8,
+        driveId: SLOT_2,
         kernelName: "sr1",
       })
-      // Slot 8 is free. Only slot 9 still holds the container.
+      // Slot 2 is free. Only slot 1 still holds the container.
       expect(
         errors.mock.calls
           .flat()
@@ -4882,7 +4877,7 @@ describe("startWatcher stuck tray child", () => {
     // daemon's four file-system threads, and the rips that land
     // during `stop()` still need one for the ledger. So `stop()`
     // goes one reset past the usual limit, and no further.
-    const SLOT_7 = "3-1.2.3.6.5.4"
+    const SLOT_3 = "7-4.3.4.6.5.4"
     const neverExits = new Promise<void>(() => {})
     const resetDrive = vi.fn(
       async () => await new Promise<void>(() => {}),
@@ -4904,7 +4899,7 @@ describe("startWatcher stuck tray child", () => {
         probeDrives: async () => [
           ...twoDrives(),
           probedDrive({
-            driveId: SLOT_7,
+            driveId: SLOT_3,
             kernelName: "sr2",
             sizeSectors: EMPTY_TRAY_SECTORS,
           }),
@@ -4930,9 +4925,9 @@ describe("startWatcher stuck tray child", () => {
 
       // Three stuck drives. Only the first is reset while the
       // daemon runs, and that reset never ends.
-      await watcher.runTrayCommand(openBay(SLOT_9))
-      await watcher.runTrayCommand(openBay(SLOT_8))
-      await watcher.runTrayCommand(openBay(SLOT_7))
+      await watcher.runTrayCommand(openBay(SLOT_1))
+      await watcher.runTrayCommand(openBay(SLOT_2))
+      await watcher.runTrayCommand(openBay(SLOT_3))
 
       expect(resetDrive).toHaveBeenCalledTimes(1)
 
@@ -4961,7 +4956,7 @@ describe("startWatcher stuck tray child", () => {
     // was in flight comes back stuck and resets its drive on the
     // way out. `stop()` then finds two resets out, and the drive
     // that waited gets none.
-    const SLOT_7 = "3-1.2.3.6.5.4"
+    const SLOT_3 = "7-4.3.4.6.5.4"
     const neverExits = new Promise<void>(() => {})
     const resetDrive = vi.fn(
       async () => await new Promise<void>(() => {}),
@@ -4983,7 +4978,7 @@ describe("startWatcher stuck tray child", () => {
         probeDrives: async () => [
           ...twoDrives(),
           probedDrive({
-            driveId: SLOT_7,
+            driveId: SLOT_3,
             kernelName: "sr2",
             sizeSectors: EMPTY_TRAY_SECTORS,
           }),
@@ -4991,7 +4986,7 @@ describe("startWatcher stuck tray child", () => {
         runBayRip: async () => {
           throw new Error("no rip may start in this test")
         },
-        // Slot 8's command is still running when `stop()` begins.
+        // Slot 2's command is still running when `stop()` begins.
         // It is abandoned then, and its child survives SIGKILL.
         // A command on either other drive is stuck at once.
         runTray: async ({ devPath, signal }) => {
@@ -5019,12 +5014,12 @@ describe("startWatcher stuck tray child", () => {
     try {
       await watcher.tickNow()
 
-      // Slot 9's reset never ends, so slot 7 waits while the
+      // Slot 1's reset never ends, so slot 3 waits while the
       // daemon runs.
-      await watcher.runTrayCommand(openBay(SLOT_9))
+      await watcher.runTrayCommand(openBay(SLOT_1))
 
       const waited = await watcher.runTrayCommand(
-        openBay(SLOT_7),
+        openBay(SLOT_3),
       )
 
       expect(waited.message).toContain(
@@ -5033,7 +5028,7 @@ describe("startWatcher stuck tray child", () => {
       expect(resetDrive).toHaveBeenCalledTimes(1)
 
       const inFlight = watcher.runTrayCommand(
-        openBay(SLOT_8),
+        openBay(SLOT_2),
       )
 
       await flush()
@@ -5046,7 +5041,7 @@ describe("startWatcher stuck tray child", () => {
       // One more reset, and the command in flight got it.
       expect(resetDrive).toHaveBeenCalledTimes(2)
       expect(resetDrive).toHaveBeenLastCalledWith({
-        driveId: SLOT_8,
+        driveId: SLOT_2,
         kernelName: "sr1",
       })
       // All three still hold the container: one line for each.
@@ -5090,7 +5085,7 @@ describe("startWatcher stuck tray child", () => {
     await watcher.stop()
 
     const result = await watcher.runBayAction?.({
-      driveId: SLOT_9,
+      driveId: SLOT_1,
       action: "reset_bay",
     })
 
@@ -5173,7 +5168,7 @@ describe("startWatcher stuck tray child", () => {
 
     await watcher.tickNow()
 
-    void watcher.runTrayCommand(openBay(SLOT_9))
+    void watcher.runTrayCommand(openBay(SLOT_1))
     await flush()
 
     await expect(watcher.stop()).resolves.toBeUndefined()
@@ -5200,7 +5195,7 @@ describe("startWatcher stuck tray child", () => {
     await watcher.stop()
 
     const report = await watcher.runTrayCommand(
-      openBay(SLOT_9),
+      openBay(SLOT_1),
     )
 
     expect(report.counts.failed).toBe(1)
@@ -5268,7 +5263,7 @@ describe("startWatcher stuck tray child", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -5307,25 +5302,25 @@ describe("startWatcher stuck tray child", () => {
 
     // The disc rips once and fails, so the bay is held.
     await watcher.tickNow()
-    ripper.finish(SLOT_9, {
+    ripper.finish(SLOT_1, {
       kind: "failed",
       detail: "stall_timeout",
     })
     await flush()
 
-    await watcher.runTrayCommand(openBay(SLOT_9))
+    await watcher.runTrayCommand(openBay(SLOT_1))
 
     const ripPress = watcher.runTrayCommand({
       request: {
         kind: "rip_bay",
-        target: { driveId: SLOT_9 },
+        target: { driveId: SLOT_1 },
         name: null,
       },
     })
     await flush()
 
     const otherPress = watcher.runTrayCommand(
-      openBay(SLOT_9),
+      openBay(SLOT_1),
     )
     await flush()
 
@@ -5376,11 +5371,11 @@ describe("startWatcher stuck tray child", () => {
 
     await watcher.tickNow()
 
-    const pressed = watcher.runTrayCommand(openBay(SLOT_9))
+    const pressed = watcher.runTrayCommand(openBay(SLOT_1))
     await flush()
 
     const result = await watcher.runBayAction?.({
-      driveId: SLOT_9,
+      driveId: SLOT_1,
       action: "reset_bay",
     })
 
@@ -5419,13 +5414,13 @@ describe("startWatcher stuck tray child", () => {
     await watcher.tickNow()
 
     const resetting = watcher.runBayAction?.({
-      driveId: SLOT_9,
+      driveId: SLOT_1,
       action: "reset_bay",
     })
     await flush()
 
     const report = await watcher.runTrayCommand(
-      openBay(SLOT_9),
+      openBay(SLOT_1),
     )
 
     expect(report.counts.failed).toBe(1)
@@ -5434,7 +5429,7 @@ describe("startWatcher stuck tray child", () => {
 
     // The other bay is not held up by it.
     const other = await watcher.runTrayCommand(
-      openBay(SLOT_8),
+      openBay(SLOT_2),
     )
 
     expect(other.counts.failed).toBe(0)
@@ -5445,7 +5440,7 @@ describe("startWatcher stuck tray child", () => {
 
     // The mark is gone with the reset, so the bay moves again.
     const after = await watcher.runTrayCommand(
-      openBay(SLOT_9),
+      openBay(SLOT_1),
     )
 
     expect(after.counts.failed).toBe(0)
@@ -5480,7 +5475,7 @@ describe("startWatcher stuck tray child", () => {
     await watcher.tickNow()
 
     const resetting = watcher.runBayAction?.({
-      driveId: SLOT_9,
+      driveId: SLOT_1,
       action: "reset_bay",
     })
     await flush()
@@ -5495,7 +5490,7 @@ describe("startWatcher stuck tray child", () => {
     expect(
       watcher
         .getBays()
-        .find((bay) => bay.driveId === SLOT_9)?.phase,
+        .find((bay) => bay.driveId === SLOT_1)?.phase,
     ).not.toBe("starting")
 
     // The reset ends, and the same disc rips on the next poll.
@@ -5506,7 +5501,7 @@ describe("startWatcher stuck tray child", () => {
     await watcher.tickNow()
 
     expect(ripper.started).toHaveLength(1)
-    expect(ripper.started[0].driveId).toBe(SLOT_9)
+    expect(ripper.started[0].driveId).toBe(SLOT_1)
 
     await watcher.stop()
   })
@@ -5575,9 +5570,9 @@ describe("startWatcher stuck tray child", () => {
     await watcher.tickNow()
     await flush()
 
-    expect(ripper.started).toEqual([SLOT_8])
+    expect(ripper.started).toEqual([SLOT_2])
 
-    await watcher.runTrayCommand(openBay(SLOT_9))
+    await watcher.runTrayCommand(openBay(SLOT_1))
 
     expect(resetDrive).toHaveBeenCalledTimes(1)
 
@@ -5592,7 +5587,7 @@ describe("startWatcher stuck tray child", () => {
 
       expect(ripper.hasLanded()).toBe(false)
       expect(resetDrive).toHaveBeenLastCalledWith({
-        driveId: SLOT_9,
+        driveId: SLOT_1,
         kernelName: "sr0",
       })
     } finally {
@@ -5647,7 +5642,7 @@ describe("startWatcher stuck tray child", () => {
     const pending = watcher.runTrayCommand({
       request: {
         kind: "close_bay",
-        target: { driveId: SLOT_9 },
+        target: { driveId: SLOT_1 },
       },
     })
     await flush()
@@ -5656,7 +5651,7 @@ describe("startWatcher stuck tray child", () => {
     await watcher.tickNow()
     await flush()
 
-    expect(ripper.started).toEqual([SLOT_9])
+    expect(ripper.started).toEqual([SLOT_1])
 
     finishTray({ exited: new Promise<void>(() => {}) })
 
@@ -5680,7 +5675,7 @@ describe("startWatcher stuck tray child", () => {
     }
 
     expect(resetDrive.mock.calls).toEqual([
-      [{ driveId: SLOT_9, kernelName: "sr0" }],
+      [{ driveId: SLOT_1, kernelName: "sr0" }],
     ])
   })
 
@@ -5725,11 +5720,11 @@ describe("startWatcher stuck tray child", () => {
 
     await watcher.tickNow()
 
-    const pressed = watcher.runTrayCommand(openBay(SLOT_9))
+    const pressed = watcher.runTrayCommand(openBay(SLOT_1))
     await flush()
 
     const resetting = watcher.runBayAction?.({
-      driveId: SLOT_9,
+      driveId: SLOT_1,
       action: "reset_bay",
     })
     await flush()
@@ -5803,36 +5798,36 @@ describe("startWatcher stuck tray child", () => {
 
     await watcher.tickNow()
 
-    const first = watcher.runTrayCommand(openBay(SLOT_9))
+    const first = watcher.runTrayCommand(openBay(SLOT_1))
     await flush()
-    const second = watcher.runTrayCommand(openBay(SLOT_8))
+    const second = watcher.runTrayCommand(openBay(SLOT_2))
     await flush()
 
     // The second drive is stuck too, and its reset waits.
-    expect(order).toEqual([`start ${SLOT_9}`])
+    expect(order).toEqual([`start ${SLOT_1}`])
 
-    finishes.get(SLOT_9)?.()
+    finishes.get(SLOT_1)?.()
     await first
 
     await vi.waitFor(() => {
       expect(order).toEqual([
-        `start ${SLOT_9}`,
-        `end ${SLOT_9}`,
-        `start ${SLOT_8}`,
+        `start ${SLOT_1}`,
+        `end ${SLOT_1}`,
+        `start ${SLOT_2}`,
       ])
     })
 
     // Both children exit, so `stop()` has nothing left to free.
     letGo()
-    finishes.get(SLOT_8)?.()
+    finishes.get(SLOT_2)?.()
     await second
     await watcher.stop()
 
     expect(order).toEqual([
-      `start ${SLOT_9}`,
-      `end ${SLOT_9}`,
-      `start ${SLOT_8}`,
-      `end ${SLOT_8}`,
+      `start ${SLOT_1}`,
+      `end ${SLOT_1}`,
+      `start ${SLOT_2}`,
+      `end ${SLOT_2}`,
     ])
   })
 
@@ -5853,7 +5848,7 @@ describe("startWatcher stuck tray child", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -5888,17 +5883,17 @@ describe("startWatcher stuck tray child", () => {
 
     // The disc rips once and fails, so the bay is held.
     await watcher.tickNow()
-    ripper.finish(SLOT_9, {
+    ripper.finish(SLOT_1, {
       kind: "failed",
       detail: "stall_timeout",
     })
     await flush()
 
-    await watcher.runTrayCommand(openBay(SLOT_9))
+    await watcher.runTrayCommand(openBay(SLOT_1))
     await watcher.runTrayCommand({
       request: {
         kind: "close_bay",
-        target: { driveId: SLOT_9 },
+        target: { driveId: SLOT_1 },
       },
     })
 
@@ -5907,7 +5902,7 @@ describe("startWatcher stuck tray child", () => {
     const report = await watcher.runTrayCommand({
       request: {
         kind: "rip_bay",
-        target: { driveId: SLOT_9 },
+        target: { driveId: SLOT_1 },
         name: null,
       },
     })
@@ -5928,7 +5923,7 @@ describe("startWatcher stuck tray child", () => {
   })
 
   /**
-   * A watcher on a clock the test moves, and one trip of slot 9
+   * A watcher on a clock the test moves, and one trip of slot 1
    * off the bus and back as the poll loop sees it: gone for a
    * poll, then there again. Two presence edges.
    */
@@ -5988,7 +5983,7 @@ describe("startWatcher stuck tray child", () => {
 
     expect(tower.watcher.getUsbStability()).toEqual({
       isUnstable: true,
-      flappingDriveIds: [SLOT_9],
+      flappingDriveIds: [SLOT_1],
       transitionCount: 4,
     })
 
@@ -6010,10 +6005,10 @@ describe("startWatcher stuck tray child", () => {
 
     // The child is stuck and stays stuck, so each press resets
     // the drive again.
-    await tower.watcher.runTrayCommand(openBay(SLOT_9))
+    await tower.watcher.runTrayCommand(openBay(SLOT_1))
     await tower.leaveTheBusAndReturn()
 
-    await tower.watcher.runTrayCommand(openBay(SLOT_9))
+    await tower.watcher.runTrayCommand(openBay(SLOT_1))
     await tower.leaveTheBusAndReturn()
 
     expect(resetDrive).toHaveBeenCalledTimes(2)
@@ -6037,7 +6032,7 @@ describe("startWatcher stuck tray child", () => {
 
     for (let press = 0; press < 2; press += 1) {
       const result = await tower.watcher.runBayAction?.({
-        driveId: SLOT_9,
+        driveId: SLOT_1,
         action: "reset_bay",
       })
 
@@ -6064,7 +6059,7 @@ describe("startWatcher stuck tray child", () => {
     })
 
     await tower.watcher.tickNow()
-    await tower.watcher.runTrayCommand(openBay(SLOT_9))
+    await tower.watcher.runTrayCommand(openBay(SLOT_1))
     await tower.leaveTheBusAndReturn()
 
     expect(tower.watcher.getUsbStability().isUnstable).toBe(
@@ -6077,7 +6072,7 @@ describe("startWatcher stuck tray child", () => {
 
     expect(tower.watcher.getUsbStability()).toEqual({
       isUnstable: true,
-      flappingDriveIds: [SLOT_9],
+      flappingDriveIds: [SLOT_1],
       transitionCount: 4,
     })
 
@@ -6100,16 +6095,16 @@ describe("startWatcher stuck tray child", () => {
 
     await tower.watcher.tickNow()
 
-    await tower.watcher.runTrayCommand(openBay(SLOT_9))
+    await tower.watcher.runTrayCommand(openBay(SLOT_1))
     await tower.leaveTheBusAndReturn()
 
-    await tower.watcher.runTrayCommand(openBay(SLOT_9))
+    await tower.watcher.runTrayCommand(openBay(SLOT_1))
     await tower.leaveTheBusAndReturn()
 
     expect(resetDrive).toHaveBeenCalledTimes(2)
     expect(tower.watcher.getUsbStability()).toEqual({
       isUnstable: true,
-      flappingDriveIds: [SLOT_9],
+      flappingDriveIds: [SLOT_1],
       transitionCount: 4,
     })
 
@@ -6147,10 +6142,10 @@ describe("startWatcher stuck tray child", () => {
 
     await watcher.tickNow()
 
-    const pressed = watcher.runTrayCommand(openBay(SLOT_9))
+    const pressed = watcher.runTrayCommand(openBay(SLOT_1))
     await flush()
 
-    // Slot 8 drops and returns twice while slot 9 is in its reset.
+    // Slot 2 drops and returns twice while slot 1 is in its reset.
     for (let trip = 0; trip < 2; trip += 1) {
       drives = [twoDrives()[0]]
       nowMs += WATCHER_TUNING.pollIntervalMs
@@ -6163,7 +6158,7 @@ describe("startWatcher stuck tray child", () => {
 
     expect(watcher.getUsbStability()).toEqual({
       isUnstable: true,
-      flappingDriveIds: [SLOT_8],
+      flappingDriveIds: [SLOT_2],
       transitionCount: 4,
     })
 
@@ -6186,7 +6181,7 @@ describe("startWatcher stuck tray child", () => {
     await tower.watcher.tickNow()
 
     const pressed = tower.watcher.runTrayCommand(
-      openBay(SLOT_9),
+      openBay(SLOT_1),
     )
     await flush()
 
@@ -6225,7 +6220,7 @@ describe("startWatcher stuck tray child", () => {
     for (let press = 0; press < 2; press += 1) {
       await expect(
         tower.watcher.runBayAction?.({
-          driveId: SLOT_9,
+          driveId: SLOT_1,
           action: "reset_bay",
         }),
       ).rejects.toThrow("not mounted")
@@ -6236,7 +6231,7 @@ describe("startWatcher stuck tray child", () => {
     expect(resetDrive).toHaveBeenCalledTimes(2)
     expect(tower.watcher.getUsbStability()).toEqual({
       isUnstable: true,
-      flappingDriveIds: [SLOT_9],
+      flappingDriveIds: [SLOT_1],
       transitionCount: 4,
     })
 
@@ -6251,8 +6246,8 @@ describe("startWatcher stuck tray child", () => {
 /**
  * "Partial output KEPT at …" is frozen onto the bay the moment a
  * rip fails, and the card repeats it for as long as the disc sits
- * there. The folder is deleted or renamed in the meantime. On
- * 2026-09-11 a `stall_timeout` bay still said it after the folder
+ * there. The folder is deleted or renamed in the meantime. Once,
+ * a `stall_timeout` bay still said it after the folder
  * was gone, so the bay re-reads its own sentence against the disk.
  */
 describe("startWatcher partial-output sentences", () => {
@@ -6264,7 +6259,7 @@ describe("startWatcher partial-output sentences", () => {
 
   const oneLoadedDrive = (): ProbedDrive[] => [
     probedDrive({
-      driveId: SLOT_9,
+      driveId: SLOT_1,
       kernelName: "sr0",
       sizeSectors: BLURAY_SECTORS,
     }),
@@ -6303,7 +6298,7 @@ describe("startWatcher partial-output sentences", () => {
     )
 
     await watcher.tickNow()
-    ripper.finish(SLOT_9, {
+    ripper.finish(SLOT_1, {
       kind: "failed",
       failureReason: "stall_timeout",
       detail: STORED,
@@ -6375,7 +6370,7 @@ describe("startWatcher partial-output sentences", () => {
     )
 
     await watcher.tickNow()
-    ripper.finish(SLOT_9, {
+    ripper.finish(SLOT_1, {
       kind: "failed",
       detail: STORED,
     })
@@ -6430,7 +6425,7 @@ describe("startWatcher partial-output sentences", () => {
             trayCommands: [],
             records: [
               {
-                driveId: SLOT_9,
+                driveId: SLOT_1,
                 phase: "done",
                 sizeSectors: BLURAY_SECTORS,
                 discName: "PROJECT_BLUE",
@@ -6490,7 +6485,7 @@ describe("startWatcher partial-output sentences", () => {
     )
 
     await watcher.tickNow()
-    ripper.finish(SLOT_9, {
+    ripper.finish(SLOT_1, {
       kind: "failed",
       detail: STORED,
     })
@@ -6536,7 +6531,7 @@ describe("startWatcher partial-output sentences", () => {
             trayCommands: [],
             records: [
               {
-                driveId: SLOT_9,
+                driveId: SLOT_1,
                 phase: "done",
                 sizeSectors: BLURAY_SECTORS,
                 discName: "PROJECT_BLUE",
@@ -6608,7 +6603,7 @@ describe("startWatcher partial-output sentences", () => {
     )
 
     await watcher.tickNow()
-    ripper.finish(SLOT_9, {
+    ripper.finish(SLOT_1, {
       kind: "failed",
       detail: STORED,
     })
@@ -6715,7 +6710,7 @@ describe("startWatcher partial-output sentences", () => {
       )
 
       await watcher.tickNow()
-      ripper.finish(SLOT_9, {
+      ripper.finish(SLOT_1, {
         kind: "failed",
         failureReason: "stall_timeout",
         detail: STORED,
@@ -6733,7 +6728,7 @@ describe("startWatcher partial-output sentences", () => {
       const pressed = await watcher.runTrayCommand({
         request: {
           kind: "rip_bay",
-          target: { driveId: SLOT_9 },
+          target: { driveId: SLOT_1 },
           name: null,
         },
       })
@@ -6741,7 +6736,7 @@ describe("startWatcher partial-output sentences", () => {
       expect(pressed.counts.rip_started).toBe(1)
 
       if (isNextRipOver) {
-        ripper.finish(SLOT_9, {
+        ripper.finish(SLOT_1, {
           kind: "failed",
           failureReason: "read_errors",
           detail: NEWER,
@@ -6764,7 +6759,7 @@ describe("startWatcher partial-output sentences", () => {
         isNextRipOver ? NEWER : null,
       )
 
-      if (!isNextRipOver) ripper.finish(SLOT_9)
+      if (!isNextRipOver) ripper.finish(SLOT_1)
 
       await watcher.stop()
     })
@@ -6796,7 +6791,7 @@ describe("startWatcher stall watchdog", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr7",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -6823,7 +6818,7 @@ describe("startWatcher stall watchdog", () => {
     })
     expect(onBayTableChanged).toHaveBeenCalledTimes(1)
     expect(onBayNote).toHaveBeenCalledWith({
-      driveId: SLOT_9,
+      driveId: SLOT_1,
       bay: ripper.started[0].bay,
       name: ripper.started[0].name,
       message:
@@ -6868,14 +6863,14 @@ describe("startWatcher stall watchdog", () => {
     )
 
     const press = await watcher.runBayAction?.({
-      driveId: SLOT_9,
+      driveId: SLOT_1,
       action: "keep_trying",
     })
     expect(press?.ok).toBe(false)
     expect(watcher.getBays()[0].isKeepTryingRequested).toBe(
       false,
     )
-    ripper.finish(SLOT_9, {
+    ripper.finish(SLOT_1, {
       kind: "failed",
       detail: "stall_timeout",
     })
@@ -6904,7 +6899,7 @@ describe("startWatcher stall watchdog", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr7",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -6918,7 +6913,7 @@ describe("startWatcher stall watchdog", () => {
     ripper.started[0].onLiveness?.(hung("alert"))
 
     const result = await watcher.runBayAction?.({
-      driveId: SLOT_9,
+      driveId: SLOT_1,
       action: "keep_trying",
     })
 
@@ -6931,7 +6926,7 @@ describe("startWatcher stall watchdog", () => {
       ripper.started[0].isKeepTryingRequested?.(),
     ).toBe(true)
 
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await watcher.stop()
   })
 })
@@ -6941,11 +6936,11 @@ describe("startWatcher stall watchdog", () => {
  *
  * The dead end this closes: a held card told the owner to run
  * `rip-deck rip --bay N --name "…"` and offered ⏏ as its only
- * control — and ⏏ does not un-hold on this rig, because the drives
- * keep reporting the disc after the tray opens. *"I don't have a
+ * control — and ⏏ does not un-hold on drives that keep
+ * reporting the disc after the tray opens. *"I don't have a
  * way to do anything actionable other than eject. Horrible user
  * experience."*
- * ([decision](docs/decisions/2026-07-30-a-held-bay-is-ripped-from-the-dashboard.md))
+ * ([decision](../../../../docs/decisions/2026-07-30-a-held-bay-is-ripped-from-the-dashboard.md))
  *
  * ⚠️ **The first test in this block is the refusal.** This command
  * starts a rip on a drive from outside the poll loop, so the
@@ -7012,7 +7007,7 @@ describe("startWatcher rip_bay", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -7023,7 +7018,7 @@ describe("startWatcher rip_bay", () => {
     )
 
     await watcher.tickNow()
-    ripper.finish(SLOT_9, {
+    ripper.finish(SLOT_1, {
       kind: "needs_attention",
       detail: "could not read a name off this disc.",
     })
@@ -7047,7 +7042,7 @@ describe("startWatcher rip_bay", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -7064,7 +7059,7 @@ describe("startWatcher rip_bay", () => {
     const report = await watcher.runTrayCommand({
       request: {
         kind: "rip_bay",
-        target: { driveId: SLOT_9 },
+        target: { driveId: SLOT_1 },
         name: "Whatever The Operator Typed",
       },
     })
@@ -7075,7 +7070,7 @@ describe("startWatcher rip_bay", () => {
     // One rip, the one the poll loop started. Not two.
     expect(ripper.started).toHaveLength(1)
 
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await watcher.stop()
   })
 
@@ -7085,7 +7080,7 @@ describe("startWatcher rip_bay", () => {
     const report = await watcher.runTrayCommand({
       request: {
         kind: "rip_bay",
-        target: { driveId: SLOT_9 },
+        target: { driveId: SLOT_1 },
         name: "Amber Harvest - UHD",
       },
     })
@@ -7107,25 +7102,25 @@ describe("startWatcher rip_bay", () => {
     // dashboard refetches.
     const bay = watcher
       .getBays()
-      .find((b) => b.driveId === SLOT_9)
+      .find((b) => b.driveId === SLOT_1)
 
     expect(bay?.phase).toBe("starting")
     expect(bay?.outcome).toBe(null)
 
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await watcher.stop()
   })
 
   it("re-identifies when no name is given (Try again)", async () => {
     // The other half of the card. A disc held by a transient
-    // identify race — which is what latched bay 9 — just needs the
-    // read attempted again on a settled disc.
+    // identify race just needs the read attempted again on a
+    // settled disc.
     const { watcher, ripper } = await heldTower()
 
     const report = await watcher.runTrayCommand({
       request: {
         kind: "rip_bay",
-        target: { driveId: SLOT_9 },
+        target: { driveId: SLOT_1 },
         name: null,
       },
     })
@@ -7136,12 +7131,12 @@ describe("startWatcher rip_bay", () => {
       "the disc's own name",
     )
 
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await watcher.stop()
   })
 
   it("closes a tray rip-deck opened before reading the disc", async () => {
-    // On this rig an OPEN tray still reports its disc, so nothing
+    // On many drives an OPEN tray still reports its disc, so nothing
     // upstream can tell — and a held bay has usually been opened by
     // someone trying to un-hold it. Reading an open tray fails in a
     // way that looks like a bad disc.
@@ -7150,14 +7145,14 @@ describe("startWatcher rip_bay", () => {
     await watcher.runTrayCommand({
       request: {
         kind: "open_bay",
-        target: { driveId: SLOT_9 },
+        target: { driveId: SLOT_1 },
       },
     })
 
     await watcher.runTrayCommand({
       request: {
         kind: "rip_bay",
-        target: { driveId: SLOT_9 },
+        target: { driveId: SLOT_1 },
         name: "Amber Harvest - UHD",
       },
     })
@@ -7168,7 +7163,7 @@ describe("startWatcher rip_bay", () => {
     ])
     expect(ripper.started).toHaveLength(2)
 
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await watcher.stop()
   })
 
@@ -7180,14 +7175,14 @@ describe("startWatcher rip_bay", () => {
     await watcher.runTrayCommand({
       request: {
         kind: "open_bay",
-        target: { driveId: SLOT_9 },
+        target: { driveId: SLOT_1 },
       },
     })
 
     const report = await watcher.runTrayCommand({
       request: {
         kind: "rip_bay",
-        target: { driveId: SLOT_9 },
+        target: { driveId: SLOT_1 },
         name: "Amber Harvest - UHD",
       },
     })
@@ -7204,13 +7199,13 @@ describe("startWatcher rip_bay", () => {
   it("refuses loudly rather than queueing when every bay is busy", async () => {
     // A button that silently means "in a while" is the other kind
     // of dead end. The governor still has the last word — an
-    // operator cannot push a rip past the cap just because he
+    // operator cannot push a rip past the cap just because they
     // pressed a button rather than inserting a disc.
     //
-    // Cap of one, two bays: bay 9 rips (and holds the only lease),
-    // bay 8 is held and is the one the operator presses Rip on.
+    // Cap of one, two bays: bay 1 rips (and holds the only lease),
+    // bay 2 is held and is the one the operator presses Rip on.
     const ripper = controllableRipper()
-    const SLOT_8 = "3-1.2.3.6.5.3"
+    const SLOT_2 = "7-4.3.4.6.5.3"
 
     const watcher = startWatcher(
       {
@@ -7220,12 +7215,12 @@ describe("startWatcher rip_bay", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_8,
+            driveId: SLOT_2,
             kernelName: "sr1",
             sizeSectors: BLURAY_SECTORS,
           }),
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -7242,7 +7237,7 @@ describe("startWatcher rip_bay", () => {
     const [rippingId] = ripper.started.map(
       (start) => start.driveId,
     )
-    const heldId = rippingId === SLOT_9 ? SLOT_8 : SLOT_9
+    const heldId = rippingId === SLOT_1 ? SLOT_2 : SLOT_1
 
     await watcher.tickNow()
     await flush()
@@ -7283,7 +7278,7 @@ describe("startWatcher rip_bay", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors: EMPTY_TRAY_SECTORS,
           }),
@@ -7297,7 +7292,7 @@ describe("startWatcher rip_bay", () => {
     const report = await watcher.runTrayCommand({
       request: {
         kind: "rip_bay",
-        target: { driveId: SLOT_9 },
+        target: { driveId: SLOT_1 },
         name: null,
       },
     })
@@ -7315,11 +7310,11 @@ describe("startWatcher rip_bay", () => {
  *
  * ⚠️ **Every test in this block is about the refusal.** This is
  * the single most destructive thing the command surface can
- * reach: trapping a loaded disc costs a walk downstairs, cutting
- * power mid-rip costs 90 GB and an hour, and those two are not
+ * reach: trapping a loaded disc costs a trip to the tower, cutting
+ * power mid-rip costs a full disc and an hour, and those two are not
  * traded off against each other. The owner chose warn-then-power-
  * off for a loaded-but-idle tower, and a running rip is not that
- * case ([decision](docs/decisions/2026-07-30-the-dashboard-can-switch-the-tower-off.md)).
+ * case ([decision](../../../../docs/decisions/2026-07-30-the-dashboard-can-switch-the-tower-off.md)).
  */
 describe("startWatcher power_off", () => {
   const poweredTower = (input: {
@@ -7339,7 +7334,7 @@ describe("startWatcher power_off", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: SLOT_9,
+            driveId: SLOT_1,
             kernelName: "sr0",
             sizeSectors:
               input.sizeSectors ?? BLURAY_SECTORS,
@@ -7383,20 +7378,20 @@ describe("startWatcher power_off", () => {
           "still running, and cutting power now would lose it.",
       )
 
-      ripper.finish(SLOT_9)
+      ripper.finish(SLOT_1)
       await tower.watcher.stop()
     })()
   })
 
   it("cuts power for a bay that is only STARTING", () => {
-    // ⚠️ Regression, live 2026-08-26. `starting` is settle → type
+    // ⚠️ Regression. `starting` is settle → type
     // → identify: the ripper child is spawned only after
     // `applyRipStarted` has moved the bay to `ripping`, so a
     // `starting` bay has written nothing and a power cut loses
     // nothing.
     //
-    // It had no upper bound either. A wedged USB bus left five
-    // bays `starting` for 75 minutes — `identifyDisc` was waiting
+    // It had no upper bound either. A wedged USB bus left several
+    // bays `starting` for over an hour — `identifyDisc` was waiting
     // on a `makemkvcon` that SIGKILL could not reach — and one
     // refused bay refuses the whole press. So the Tower off
     // button, the only control here that clears a wedged bus, was
@@ -7420,7 +7415,7 @@ describe("startWatcher power_off", () => {
         "Turning the optical ripper tower off",
       )
 
-      ripper.finish(SLOT_9)
+      ripper.finish(SLOT_1)
       await tower.watcher.stop()
     })()
   })
@@ -7466,8 +7461,8 @@ describe("startWatcher power_off", () => {
   })
 
   it("warns about the discs it is about to trap, then goes", async () => {
-    // The owner's own call when asked: he knows what is in his
-    // tower, and a control that argues with him about a
+    // The owner's own call when asked: they know what is in their
+    // tower, and a control that argues with them about a
     // reversible, self-inflicted inconvenience is the held-card
     // defect again. A RUNNING RIP is the case that is refused
     // instead, and it is refused above.
@@ -7477,7 +7472,7 @@ describe("startWatcher power_off", () => {
     })
 
     await tower.watcher.tickNow()
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await flush()
 
     const report = await tower.watcher.runTrayCommand({
@@ -7542,7 +7537,7 @@ describe("startWatcher power_off", () => {
           isTowerOn
             ? [
                 probedDrive({
-                  driveId: SLOT_9,
+                  driveId: SLOT_1,
                   kernelName: "sr0",
                   sizeSectors: BLURAY_SECTORS,
                 }),
@@ -7553,7 +7548,7 @@ describe("startWatcher power_off", () => {
     )
 
     await watcher.tickNow()
-    ripper.finish(SLOT_9)
+    ripper.finish(SLOT_1)
     await flush()
 
     expect(watcher.getLoadedDiscs().count).toBe(1)

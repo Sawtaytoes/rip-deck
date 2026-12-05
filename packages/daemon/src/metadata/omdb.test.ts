@@ -12,7 +12,7 @@ import {
  * ⚠️ **No test in this repo may reach the real OMDb API.**
  * Every one below injects `fetchJson`, and a lookup that
  * escaped this file would be a test that fails when the
- * house's internet does and burns a shared rate limit while it
+ * network does and burns a shared rate limit while it
  * passes.
  *
  * The assertions that matter are the refusals: OMDb's `t=`
@@ -24,7 +24,7 @@ const KITE = {
   Title: "Kite",
   Year: "2001",
   Poster: "https://m.media-amazon.com/images/kite.jpg",
-  imdbID: "tt0332452",
+  imdbID: "tt0000001",
   Response: "True",
 }
 
@@ -86,7 +86,7 @@ describe("parseOmdbPayload", () => {
         title: "Kite",
         year: 2001,
         posterUrl: KITE.Poster,
-        imdbId: "tt0332452",
+        imdbId: "tt0000001",
       },
     })
   })

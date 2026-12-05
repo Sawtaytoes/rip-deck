@@ -20,13 +20,13 @@ const loaded = (
   discs: [
     {
       bay: 7,
-      label: "07 - Pioneer BDR-211M",
+      label: "07 - Example BD-X300",
       title: "KITE - BONUS DISC",
       is_ripped: true,
     },
     {
       bay: 9,
-      label: "09 - Pioneer BDR-211M",
+      label: "09 - Example BD-X300",
       title: null,
       is_ripped: false,
     },

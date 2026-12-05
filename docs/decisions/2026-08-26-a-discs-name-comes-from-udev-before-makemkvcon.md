@@ -32,7 +32,7 @@ When the label is used, the bay says so:
 
 ## Context
 
-The owner loaded 8 DVDs on 2026-08-26. Every one of them came back nameless and
+The owner loaded a batch of DVDs. Every one of them came back nameless and
 asked him to type a title. His words: *"What's going on. Do I have to type a
 name?"*
 
@@ -50,7 +50,7 @@ Two facts about `makemkvcon info`, both measured on this rig:
    ([2026-07-25](2026-07-25-backup-takes-a-disc-index-and-scans-the-bus.md));
    `info` does too, and the comment in `identifyDisc.ts` claiming otherwise was
    wrong.
-2. **It outran its 120 s timeout.** With four of nine drives wedged, every
+2. **It outran its 120 s timeout.** With several drives wedged, every
    identify in the rack timed out.
 
 udev's record is a plain file. Reading it cannot hang, cannot fail to spawn, and
@@ -59,19 +59,19 @@ cannot inherit a wedged drive's SCSI timeout — the same argument
 
 Raising the timeout was the obvious alternative and it is the wrong fix: it
 makes the operator wait longer for an answer we already have, and it does
-nothing about one bad drive taxing eight good ones.
+nothing about one bad drive taxing the good ones.
 
 ## Evidence
 
-Read off the live tower, 2026-08-26, with the bus in the state that produced the
-eight nameless discs:
+Read off real hardware, with the bus in the state that produced the nameless
+discs (node names omitted):
 
 ```
-sr0  type=udf  label=[Sample_Cartoon_Hero_Squadron_V3_Disc_2]
-sr1  type=udf  label=[Sample_Cartoon_Hero_Squadron_V3_Disc_1]
-sr3  type=udf  label=[Sample_Cartoon_Hero_Squad_V6]
-sr4  type=udf  label=[SAMPLE_CARTOON_HERO_SQUADRON]
-sr8  type=udf  label=[SAMPLE_CARTOON_HERO_SQUADRON]
+srN  type=udf  label=[Sample_Cartoon_Hero_Squadron_V3_Disc_2]
+srN  type=udf  label=[Sample_Cartoon_Hero_Squadron_V3_Disc_1]
+srN  type=udf  label=[Sample_Cartoon_Hero_Squad_V6]
+srN  type=udf  label=[SAMPLE_CARTOON_HERO_SQUADRON]
+srN  type=udf  label=[SAMPLE_CARTOON_HERO_SQUADRON]
 ```
 
 ⚠️ **`ID_FS_LABEL`, never `ID_FS_VOLUME_ID`.** The latter is the ISO9660 field

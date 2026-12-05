@@ -11,13 +11,13 @@ Superseded by: —
 
 ## Decision
 
-**Automatic Ripping Machine is gone from the house, not merely switched off.**
+**Automatic Ripping Machine is gone from the deployment, not merely switched off.**
 The owner approved deleting it outright. Removed 2026-07-27:
 
 | What | Identity confirmed before deletion |
 | --- | --- |
-| TrueNAS app `automatic-ripping-machine` | custom-compose app, `STOPPED`, service `arm`, image `automaticrippingmachine/automatic-ripping-machine:latest`, with its web UI published on a host port |
-| The ARM viewer's TrueNAS app | `STOPPED`, held all nine `/dev/sr0`–`/dev/sr8` passthroughs, ran the `arm_mqtt.py` bridge under its own MQTT account |
+| The ARM app | custom-compose app, `STOPPED`, image `automaticrippingmachine/automatic-ripping-machine:latest`, with its web UI published on a host port |
+| The ARM viewer's app | `STOPPED`, held every optical device passthrough, ran the `arm_mqtt.py` bridge under its own MQTT account |
 | A reverse-proxy host | the ARM web UI |
 | A second reverse-proxy host | the ARM viewer |
 
@@ -32,8 +32,7 @@ was never trusted on its own. Both apps were deleted with a dry run first.
   deleted by hand either. `db/arm.db` is the historical record of every rip ARM
   ever made, and `config/arm.yaml` plus the seven `patches/*.sh` are the evidence
   behind several decisions in this directory.
-- **The viewer's git repository** on the household's private Git server, which is
-  where `arm_mqtt.py` actually lives.
+- **The viewer's git repository**, which is where `arm_mqtt.py` actually lives.
   The *running* bridge died with the app it ran inside. Deleting a git repo is a
   different and larger act than deleting a deployment, and `packages/web` was
   harvested from that repo — its history is the provenance.
@@ -42,8 +41,8 @@ was never trusted on its own. Both apps were deleted with a dry run first.
 
 ARM was disabled 2026-07-25 at the owner's instruction and confirmed to stay
 disabled on 2026-07-26 ([decision](2026-07-26-arm-stays-disabled.md)). By
-2026-07-27 both its web hosts had been returning **502** for a day, the Homepage
-tiles had already been replaced by one **Rip Deck** tile, and Rip Deck was the
+2026-07-27 both its web hosts had been returning **502** for a day, the external
+monitor's ARM tiles had already been replaced by one **Rip Deck** tile, and Rip Deck was the
 tower's only ripper with a working dashboard, MQTT publishing and a bay ledger.
 
 ## Why
@@ -56,30 +55,29 @@ tower's only ripper with a working dashboard, MQTT publishing and a bay ledger.
   but a stopped app that claims `/dev/sr0`–`/dev/sr8` is a trap waiting for the
   next person who restarts it to see what it does.
 - **Nothing referenced it.** Checked before deleting: no Home Assistant entity,
-  automation, script or scene mentions ARM; the Homepage config has no remaining
+  automation, script or scene mentions ARM; the external monitor has no remaining
   ARM tile or widget; no other proxy host forwards to either app's port.
 
 ## Evidence
 
 Owner's approval is recorded in a private handoff note:
 *"Retire ARM. The app, its `arm_mqtt.py` bridge, and [its two] proxy hosts
-… Both already return **502**; the Homepage tiles are already replaced by one
+… Both already return **502**; the [monitor name removed] tiles are already replaced by one
 **Rip Deck** tile. … Disable before deleting."*
 
-Verified live 2026-07-27, before deletion: both hosts `HTTP 502`; both apps
-`STOPPED`; after disabling, both hosts stopped resolving while
-`example.com` and `example.com` stayed `200`. After deletion,
-`app.query` returns nothing for either name, no `arm*` container remains on
-Tower, and Rip Deck still answers `200`.
+Verified before deletion: both hosts `HTTP 502`; both apps `STOPPED`; after
+disabling, both hosts stopped resolving while the other proxied hosts stayed
+`200`. After deletion, `app.query` returns nothing for either name, no `arm*`
+container remains on the host, and Rip Deck still answers `200`.
 
 ## Consequences to watch
 
-- **The ARM viewer's Mosquitto login is now unused.** It lives in the Home
-  Assistant Mosquitto add-on's `logins` and nothing publishes with it any more.
+- **The ARM viewer's broker login is now unused.** Nothing publishes with it any
+  more.
   Removing it is the owner's call; it is not dangerous to leave.
 - **ARM's MakeMKV key directory is no longer the one in use.** Rip Deck has had
   its own copy since [2026-07-25](2026-07-25-rip-deck-ships-its-own-makemkv.md);
   the ARM copy stays on disk as a fallback.
-- **`docs/HANDOFF.md` and this repo's earlier docs still describe running beside
-  ARM.** That is history and reads correctly as history; do not reason from it as
+- **Earlier private handoff notes and this repo's earlier docs still describe
+  running beside ARM.** That is history and reads correctly as history; do not reason from it as
   a live constraint.

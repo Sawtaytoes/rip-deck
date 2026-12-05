@@ -21,7 +21,7 @@ percentage.
 
 The 2026-09-08 row held two lines of text (14 px and 11 px) beside a 104 px bar and an
 18 px percentage, in a row 33 px tall. On the physical 480×320 panel, where 1 px is
-0.156 mm, the owner could not read the rows from the workbench and barely up close;
+0.156 mm, the owner could not read the rows from a normal viewing distance and barely up close;
 he asked for narrower bars so the text could grow. Three candidates were served at
 true size on 2026-09-10: R1 (the same shape with a 56 px bar), R2 (one line per row,
 meta inline), R3 (the row background is the bar). The owner chose R2's formatting with

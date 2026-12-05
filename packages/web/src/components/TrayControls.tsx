@@ -6,7 +6,7 @@ import { useTrayCommand } from "../hooks/useTrayCommand"
  * The two bulk tray buttons: **Open trays** and **Close trays**.
  *
  * Two buttons, not one toggle
- * ([decision](docs/decisions/2026-07-30-open-trays-escalates-and-close-trays-is-plain.md),
+ * ([decision](../../../../docs/decisions/2026-07-30-open-trays-escalates-and-close-trays-is-plain.md),
  * superseding the old "Open all complete" that closed on a second
  * press). Open always opens, Close always closes; a control whose
  * action depends on invisible prior state is the thing the owner
@@ -21,7 +21,7 @@ import { useTrayCommand } from "../hooks/useTrayCommand"
  * which closes only the bays rip-deck opened.
  *
  * ⚠️ **A running rip does not stop Close trays**
- * ([decision](docs/decisions/2026-09-11-close-trays-closes-the-safe-bays-during-a-rip.md)).
+ * ([decision](../../../../docs/decisions/2026-09-11-close-trays-closes-the-safe-bays-during-a-rip.md)).
  * It used to: between 2026-08-29 and 2026-09-11 one live rip
  * anywhere on the tower turned this button into a no-op, which
  * is the state an operator presses it in — drawers open, discs
@@ -33,7 +33,7 @@ import { useTrayCommand } from "../hooks/useTrayCommand"
  * ## The third button is not a tray button
  *
  * **Tower off** cuts mains to the rack
- * ([decision](docs/decisions/2026-07-30-the-dashboard-can-switch-the-tower-off.md)).
+ * ([decision](../../../../docs/decisions/2026-07-30-the-dashboard-can-switch-the-tower-off.md)).
  * It rides this component because it rides the same command
  * surface and answers with the same report — and because the
  * refusal below is the reason it is allowed to exist at all: one

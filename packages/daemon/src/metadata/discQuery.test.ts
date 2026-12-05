@@ -15,8 +15,8 @@ import {
  * without a disc, a key or a network.
  *
  * `KITE - BONUS DISC` is a synthetic reproduction of the format
- * of a real `CINFO:2` string that `identifyDisc` read off the
- * tower on 2026-07-26.
+ * of a real `CINFO:2` string that `identifyDisc` read on real
+ * hardware.
  */
 
 describe("parseDiscLabel", () => {
@@ -78,8 +78,8 @@ describe("parseDiscLabel", () => {
   })
 
   it("strips DIRECTOR_EDITION off a tower-style label", () => {
-    // A made-up label in the shape the tower reported on
-    // 2026-09-08, when such a label had no poster. Underscores
+    // A made-up label in the shape real hardware reported,
+    // when such a label had no poster. Underscores
     // were never the problem — they normalise away correctly.
     // The label kept `director edition`, because only the `cut`
     // spellings of that family were listed as noise.
@@ -105,11 +105,11 @@ describe("parseDiscLabel", () => {
 
   it("does not read a title that IS a year as a year", () => {
     // A digits-only label is a date or a serial far more often
-    // than it is the film *2012*, so it is refused outright —
+    // than it is the film *2087*, so it is refused outright —
     // but it is refused as a LABEL, never mistaken for a year
-    // and turned into an empty query with `y=2012`, which
+    // and turned into an empty query with `y=2087`, which
     // would match whatever OMDb felt like.
-    expect(parseDiscLabel("2012")).toMatchObject({
+    expect(parseDiscLabel("2087")).toMatchObject({
       title: null,
       year: null,
     })
@@ -138,10 +138,10 @@ describe("parseDiscLabel", () => {
   })
 
   it("keeps a volume number, which names a work", () => {
-    // *Kill Bill Vol. 1* and *Vol. 2* are different films with
+    // *The Lattice Vol. 1* and *Vol. 2* are different films with
     // different posters, so `vol` is deliberately not noise.
-    expect(parseDiscLabel("KILL_BILL_VOL_1").title).toBe(
-      "kill bill vol 1",
+    expect(parseDiscLabel("THE_LATTICE_VOL_1").title).toBe(
+      "the lattice vol 1",
     )
   })
 })
@@ -149,11 +149,11 @@ describe("parseDiscLabel", () => {
 describe("isConfidentMatch", () => {
   it.each([
     [
-      "star wars episode iv a new hope",
-      "Star Wars: Episode IV - A New Hope",
+      "sky harbor episode iv a new dawn",
+      "Sky Harbor: Episode IV - A New Dawn",
     ],
     ["the lattice", "The Lattice"],
-    ["fast and furious", "Fast & Furious"],
+    ["quick and quiet", "Quick & Quiet"],
   ])("accepts %s answered by %s", (query, candidate) => {
     expect(isConfidentMatch({ query, candidate })).toBe(
       true,
@@ -161,7 +161,7 @@ describe("isConfidentMatch", () => {
   })
 
   it.each([
-    ["rocky iv", "Rocky"],
+    ["ridgeback iv", "Ridgeback"],
     ["kite", "Kite: Director's Cut"],
     ["the lattice", "The Lattice Reloaded"],
   ])("refuses %s answered by %s", (query, candidate) => {
@@ -182,7 +182,7 @@ describe("isConfidentMatch", () => {
 describe("normaliseForComparison", () => {
   it("drops punctuation and folds case", () => {
     expect(
-      normaliseForComparison("Spider-Man: No.2!"),
-    ).toBe("spider man no 2")
+      normaliseForComparison("Lantern-Man: No.2!"),
+    ).toBe("lantern man no 2")
   })
 })

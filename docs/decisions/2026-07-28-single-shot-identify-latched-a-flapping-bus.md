@@ -27,24 +27,23 @@ Both are gated so they never over-fire:
 
 ## Context
 
-Slot 7 (Pioneer BDR-211M, a 4K UHD disc) sat `held — not ripped`,
+One slot (a 4K UHD disc) sat `held — not ripped`,
 "could not read a name off this disc". The disc was fine: a second identify
 seconds later read the label cleanly. Raw `makemkvcon` reads against the
 drive alternated between a clean read (LibreDrive, titles enumerated) and
-`Unknown device '/dev/sr2'` / `Failed to open disc` / `can't find any usable
+`Unknown device '/dev/srN'` / `Failed to open disc` / `can't find any usable
 optical drives` — and `dmesg` showed the tower's whole USB bank re-enumerating
 in bursts: `usb <port>: reset SuperSpeed`, `usb <port>: device not accepting
 address, error -71`, a cascade of disconnect/reconnect. During the same window the
-disc was physically moved to slot 8 and slot 7 *stayed* held — the daemon lost
+disc was physically moved to another slot and the first slot *stayed* held — the daemon lost
 the drive off the bus and kept its last-known state, so one disc showed as two
 held bays.
 
-The bus was flapping because the owner was running two passive USB extension
-cables joined together (a temporary setup; a proper cable was 2 days out). This
-is the tower's known single point of failure — see
-the 12V incident and `config/drives.json`'s
-own header: *"run passively the repeater is undervolted and the whole bank
-drops."* `error -71` is that undervoltage.
+The bus was flapping because the owner was running a temporary passive cable
+setup (a proper cable was on order). This is the tower's known single point of
+failure: run passively, the repeater is undervolted and the whole bank drops
+([decision](2026-07-24-active-usb-extension-aux-power-explains-the-wedge.md)).
+`error -71` is that undervoltage.
 
 ## Why
 
@@ -54,7 +53,7 @@ is a coin toss, so a perfectly good disc latched a hold a human then had to
 clear by hand. A single-shot identify is fragile on *any* bus — a healthy tower
 still throws the occasional first-read miss — and catastrophic on this one.
 
-The banner exists because the failure was invisible: nine phantom "could not
+The banner exists because the failure was invisible: phantom "could not
 read a name" holds never once said "your USB connection is dropping." The signal
 was already in hand — the watcher reads drive **presence** every poll — so a
 flap is detectable with no new device access: a drive whose presence keeps
@@ -64,22 +63,22 @@ flapping bus runs straight past it.
 
 ## Evidence
 
-- Live, 2026-07-28: `rip-deck rip --slot 7 --dry-run` twice in seconds — attempt
+- On real hardware: `rip-deck rip --slot N --dry-run` twice in seconds — attempt
   1 "could not read a name", attempt 2 `Name: [BACKUP] <label> - UHD - 4K`.
-- `makemkvcon -r --noscan --cache=1 info dev:/dev/sr2` x5: 4 failed to open the
-  device, 1 read the disc cleanly (and reported the drive at `/dev/sr1` — the
-  node reshuffled mid-test).
+- `makemkvcon -r --noscan --cache=1 info dev:/dev/srN` x5: 4 failed to open the
+  device, 1 read the disc cleanly (and reported the drive at a different
+  `/dev/srM` — the node reshuffled mid-test).
 - `dmesg`: `error -71 device not accepting address`, whole tree under the tower's root port (`<root>.*`)
-  re-enumerating; `udevadm` showed `sr0..sr3` all Pioneers with shuffled bridge
+  re-enumerating; `udevadm` showed several `srN` nodes with shuffled bridge
   serials.
-- Owner confirmed the doubled passive cable and that it was **not** the setup
+- Owner confirmed the temporary passive cable setup and that it was **not** the setup
   during original testing ("CONFIRMED!"), in the owner's chat of
   2026-07-28.
 
 ## Notes
 
 Not yet verified on the live tower — the owner ditched the tower for the night
-and the replacement cable arrives ~2026-07-30. Detection, retry and banner are
+and the replacement cable was on order. Detection, retry and banner are
 covered by unit tests (`usbStability.test.ts`, `identifyDisc.test.ts`,
 `towerView.test.ts`, `UsbAlertBanner.test.tsx`) and a `?fake=usb-flap` fixture
 previews the banner without hardware. Confirm end-to-end once the cable is in.

@@ -3,6 +3,8 @@
 Status: Accepted
 Date: 2026-07-25
 Type: constraint / discovered on hardware
+Supersedes: —
+Superseded by: —
 Amends: the E2/E3 isolation claim, which `--noscan` alone does not deliver on a
 rip path
 Amended by: [Each rip runs in its own container that can see one
@@ -31,7 +33,7 @@ natural Stage 6 shape now that `rip-deck` owns its own image
 
 ## Context
 
-Measured on Tower, 2026-07-25, during the first rip attempt against a real
+Measured on real hardware, during the first rip attempt against a real
 disc. Two facts, neither documented by MakeMKV:
 
 1. **`backup` rejects a device source.** `backup --decrypt dev:/dev/sr0` exits
@@ -46,18 +48,18 @@ disc. Two facts, neither documented by MakeMKV:
    is *defined* in terms of that enumeration.
 
 The disc index is also a **third numbering**, agreeing with neither the physical
-slot nor the kernel's `srN`:
+slot nor the kernel's `srN` (illustrative values):
 
 | Slot | Device | Disc index |
 | --- | --- | --- |
-| 9 | `/dev/sr0` | `disc:5` |
-| 1 | `/dev/sr8` | `disc:0` |
+| 2 | `/dev/sr4` | `disc:1` |
+| 5 | `/dev/sr1` | `disc:3` |
 
 ## Why
 
 - **The requirement catalogue is now partly aspirational on rip paths, and
   saying so is better than quietly shipping the gap.** E3 names `--noscan` as
-  the direct fix for the 17-minute "Scanning CD-ROM devices" hang at 0% CPU.
+  the direct fix for the long "Scanning CD-ROM devices" hang at 0% CPU.
   That fix holds for `info` and does not hold for `backup`. A wedged sibling can
   therefore still delay the *start* of an unrelated rip. It cannot corrupt one:
   the scan completes before any read of our disc begins.
@@ -82,7 +84,8 @@ exit=10
 $ makemkvcon -r --noscan ... backup --decrypt disc:5 <out>
 PRGT:5018,0,"Scanning CD-ROM devices"
 PRGV:0,0,65536 ... PRGV:65536,65536,65536
-DRV:5,0,999,0,"BD-RE PIONEER BD-RW   BDR-211M 1.53 EXAMPLE00009","","/dev/sr0"
+DRV:5,0,999,0,"BD-RE EXAMPLE BD-RW   BD-X300 1.00 EXAMPLE00009","","/dev/sr0"
 ```
 
-Covered by `discIndex.test.ts`, whose fixture is this rig's real DRV output.
+Covered by `discIndex.test.ts`, whose fixture has the shape of a real DRV
+capture; the values are made up.

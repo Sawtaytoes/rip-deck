@@ -16,13 +16,13 @@ chart and **not** a hand-run `docker run`.
 
 ## Context
 
-It had been started by a bare `docker run` on Tower — no compose file, no repo
+It had been started by a bare `docker run` on the host — no compose file, no repo
 record. The full spec (`device_cgroup_rules`, `/dev`, the docker socket, three
 dataset mounts, the MQTT/OMDB env, port 3007) lived only in `docker inspect`, so
 a redeploy meant reverse-engineering it from a running container.
 
-The TrueNAS `custom-app` chart — how every other self-hosted app here is deployed
-(plex-channels, castkit…) and where their icons live — was **not** an option:
+The TrueNAS `custom-app` chart — how the owner's other self-hosted apps are
+deployed and where their icons live — was **not** an option:
 its structured form has no field for `device_cgroup_rules`, and Rip Deck needs
 them because the optical drives appear and disappear as the tower is powered
 independently of the service. A raw docker-compose custom app is the only path
@@ -31,8 +31,8 @@ that carries cgroup rules.
 ## Why
 
 - **The compose is the source of truth**, in the repo, secrets referenced not
-  committed (`RIP_DECK_MQTT_PASSWORD`, `RIP_DECK_OMDB_API_KEY` are `__FROM_ROOT_ENV__`
-  placeholders, substituted at deploy from the workspace root `.env`).
+  committed (`RIP_DECK_MQTT_PASSWORD`, `RIP_DECK_OMDB_API_KEY` are `<set-me>`
+  placeholders, substituted at deploy from the operator's secret store).
 - **TrueNAS-managed** means the app appears in the Apps UI, restarts with the
   system, and is visible where the owner actually looks — not an invisible
   hand-run container a future agent has to rediscover.
@@ -47,7 +47,7 @@ TrueNAS shows an app icon from `metadata.icon` (a data-URI SVG). `app.create`
 for a custom app has **no icon field**, so the icon
 ([`../../deploy/icon.svg`](../../deploy/icon.svg) — a purple disc + eject mark) is
 written into `/mnt/.ix-apps/app_configs/rip-deck/metadata.yaml` after create, the
-same place plex-channels' hand-authored icon lives. The middleware serves
+same place any custom app's hand-authored icon lives. The middleware serves
 metadata from an in-memory cache and only reloads it from disk on a
 **`middlewared` restart**, so a staged icon appears on the next restart/reboot
 rather than immediately.
@@ -55,10 +55,10 @@ rather than immediately.
 ## Evidence
 
 - App created via `app.create` (the job succeeded); `app.query` → `state: RUNNING`,
-  `custom_app: true`; container `ix-rip-deck-rip-deck-1` on the registry image.
+  `custom_app: true`; the app container runs the registry image.
 - Health after cutover: `[mqtt] connected`, `GET /` → 200, `/json` served,
   cgroup rules present on the container.
-- Image pushed: the private registry's tag list for `rip-deck` showed `0.7.3`.
+- Image pushed: the registry's tag list for `rip-deck` showed `0.7.3`.
 - Owner directive + chat: 2026-07-28 — *"it should be a TrueNAS docker-compose
   app and have an app icon"* / *"docker-compose … necessary here because we need
   cgroups"*.

@@ -86,10 +86,10 @@ const buildRouter = (
       createTowerSnapshot({
         bays: [
           createBaySnapshot({
-            driveId: "usb-3-1-2-3-6-5-2",
-            label: "02 - Pioneer BDR-211M",
+            driveId: "usb-7-4-3-4-6-5-2",
+            label: "02 - Example BD-X300",
             bay: 2,
-            devPath: "/dev/sr7",
+            devPath: "/dev/sr1",
           }),
         ],
       }),
@@ -276,7 +276,7 @@ describe("POST /api/bay-action", () => {
         url: "/api/bay-action",
         readBody: () =>
           Promise.resolve(
-            '{"action":"cancel","drive_id":"usb-3-1-2-3-6-5-2"}',
+            '{"action":"cancel","drive_id":"usb-7-4-3-4-6-5-2"}',
           ),
       },
     )
@@ -284,7 +284,7 @@ describe("POST /api/bay-action", () => {
     expect(response.status).toBe(200)
     expect(runBayAction).toHaveBeenCalledWith({
       action: "cancel",
-      driveId: "usb-3-1-2-3-6-5-2",
+      driveId: "usb-7-4-3-4-6-5-2",
     })
   })
 })
@@ -322,7 +322,7 @@ describe("the rest of the surface", () => {
   it("answers /healthz identically, byte for byte", () => {
     // The owner asked what the `z` was for and there is no good
     // answer, so `/health` is the name. The alias is NOT free to
-    // drop: the Homepage tile's siteMonitor points at /healthz.
+    // drop: an external monitor may point at /healthz.
     const router = buildRouter()
 
     const health = handleSync(router, {
@@ -471,7 +471,7 @@ describe("the dashboard", () => {
     const router = buildRouter(buildWebAssets())
     const response = handleSync(router, {
       method: "GET",
-      url: "/kiosk/bays/3-2.5.3",
+      url: "/kiosk/bays/7-5.6.4",
     })
     expect(response.status).toBe(200)
     expect(String(response.body)).toBe(INDEX_HTML)
@@ -491,7 +491,7 @@ describe("the dashboard", () => {
   describe("follows Charcuterie's shared SPA fallback", () => {
     it.each([
       "/bay/3",
-      "/kiosk/slots/usb-0000.00.14.0-2.1",
+      "/kiosk/slots/usb-0000.00.00.0-9.1",
       "/settings/advanced",
       "/notes/readme.md",
     ])(
@@ -591,7 +591,7 @@ describe("the dashboard", () => {
     it("says the dashboard is not built for a client route, too", () => {
       const response = handleSync(buildRouter(), {
         method: "GET",
-        url: "/kiosk/bays/3-2.5.3",
+        url: "/kiosk/bays/7-5.6.4",
       })
 
       expect(response.status).toBe(503)
@@ -773,7 +773,7 @@ describe("POST /api/tray", () => {
     await postTray({
       body: JSON.stringify({
         command: "close_bay",
-        drive_id: "3-1.2.3.3",
+        drive_id: "7-4.3.4.3",
       }),
       readTrayRunner: () => runTrayCommand,
     })
@@ -781,13 +781,13 @@ describe("POST /api/tray", () => {
     expect(runTrayCommand).toHaveBeenCalledWith({
       request: {
         kind: "close_bay",
-        target: { driveId: "3-1.2.3.3" },
+        target: { driveId: "7-4.3.4.3" },
       },
       requestId: null,
     })
   })
 
-  it("takes the bulk commands the RODRET sends", async () => {
+  it("takes the bulk commands a physical button sends", async () => {
     const runTrayCommand = vi
       .fn<TrayCommandRunner>()
       .mockResolvedValue(buildTrayReport())
@@ -823,9 +823,9 @@ describe("POST /api/tray", () => {
       },
       bays: [
         {
-          drive_id: "usb-3-1-2-3-6-5-2",
+          drive_id: "usb-7-4-3-4-6-5-2",
           bay: 4,
-          label: "04 - Pioneer BDR-211M",
+          label: "04 - Example BD-X300",
           result: "refused_ripping",
           detail: "REFUSED — this bay is ripping.",
         },

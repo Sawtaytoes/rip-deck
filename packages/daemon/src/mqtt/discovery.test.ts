@@ -12,13 +12,13 @@ import {
 
 const drives: DiscoveryDrive[] = [
   {
-    driveId: "3-1.5.5",
-    label: "07 - Pioneer BDR-211M",
+    driveId: "9-1.5",
+    label: "07 - Example BD-X300",
     bay: 7,
   },
   {
-    driveId: "3-1.5.3",
-    label: "08 - Pioneer BDR-211M",
+    driveId: "9-1.3",
+    label: "08 - Example BD-X300",
     bay: 8,
   },
 ]
@@ -33,7 +33,7 @@ describe("buildDiscoveryMessages", () => {
   })
 
   it("reads the activity sensors off the activity topic", () => {
-    // These two are the tower power-off automation's only
+    // These two are an idle power-off automation's only
     // inputs. Pointing either at another topic would leave it
     // triggering on something that does not mean "idle".
     const messages = buildDiscoveryMessages({ drives })
@@ -119,8 +119,8 @@ describe("buildDiscoveryMessages", () => {
   })
 
   it("keys discovery on the bay, not the USB path", () => {
-    // Path-keyed unique_ids broke the tablet-dash bay tiles
-    // when the tower moved 3-1.2.3 → 3-1.5: HA kept the old
+    // Path-keyed unique_ids broke dashboard bay tiles
+    // when a re-cabled tower moved port paths: HA kept the old
     // entities (pretty names) on the dead topics and minted a
     // second set on the live path. Bay is stable across re-cables.
     const messages = buildDiscoveryMessages({ drives })
@@ -136,7 +136,7 @@ describe("buildDiscoveryMessages", () => {
     )
     // State still lives under the runtime path slug.
     expect(status?.payload.state_topic).toBe(
-      "rip-deck/tower/drive/3_1_5_5",
+      "rip-deck/tower/drive/9_1_5",
     )
   })
 
@@ -144,8 +144,8 @@ describe("buildDiscoveryMessages", () => {
     const messages = buildDiscoveryMessages({
       drives: [
         {
-          driveId: "3-1.5.9",
-          label: "3-1.5.9",
+          driveId: "9-1.9",
+          label: "9-1.9",
           bay: null,
         },
       ],
@@ -153,12 +153,12 @@ describe("buildDiscoveryMessages", () => {
     const status = messages.find(
       (message) =>
         message.payload.unique_id ===
-        "rip-deck_tower_3_1_5_9_status",
+        "rip-deck_tower_9_1_9_status",
     )
 
-    expect(status?.topic).toContain("3_1_5_9_status")
+    expect(status?.topic).toContain("9_1_9_status")
     expect(status?.payload.state_topic).toBe(
-      "rip-deck/tower/drive/3_1_5_9",
+      "rip-deck/tower/drive/9_1_9",
     )
   })
 
@@ -166,8 +166,8 @@ describe("buildDiscoveryMessages", () => {
     const before = buildDiscoveryMessages({
       drives: [
         {
-          driveId: "3-1.2.3.3",
-          label: "07 - Pioneer BDR-211M",
+          driveId: "9-2.7",
+          label: "07 - Example BD-X300",
           bay: 7,
         },
       ],
@@ -179,8 +179,8 @@ describe("buildDiscoveryMessages", () => {
     const after = buildDiscoveryMessages({
       drives: [
         {
-          driveId: "3-1.5.5",
-          label: "07 - Pioneer BDR-211M",
+          driveId: "9-1.5",
+          label: "07 - Example BD-X300",
           bay: 7,
         },
       ],
@@ -195,10 +195,10 @@ describe("buildDiscoveryMessages", () => {
       after?.payload.unique_id,
     )
     expect(before?.payload.state_topic).toBe(
-      "rip-deck/tower/drive/3_1_2_3_3",
+      "rip-deck/tower/drive/9_2_7",
     )
     expect(after?.payload.state_topic).toBe(
-      "rip-deck/tower/drive/3_1_5_5",
+      "rip-deck/tower/drive/9_1_5",
     )
   })
 
@@ -211,7 +211,7 @@ describe("buildDiscoveryMessages", () => {
     )
 
     expect(alert?.payload.state_topic).toBe(
-      "rip-deck/tower/drive/3_1_5_5/alert",
+      "rip-deck/tower/drive/9_1_5/alert",
     )
     expect(alert?.payload.entity_category).toBe(
       "diagnostic",
@@ -220,7 +220,7 @@ describe("buildDiscoveryMessages", () => {
 
   it("builds empty retained tombstones for removed bays", () => {
     const clears = buildDiscoveryClearMessages({
-      objectIds: ["slot_07", "3_1_2_3_3"],
+      objectIds: ["slot_07", "9_2_7"],
     })
 
     expect(clears).toHaveLength(6)
@@ -233,7 +233,7 @@ describe("buildDiscoveryMessages", () => {
     expect(clears.map((message) => message.topic)).toEqual(
       expect.arrayContaining([
         "homeassistant/sensor/rip-deck_tower/slot_07_status/config",
-        "homeassistant/sensor/rip-deck_tower/3_1_2_3_3_status/config",
+        "homeassistant/sensor/rip-deck_tower/9_2_7_status/config",
       ]),
     )
   })
@@ -241,8 +241,8 @@ describe("buildDiscoveryMessages", () => {
   it("formats bay object ids as zero-padded slot_NN", () => {
     expect(
       bayDiscoveryObjectId({
-        driveId: "3-1.5.7.2",
-        label: "05 - Pioneer BDR-212U",
+        driveId: "9-1.7.2",
+        label: "05 - Example BD-U100",
         bay: 5,
       }),
     ).toBe("slot_05")

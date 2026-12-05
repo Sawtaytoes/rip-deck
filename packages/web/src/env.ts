@@ -29,8 +29,8 @@ export const isMock =
  * API base for the real data source, relative to the app origin.
  *
  * The SPA and the daemon are served on the same origin — the
- * daemon serves `dist/` itself on port 3007, behind NPM/Authelia
- * at `example.com` — so this is normally "".
+ * daemon serves `dist/` itself on port 3007, behind a reverse
+ * proxy — so this is normally "".
  */
 export const apiBase = import.meta.env.VITE_API_BASE ?? ""
 

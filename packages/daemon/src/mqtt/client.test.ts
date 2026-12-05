@@ -384,16 +384,16 @@ describe("createMqttPublisher — subscription routing", () => {
     })
 
     fake.deliver({
-      topic: "rip-deck/tower/drive/usb_3_1/cmd",
+      topic: "rip-deck/tower/drive/usb_7_4/cmd",
       payload: "{}",
     })
     fake.deliver({
-      topic: "rip-deck/tower/drive/usb_3_1/alert",
+      topic: "rip-deck/tower/drive/usb_7_4/alert",
       payload: "{}",
     })
 
     expect(seen).toEqual([
-      "rip-deck/tower/drive/usb_3_1/cmd",
+      "rip-deck/tower/drive/usb_7_4/cmd",
     ])
 
     await publisher.close()

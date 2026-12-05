@@ -18,10 +18,10 @@ describe("bareDriveModel", () => {
   it("drops the registry's bay prefix", () => {
     expect(
       bareDriveModel({
-        label: "07 - Pioneer BDR-211M",
+        label: "07 - Example BD-X300",
         bay: 7,
       }),
-    ).toBe("Pioneer BDR-211M")
+    ).toBe("Example BD-X300")
   })
 
   // The strip is conservative on purpose. A label whose leading
@@ -31,10 +31,10 @@ describe("bareDriveModel", () => {
   it("leaves a number that differs from this bay number alone", () => {
     expect(
       bareDriveModel({
-        label: "07 - Pioneer BDR-211M",
+        label: "07 - Example BD-X300",
         bay: 9,
       }),
-    ).toBe("07 - Pioneer BDR-211M")
+    ).toBe("07 - Example BD-X300")
   })
 
   it("leaves a model that merely starts with a number alone", () => {
@@ -90,7 +90,7 @@ describe("jobActionsFor", () => {
 
 describe("isTrayOffered", () => {
   it("offers nothing to a bay that is ripping", () => {
-    // Opening that tray destroys 90 GB and an hour. The daemon
+    // Opening that tray destroys a full disc's rip. The daemon
     // would refuse it anyway; a button that exists only to be
     // refused is one somebody stops believing.
     expect(isTrayOffered(buildBayView())).toBe(false)
@@ -127,7 +127,7 @@ describe("isTrayOffered", () => {
 })
 
 describe("trayOutcomeFor", () => {
-  const driveId = "usb-3-1-2-3-6-5-7"
+  const driveId = "usb-7-4-3-4-6-5-7"
 
   // ⚠️ The case that matters. `is_accepted: true` with a
   // `refused_ripping` bay means "I heard you, and no".

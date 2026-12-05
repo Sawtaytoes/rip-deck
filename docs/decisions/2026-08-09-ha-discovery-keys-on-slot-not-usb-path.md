@@ -25,16 +25,16 @@ USB port-path slug.
 
 ## Context
 
-On 2026-07-30 the tower's USB root moved from one root port path to another
-(cable replacement, same motherboard port). Discovery had been using the path
+A re-cabled tower moves port paths: after a cable replacement, the tower's USB
+root moved from one root port path to another (same motherboard port). Discovery had been using the path
 slug as `unique_id`, so HA:
 
 1. Kept the original named entities subscribed to the **dead** topics under
    the old root.
 2. Minted a second set on the live path, with raw path entity ids.
 
-The household's dashboard view and its tray-button automation read the named
-entities. A live check on 2026-08-09, with a disc ripping in slot 5, found
+Dashboard tiles and a physical-button automation read the named entities. A
+live check, with a disc ripping in one slot, found
 rip-deck `/json` and the live MQTT topic showing `ripping` / `has_disc: true`,
 while the named HA sensor stayed on the old topic and read empty / unknown.
 
@@ -49,12 +49,12 @@ time the hub re-enumerates under a new root.
 
 ## Evidence
 
-- Live 2026-08-09: the discovery config for slot 5 still pointed
+- Live: the discovery config for that slot still pointed
   `state_topic` at the old root's path, while the live path's topic carried
   `state: ripping`, the disc's title, and `has_disc: true`.
 - HA entity registry: the named entities were bound to unique_ids under the
   old root; the live path had a parallel set (and a third, stale topology).
-- After the re-point and slot migration, the named slot 5 sensor read
+- After the re-point and slot migration, that slot's named sensor read
   `ripping`, with the disc's title and `has_disc: true`.
 
 ## Migration (one-time, done 2026-08-09)

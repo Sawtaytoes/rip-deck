@@ -37,7 +37,7 @@ away.
 
 ## Context
 
-The owner, 2026-08-20, with one Blu-ray latched in slot 2 and the disc already
+The owner, 2026-08-20, with one Blu-ray latched in one slot and the disc already
 physically out of the drive:
 
 > *"'Mark as taken out' does nothing. I clicked it a number of times. Heck, the

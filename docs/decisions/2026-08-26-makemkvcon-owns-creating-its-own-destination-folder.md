@@ -28,9 +28,9 @@ before the spawn, and `ripAudioCd` creates its own. Do not "consolidate" the two
 
 ## Context
 
-The owner loaded eight DVDs from one box set on 2026-08-26. After the
-`starting`-bay wedge was fixed and disc names were supplied by hand, four rips
-started — and all four failed with `empty_output`, which names no cause.
+The owner loaded a batch of DVDs. After the `starting`-bay wedge was fixed and
+disc names were supplied by hand, several rips started — and all of them failed
+with `empty_output`, which names no cause.
 
 The robot log did name it (redacted: the job id is replaced):
 
@@ -58,8 +58,7 @@ backup succeeded — at which point MakeMKV has created it.
 
 ## Evidence
 
-A/B on the live tower, 2026-08-26. Same disc, same drive (slot 9, Pioneer
-BDR-211M), one isolated container per case, identical `makemkvcon` argv. The
+A/B on real hardware. Same disc, same drive, one isolated container per case, identical `makemkvcon` argv. The
 only difference was whether the destination was there first:
 
 | Destination | Result |

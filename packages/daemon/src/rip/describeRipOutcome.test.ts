@@ -22,8 +22,8 @@ import {
  * reach — that function sits behind `waitForSettledMedia`,
  * `detectDiscType` and a `makemkvcon` spawn. So the one string
  * that says what happened to a disc had no assertion on it at
- * all, and on 2026-08-27 it said `empty_output` about a rip
- * that had produced a complete 8 GB ISO.
+ * all, and it once said `empty_output` about a rip that had
+ * produced a complete ISO.
  */
 
 const result = (
@@ -75,7 +75,7 @@ describe("the three states of a finished rip", () => {
       warnings: [
         {
           kind: "read_errors",
-          message: "4 read errors at 3.20 GB.",
+          message: "4 read errors at 1.50 GB.",
         },
       ],
     })
@@ -86,7 +86,7 @@ describe("the three states of a finished rip", () => {
     )
     expect(outcome.detail).toContain("4 read errors")
     expect(outcome.warnings).toEqual([
-      "4 read errors at 3.20 GB.",
+      "4 read errors at 1.50 GB.",
     ])
   })
 
@@ -106,7 +106,7 @@ describe("the three states of a finished rip", () => {
       warnings: [
         {
           kind: "read_errors",
-          message: "4 read errors at 3.20 GB.",
+          message: "4 read errors at 1.50 GB.",
         },
       ],
     })
@@ -133,7 +133,7 @@ describe("what the structural check actually saw", () => {
   // ⚠️ The reason `verifyBackupStructure` writes was computed
   // and thrown away. `empty_output` is the same word for three
   // different situations wanting three different actions, and
-  // on 2026-08-27 the bare reason cost a full investigation
+  // once the bare reason cost a full investigation
   // before anybody could say which had happened.
   it("prints the verification failure beside the reason", () => {
     const outcome = describe_({

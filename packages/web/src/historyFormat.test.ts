@@ -18,17 +18,17 @@ const rip = (
   overrides: Partial<HistoryRip> = {},
 ): HistoryRip => ({
   job_uuid: "a0000013-0000-4000-8000-000000000013",
-  drive_id: "3-1.2.3.6.2",
+  drive_id: "7-4.3.4.6.5.5",
   bay: 5,
-  bay_name: "05 - Pioneer BDR-212U",
+  bay_name: "05 - Example BD-U100",
   disc_name: "THE ORBIT",
   is_named: true,
   disctype: "bluray",
   destination_path: "/media/Disc-Rips/The Orbit - Blu-ray",
-  size_bytes: 45_400_000_000,
+  size_bytes: 45_000_000_000,
   started_at_ms: 0,
-  finished_at_ms: 1_830_000,
-  duration_ms: 1_830_000,
+  finished_at_ms: 1_800_000,
+  duration_ms: 1_800_000,
   outcome_kind: "completed",
   outcome_detail: "Backup at …",
   is_successful: true,
@@ -36,7 +36,7 @@ const rip = (
   verdict: "unknown",
   verdict_message: null,
   read_error_count: 0,
-  throughput_bytes_per_sec: 24_800_000,
+  throughput_bytes_per_sec: 25_000_000,
   has_log: true,
   source: "live",
   ...overrides,
@@ -103,7 +103,7 @@ describe("the outcome chip", () => {
     // not name fell through to red — and `completed_with_warnings`
     // arrived after they were written. The backup is on disk; a
     // red "Failed" beside it is the same wrong answer the owner
-    // reported on bay 1.
+    // once reported.
     const warned = rip({
       outcome_kind: "completed_with_warnings",
     })
@@ -129,14 +129,14 @@ describe("the outcome chip", () => {
 describe("the measurements", () => {
   it("writes a duration under an hour in minutes", () => {
     expect(
-      historyDurationText(rip({ duration_ms: 1_830_000 })),
-    ).toBe("31m")
+      historyDurationText(rip({ duration_ms: 1_800_000 })),
+    ).toBe("30m")
   })
 
   it("writes a long rip in hours and minutes", () => {
     expect(
-      historyDurationText(rip({ duration_ms: 5_120_000 })),
-    ).toBe("1h25m")
+      historyDurationText(rip({ duration_ms: 5_400_000 })),
+    ).toBe("1h30m")
   })
 
   it("drops the minutes on a whole number of hours", () => {
@@ -154,18 +154,18 @@ describe("the measurements", () => {
   })
 
   it("writes the disc size in GB", () => {
-    expect(historySizeText(rip())).toBe("42.3 GB")
+    expect(historySizeText(rip())).toBe("41.9 GB")
   })
 
   it("writes the measured rate in MB/s", () => {
-    // MB/s and not GB/s: real rips run at 15–25 MB/s, so a GB/s
-    // figure would read "0.0" for every disc on this tower.
+    // MB/s and not GB/s: rips run at tens of MB/s, so a GB/s
+    // figure would read "0.0" for every disc.
     //
     // ⚠️ No "average" in the text. What the daemon sends is the
     // MEDIAN of the kernel's per-sample rates, and calling that
     // an average is a small untrue claim about a number somebody
     // might hold against a drive's spec sheet.
-    expect(historyThroughputText(rip())).toBe("23.7 MB/s")
+    expect(historyThroughputText(rip())).toBe("23.8 MB/s")
   })
 
   it("says nothing about a rate it does not have", () => {
@@ -208,7 +208,7 @@ describe("read errors", () => {
 describe("where the rip happened", () => {
   it("leads with the bay when the bay is mapped", () => {
     expect(historyBayText(rip())).toBe(
-      "Bay 5 · 05 - Pioneer BDR-212U",
+      "Bay 5 · 05 - Example BD-U100",
     )
   })
 
@@ -219,9 +219,9 @@ describe("where the rip happened", () => {
     // would not be.
     expect(
       historyBayText(
-        rip({ bay_name: "3-2.5.7.2", bay: null }),
+        rip({ bay_name: "7-5.6.8.2", bay: null }),
       ),
-    ).toBe("3-2.5.7.2")
+    ).toBe("7-5.6.8.2")
   })
 })
 

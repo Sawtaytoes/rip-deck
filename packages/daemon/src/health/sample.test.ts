@@ -49,7 +49,7 @@ const take = (input: {
   buildHealthSample({
     state: input.state,
     driveId: "bay-09",
-    kernelName: "sr0",
+    kernelName: "sr8",
     jobId: "job-1",
     startedAtMs: 0,
     atMs: input.atMs,

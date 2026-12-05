@@ -24,10 +24,10 @@ fault described below.
 
 ## Context
 
-The owner opened the finished/failed trays while slots 1–3 ripped DVDs, then
-pressed Close trays. Rip Deck correctly refused slots 1–3 but closed the other
-known-open trays in parallel. Three seconds after the last press, the whole
-USB tree disconnected. All three MakeMKV processes ended with `Posix error - No
+The owner opened the finished/failed trays while some slots ripped DVDs, then
+pressed Close trays. Rip Deck correctly refused the ripping slots but closed the
+other known-open trays in parallel. Seconds after the last press, the whole
+USB tree disconnected. Every running MakeMKV process ended with `Posix error - No
 such device` at different offsets.
 
 The per-bay safety rule therefore protected the directly targeted drive but not

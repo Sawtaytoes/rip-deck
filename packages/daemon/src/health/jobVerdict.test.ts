@@ -59,7 +59,7 @@ import {
 const MB = 1024 * 1024
 
 /**
- * A job row shaped like the real ones on the tower: a 46 GB
+ * A job row in the shape of a real rip: a 46 GB
  * Blu-ray that finished cleanly in about 33 minutes. The values
  * are made up, at the scale a healthy rip shows, so the
  * "healthy" case here clears every threshold the way a healthy
@@ -926,7 +926,7 @@ describe("drives that left the bus together, as the daemon judges them", () => {
     for (const [driveId, atMs] of [
       ["6-3.2.3.1", 1_000_000],
       ["6-3.2.3.2", 1_000_100],
-      ["3-4.1", 1_000_050],
+      ["9-2.1", 1_000_050],
     ] as const) {
       window.record({
         driveId,
@@ -948,7 +948,7 @@ describe("drives that left the bus together, as the daemon judges them", () => {
       "2 drives under 6-3.2.3",
     )
     expect(
-      judge({ window, driveId: "3-4.1", atMs: 1_000_050 })
+      judge({ window, driveId: "9-2.1", atMs: 1_000_050 })
         .kind,
     ).toBe("drive_disappeared")
   })
@@ -966,8 +966,8 @@ describe("drives that left the bus together, as the daemon judges them", () => {
             atMs: 1_000_100,
           },
           {
-            driveId: "3-4.1",
-            usbPortPath: "3-4.1",
+            driveId: "9-2.1",
+            usbPortPath: "9-2.1",
             atMs: 1_000_050,
           },
         ],

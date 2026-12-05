@@ -31,14 +31,14 @@
 #   -v /var/run/docker.sock:/var/run/docker.sock
 #   -e RIP_DECK_RIP_ISOLATION_IMAGE=rip-deck:0.1.0
 #   -e RIP_DECK_RIP_ISOLATION_ARGS="\
-#        -v /media/Disc-Rips:/media/Disc-Rips \
-#        -v /srv/rip-deck/makemkv:/config"
+#        -v /path/to/rips:/media/Disc-Rips \
+#        -v /path/to/makemkv-config:/config"
 #
 # ⚠️ Only the SOURCE of a `-v` must be a host path. The earlier
 # rule here — "the destination mount must be host-identical" —
-# was too wide, and it is the reason Rip Deck mounted its rips at
-# `/media/Disc-Rips` while every one of mux-magic's
-# thirteen datasets mounts under `/media/`. Precisely:
+# was too wide, and it is the reason Rip Deck once mounted its rips
+# at a host-identical path instead of under `/media/`, where Mux
+# Magic mounts its datasets. Precisely:
 #
 #  - LEFT of the colon is resolved by the DOCKER DAEMON, never by
 #    whichever container asked, so it MUST be a path on the host.
@@ -50,10 +50,8 @@
 #    `/media/Disc-Rips`, so they agree and RIP_DECK_DEST_INNER
 #    stays unset.
 #
-# `-v …/rip-deck/makemkv:/config` was always non-identical, which
+# `-v …/makemkv-config:/config` was always non-identical, which
 # on its own disproves the blanket rule.
-#
-# (handoff §10)
 
 # --- MakeMKV --------------------------------------------------
 # MakeMKV has no distro package and building it needs the
@@ -179,8 +177,8 @@ ENV PATH="/opt/makemkv/bin:${PATH}"
 # The cost was silent and total: **no DVD has ever ripped in this
 # image.** Blu-ray and UHD never touch `mmgplsrv` — AACS and BD+
 # are handled inside `makemkvcon` — so every rip the tower has
-# ever completed worked, and the first DVD batch (eight discs of one
-# box set, 2026-08-26) failed on every drive with
+# ever completed worked, and the first DVD batch failed on every
+# drive with
 #
 #     MSG:4041 "Failed to execute external program 'mmgplsrv'
 #               from location '/opt/makemkv/bin/mmgplsrv'"
@@ -288,7 +286,7 @@ RUN mkdir -p /tmp/makemkv-build-home/.MakeMKV \
 # here.
 #
 # `cyanrip` is the audio-CD half of the fork in `discType.ts`
-# (plan A3: FLAC, AccurateRip v1+v2). It is the ONLY reason this
+# (FLAC, AccurateRip v1+v2). It is the ONLY reason this
 # image is on trixie. Without it an inserted audio CD is detected
 # and classified correctly and then fails for want of a binary —
 # loud and correct, but still a failure, and it stayed that way
@@ -299,7 +297,7 @@ RUN mkdir -p /tmp/makemkv-build-home/.MakeMKV \
 # gives cyanrip 0.9.3.1-1+b1 today.
 #
 # Provenance re-confirmed at install time rather than taken on
-# trust (workspace J6 forbids unclear origin). The installed
+# trust (software of unclear origin is not accepted). The installed
 # package's own `copyright` names upstream **Lynne
 # <dev@lynne.ee>** and `github.com/cyanreg/cyanrip` under
 # LGPL-2.1+, which is the project audited in
@@ -312,8 +310,8 @@ RUN mkdir -p /tmp/makemkv-build-home/.MakeMKV \
 # supplies — the two rippers share this filesystem and nothing
 # else.
 #
-# `gddrescue` is the data-CD third of that same fork (plan A4:
-# a data disc becomes a raw image plus a mapfile). Neither of the
+# `gddrescue` is the data-CD third of that same fork (a data
+# disc becomes a raw image plus a mapfile). Neither of the
 # other two rippers can read one — MakeMKV does not handle data
 # discs, and cyanrip rips audio tracks a data disc does not have.
 #
@@ -326,13 +324,13 @@ RUN mkdir -p /tmp/makemkv-build-home/.MakeMKV \
 # main, so the base tag pins it. `node:26-trixie-slim` gives GNU
 # ddrescue 1.29-1 today.
 #
-# Provenance (workspace J6): GNU ddrescue is by **Antonio Diaz
+# Provenance: GNU ddrescue is by **Antonio Diaz
 # Diaz**, part of the GNU project, GPLv2+, whose `--version`
 # prints `Copyright (C) 2025 Antonio Diaz Diaz`. It has no
 # dependencies beyond libc and libstdc++, so there is no chain to
 # audit past it.
 #
-# Pinned, per the workspace's version-soak rule. Check
+# Pinned deliberately, so a new release soaks first. Check
 # https://download.docker.com/linux/static/stable/ before moving
 # it.
 ARG DOCKER_CLI_VERSION=27.5.1
@@ -395,10 +393,10 @@ RUN printf '%s\n' \
 # same file.
 ENV HOME=/config
 
-# The CONTAINER's view of the rips dataset, matching how
-# mux-magic mounts all thirteen of its datasets. The host side
-# stays `/media/Disc-Rips` and is named only in the
-# `-v` sources, per the mount note at the top of this file.
+# The CONTAINER's view of the rips dataset, matching how Mux
+# Magic mounts its datasets under `/media/`. The host side is
+# named only in the `-v` sources, per the mount note at the top
+# of this file.
 ENV RIP_DECK_DEST=/media/Disc-Rips
 ENV RIP_DECK_STATE_DIR=/var/lib/rip-deck
 
@@ -421,14 +419,14 @@ EXPOSE 3007
 # restarts the container — and then the container comes back
 # (`--restart unless-stopped`) while the daemon does NOT, so the
 # tower is silently unwatched, `/json` and the dashboard answer
-# nothing, and no inserted disc is ever ripped. Found the hard way
-# on 2026-07-26: a `docker restart` to pick up a config change
+# nothing, and no inserted disc is ever ripped. Found the hard
+# way: a `docker restart` to pick up a config change
 # left the rack dark, and nothing said so.
 #
 # Auto-starting the watcher is only safe because bay memory now
 # survives a restart (`rip/bayLedger.ts`). Before that, this line
 # would have made every reboot re-rip whatever was loaded — which
-# is exactly the 225 GB the ledger exists to prevent. The two
+# is exactly the re-rip the ledger exists to prevent. The two
 # changes belong together; do not restore this CMD to `watch`
 # behaviour in an image whose ledger does not work.
 #

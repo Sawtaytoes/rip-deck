@@ -27,9 +27,9 @@ The owner reported this four times. The last report, 2026-09-11:
 > if a rip is ongoing, they don't close, it acts as if I'm trying to open them
 > again. I need it to close the trays. I've asked this 4 times already."
 
-On 2026-08-29 a bulk close moved several drawers **at once** while three bays
-ripped. The shared powered USB hub reset, all nine drives re-enumerated, and
-all three MakeMKV jobs ended `Posix error - No such device`. The repair that
+On 2026-08-29 a bulk close moved several drawers **at once** while some bays
+ripped. The shared upstream hub reset, every drive re-enumerated, and every
+running MakeMKV job ended `Posix error - No such device`. The repair that
 day did two separate things:
 
 1. It made every bulk tray move **serial**.
@@ -78,13 +78,13 @@ block.
 - Owner, 2026-09-11, quoted above. Three earlier reports are recorded in
   `2026-08-29-bulk-tray-moves-are-serial-and-close-is-blocked-during-a-rip.md`
   and `2026-09-08-close-trays-quietly-skips-during-an-active-rip.md`.
-- Live tower, 2026-09-11: six bays ripping, slots 1, 2 and 6 idle. The deployed
-  build carried both the quiet-skip and spoken-verb repairs, confirmed by
-  `docker exec ix-rip-deck-rip-deck-1 grep -rl` against `/app`, and a Close
+- On real hardware: most bays ripping, some idle. The deployed build carried
+  both the quiet-skip and spoken-verb repairs, confirmed by
+  `docker exec <daemon container> grep -rl` against `/app`, and a Close
   press still moved no tray.
-- `watcher.test.ts` now asserts the flipped behaviour on the exact live rack
-  state: sr0 open, sr1 ripping, one `{ action: "close", devPath: "/dev/sr0" }`
-  recorded and no command at all for `/dev/sr1`.
+- `watcher.test.ts` now asserts the flipped behaviour on a sanitized version of
+  that state: one bay open, one ripping, one `{ action: "close" }` recorded for
+  the open bay and no command at all for the ripping one.
 - `trayCommand.test.ts` asserts that a per-bay close decision for an idle opened
   bay is `{ action: "close" }` with no tower-wide input available to it.
 
@@ -98,7 +98,7 @@ the daemon **from source** with three things real and one fake:
   and the tray motors. `runTray` was the default one, pointed at the rip-deck
   container's own `eject` through the documented command-vector hatch, so every
   drawer really moved on the rack.
-- **Fake:** `probeDrives` returned the nine real drives with a disc in each, and
+- **Fake:** `probeDrives` returned every real drive with a disc in each, and
   `runBayRip` never resolved for slots 4 and 7. Those two bays sat in `ripping`
   for the life of the process, narrating progress so the dashboard rendered them.
 
@@ -113,9 +113,8 @@ Result, with slots 4 and 7 ripping throughout:
 | Kernel `CDROM_DRIVE_STATUS` after close | all 9 shut |
 | `runTray` calls for the ripping drives | none |
 
-Four complete open-and-close cycles were run this way — **28 close commands to
-real motors while two rips were live**. Both rips survived, reaching 40.5
-percent. `dmesg` recorded **no USB reset and no disconnect** at any point since
+Several complete open-and-close cycles were run this way — **dozens of close
+commands to real motors while two rips were live**. Both rips survived. `dmesg` recorded **no USB reset and no disconnect** at any point since
 power-on; the last such events on the log predate the
 test entirely.
 

@@ -437,7 +437,7 @@ describe("liveness straight from /proc", () => {
       "backup",
       "--decrypt",
       "disc:0",
-      "/home/arm/media/.rip-deck-incomplete-abc-123",
+      "/output/.rip-deck-incomplete-abc-123",
     ])
     await writeCmdline("102", ["sleep", "1000"])
     await mkdir(join(tmpProc, "self"), { recursive: true })

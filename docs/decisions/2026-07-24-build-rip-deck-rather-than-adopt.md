@@ -17,11 +17,11 @@ Grow it in stages, most-wanted feature first:
 
 | Stage | What ships | ARM |
 | --- | --- | --- |
-| 0 | Tower back online; aux-power standing check | Ripping |
+| 0 | Tower back online; cable power standing check | Ripping |
 | 1 | Health sidecar → MQTT → HA | Ripping |
 | 2 | `rip-deck probe` + `rip-deck parse` | Ripping |
-| 3 | Single-drive rip loop | Ripping 8 drives |
-| 4–5 | MQTT parity, SSE, verdict UI | Ripping 8 drives |
+| 3 | Single-drive rip loop | Ripping the other drives |
+| 4–5 | MQTT parity, SSE, verdict UI | Ripping the other drives |
 | 6 | All 9 drives + fault injection | **Retired** |
 | 7+ | Audio CD, then data/game discs | — |
 
@@ -94,8 +94,8 @@ need the rest.**
 ## Why TypeScript, not Python
 
 The earlier brief defaulted to Python because three reusable pieces are Python.
-They are portable, and TS wins where it matters: it is the owner's language, the
-house already has two RxJS job-orchestrators of almost exactly this shape, and
+They are portable, and TS wins where it matters: it is the owner's language, two
+existing apps are RxJS job-orchestrators of almost exactly this shape, and
 the dashboard and its `types.ts` contract are already TS — so the daemon shares
 types with the UI instead of re-declaring them across a language boundary.
 
@@ -134,10 +134,10 @@ anyone else.
 
 - Owner: strong preference for off-the-shelf; the audit above was run to test
   that preference, not to justify a build. (chat 2026-07-24)
-- Owner correction on hub topology: "It's a long 10m-15m USB cable into a single
-  10-port USB hub into those SATA to USB adapters." (chat 2026-07-24)
+- Owner correction on hub topology: "It's a [length removed] USB cable into a single
+  [port count removed] USB hub into those SATA to USB adapters." (chat 2026-07-24)
 - Owner correction on identity: "the USB adapters are probably the same. Even
   with the new firmware, the old serial numbers should've been retained."
-  (chat 2026-07-24) — verified: the ASMedia bridges expose no SCSI VPD page
+  (chat 2026-07-24) — verified: the USB bridges expose no SCSI VPD page
   0x80, and the firmware serial is only readable via `makemkvcon`.
 - Supersedes an earlier private plan to rewrite ARM in place.

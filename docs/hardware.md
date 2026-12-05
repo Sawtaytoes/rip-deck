@@ -8,16 +8,16 @@ Rip Deck uses the drive firmware serial as canonical identity. The USB port path
 
 ## USB topology
 
-A long active USB extension connected to a multi-port hub can appear in sysfs as a three-tier hub cascade. The layers can be internal hub chips, not several physical hubs.
+One shared upstream hub can appear in sysfs as more than one tier of hubs. The tiers can be chips inside one device, not several physical hubs.
 
-Keep the active extension's auxiliary power connected. An undervolted repeater can disconnect the complete drive bank.
+Keep the shared upstream hub or cable powered. An undervolted hub or repeater can disconnect the complete drive bank.
 
 Bulk tray operations move one motor at a time. Simultaneous motor load on a shared powered hub has disconnected the complete bus during active rips.
 
 ### When the whole drive bank drops
 
-If every drive disconnects at once, suspect the shared USB path: the hub, the
-active extension, and their power. Check them in that order.
+If every drive disconnects at once, suspect the shared USB path: the shared upstream
+hub or cable, and its power. Check them in that order.
 
 - A bank drop can happen with no rip running, so do not treat it only as a
   load symptom.
@@ -35,7 +35,7 @@ active extension, and their power. Check them in that order.
   example `1-4.2` and `2-4.2`). A drop of the whole hub takes both. The kernel
   links each port to its companion on the other bus with a `peer` symlink under
   `/sys/bus/usb/devices`.
-- If the hub or the extension takes power from more than one source, the
+- If the shared upstream hub or cable takes power from more than one source, the
   sources can interact. Before you remove one, check what else depends on it.
 
 ### A drop during a rip is reported as a lost drive, not as damaged discs

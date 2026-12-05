@@ -10,7 +10,7 @@ import {
 /**
  * A mapfile GNU ddrescue 1.29 actually wrote.
  *
- * Captured on 2026-09-15 by running the invocation
+ * Captured by running the invocation
  * `buildDdrescueArgs` produces, unaltered, against a 5,000,000
  * byte input. Pasted rather than hand-written on purpose: a
  * parser tested against its author's idea of a format passes

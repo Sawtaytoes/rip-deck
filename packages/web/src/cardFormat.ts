@@ -189,15 +189,15 @@ export function trayOutcomeFor(input: {
  * model is just the model.
  *
  * ⚠️ **Fixed here rather than in `config/drives.json`.** The
- * registry's `name` IS the house label: it becomes the MQTT
+ * registry's `name` IS the display label: it becomes the MQTT
  * label and therefore the Home Assistant entity id, and Stage 6
- * already churned those once by fixing the doubled prefix
- * (`docs/HANDOFF-stage7-ui-and-naming.md` §3, §9). Editing the
+ * already churned those once by fixing the doubled prefix.
+ * Editing the
  * registry would churn them a second time for a purely visual
  * gain.
  *
  * The strip is deliberately CONSERVATIVE: the leading number has
- * to be this bay's own bay. `"07 - Pioneer BDR-211M"` in bay 7
+ * to be this bay's own bay. `"07 - Example BD-X300"` in bay 7
  * loses its prefix; a drive genuinely called `"4K Something"`,
  * or a label whose number disagrees with the bay, is left
  * exactly as the registry spelled it. A label the operator does

@@ -20,7 +20,7 @@ import {
 /**
  * Server-side fixtures for `GET /json?fake=<name>`.
  *
- * Resolved in the API, following the house precedent: mux-magic's
+ * Resolved in the API, following mux-magic's precedent: its
  * dry-run is a server-side `?fake=` in its Hono API, not a
  * browser mock. This deliberately does NOT settle the open
  * question of whether the eventual UI uses MSW — it is a backend
@@ -43,15 +43,15 @@ import {
  *  - ZERO drives present, which is a normal state (F3) — the
  *    tower is switched off — and must not paint the rack red.
  *  - discs HELD at startup beside a genuinely failed rip, which
- *    is the state the owner's tower woke up in on 2026-07-26 and
- *    the pair the dashboard most has to keep apart.
+ *    is modelled on a real startup and is the pair the dashboard
+ *    most has to keep apart.
  */
 
 const bayLabel = (bay: number): string =>
-  `${String(bay).padStart(2, "0")} - Pioneer BDR-211M`
+  `${String(bay).padStart(2, "0")} - Example BD-X300`
 
 const bayDriveId = (bay: number): string =>
-  `usb-3-1-2-3-6-5-${bay}`
+  `usb-7-4-3-4-6-5-${bay}`
 
 const buildFixtureJob = (input: {
   bay: number
@@ -187,9 +187,9 @@ const buildFixtureBay = (input: {
     driveId: bayDriveId(input.bay),
     label: bayLabel(input.bay),
     bay: input.bay,
-    devPath: `/dev/sr${9 - input.bay}`,
-    vendor: "PIONEER",
-    model: "BD-RW BDR-211M",
+    devPath: `/dev/sr${input.bay - 1}`,
+    vendor: "EXAMPLE",
+    model: "BD-RW BD-X300",
     serial: `FIXTURE00${input.bay}`,
     job: input.job ?? null,
     // A stalled fixture is what the watchdog's alert looks like
@@ -319,7 +319,7 @@ const buildHubFault = (nowMs: number): TowerSnapshot => {
               verdictKind: "hub_fault",
               confidence: "confirmed",
               evidence: [
-                "4 drives under hub 3-1.2.3.6 stopped " +
+                "4 drives under hub 7-4.3.4.6 stopped " +
                   "together within 60s",
               ],
               progress: {
@@ -402,7 +402,7 @@ const buildRisingEta = (nowMs: number): TowerSnapshot =>
             totalFraction: 0.11,
             etaSeconds: 5_400,
             etaTrend: "rising",
-            throughputBytesPerSec: 15.5 * 1024 * 1024,
+            throughputBytesPerSec: 15 * 1024 * 1024,
           },
         }),
       }),
@@ -446,14 +446,14 @@ const buildQuarantined = (nowMs: number): TowerSnapshot =>
 /**
  * Three discs held at startup, and one that actually failed.
  *
- * ⚠️ This is not a hypothetical. It is the exact state of the
- * owner's tower on 2026-07-26: `rip-deck:0.4.0` came up with the
- * three finished discs still in their bays, found no `bays.json`, and
- * took `adoptBayAtStartup`'s fail-closed branch on all three —
+ * ⚠️ This is modelled on a real startup; the titles and bays are
+ * made up. `rip-deck:0.4.0` came up with finished discs still in
+ * their bays, found no `bays.json`, and took
+ * `adoptBayAtStartup`'s fail-closed branch on each —
  * `phase: "done"`, `outcome.kind: "needs_attention"`, carrying
  * `UNKNOWN_AT_STARTUP_DETAIL`. That is the intended outcome; it
- * is what stopped 225 GB of duplicate ripping
- * (`docs/eject-and-durable-bay-state.md` §5).
+ * is what stops duplicate ripping
+ * ([decision](../../../../docs/decisions/2026-07-26-bay-memory-survives-a-restart.md)).
  *
  * Bay 1 carries a genuinely FAILED rip on purpose. The two
  * states are the pair the dashboard most has to keep apart, and
@@ -555,9 +555,10 @@ const buildHeldAtStartup = (
 /**
  * Three rips that FINISHED, and that nothing measured.
  *
- * ⚠️ This is the live rack, 2026-07-26, `rip-deck:0.5.0`. Three
- * finished discs were successful, verified
- * backups adopted from the bay ledger, and the dashboard
+ * ⚠️ This is modelled on a real rack state under
+ * `rip-deck:0.5.0`; the titles and bays are made up. Finished
+ * discs were successful, verified backups adopted from the bay
+ * ledger, and the dashboard
  * presented them as a fault: a full-width red banner, a yellow
  * "needs attention" heading, and a **Retry in another drive**
  * button on each — an invitation to re-rip the exact discs the
@@ -575,8 +576,8 @@ const buildHeldAtStartup = (
  *
  * These bays are `isAdopted` and they are NAMED. That is the
  * second half of the same defect: the cards used to fall back to
- * the bay label because `identity` was null, so the owner's
- * three finished discs read as "07 - Pioneer BDR-211M". The bay
+ * the bay label because `identity` was null, so finished discs
+ * read as "07 - Example BD-X300". The bay
  * ledger carries the disc name and the destination as fields
  * now, so an adopted bay has both — with no disc type, no year
  * and no poster, because nothing looked this disc up.
@@ -817,7 +818,7 @@ const buildShowcase = (nowMs: number): TowerSnapshot =>
  * apart at a glance from the doorway".
  *
  * Bay 5 is the rip this fixture was written for. A CSS DVD that
- * rode to `Backup done`, left an 8 GB ISO, and hit one bad
+ * rode to `Backup done`, left a full ISO, and hit one bad
  * sector on the way. Before 2026-08-27 it wore bay 8's colours
  * — a `fail` badge saying there was no backup, over a backup
  * ([decision](../../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
@@ -847,7 +848,7 @@ const buildThreeOutcomes = (nowMs: number): TowerSnapshot =>
           discType: "dvd",
           readErrorCount: 4,
           warnings: [
-            "4 read errors at 3.20 GB, 3.24 GB, 3.31 GB. " +
+            "4 read errors at 1.50 GB, 2.50 GB, 3.50 GB. " +
               "The backup finished and its structure " +
               "verified, so there IS a copy — it may have " +
               "damage in it. MakeMKV does not report whether " +
@@ -932,10 +933,10 @@ const buildDataDiscs = (nowMs: number): TowerSnapshot =>
           bay: 2,
           nowMs,
           state: "completed",
-          title: "Classic Tone Sample Disc",
+          title: "Sampler Sound Library 2",
           discType: "cd_rom",
           destinationPath:
-            "/media/Disc-Rips/[DATA] Classic Tone Sample Disc",
+            "/media/Disc-Rips/[DATA] Sampler Sound Library 2",
           progress: {
             totalFraction: 1,
             // ⚠️ The defaults here are MakeMKV's, and a data rip

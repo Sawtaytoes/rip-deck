@@ -5,8 +5,8 @@
 - **Type:** web / theming
 - **Supersedes:** the **pinned-dark** stance — `data-scheme="dark"` hardcoded on
   `<html>` with a single-scheme `var()` fallback in `packages/web/index.html`
-  (rationale in that file's old comment and the
-  the design-system consumer handoff).
+  (rationale in that file's old comment and an
+  earlier design-system consumer handoff).
   Not a dated decision file, so nothing to back-link there.
 - **Superseded by:** —
 
@@ -79,9 +79,8 @@ gate; the file is a generator paste under test, so Biome must not touch it.
 
 ## Evidence
 
-Verified live on the dev build (`VITE_MOCK=1`) over a `devshare` URL, driven
-with Playwright in an isolated browser context. Measured, in
-`__screenshots__/scheme-{1..4}-*.png`:
+Verified live on the dev build (`VITE_MOCK=1`) over a preview URL, driven
+with Playwright in an isolated browser context. Measured:
 
 - **Fresh visitor, OS light** → `data-scheme=light`, `body` bg `rgb(245,247,250)`
   (`#F5F7FA`), switcher shows the **monitor** glyph, label "Colour scheme:
@@ -99,7 +98,7 @@ Cycle order confirmed `system → light → dark → system`. All 1285 tests, Bi
 and typecheck green.
 
 **Known and out of scope (at ship):** light mode was still half-done by design —
-`RipCard` and seven other files kept 155 hardcoded dark colours (M5 handoff), so
+`RipCard` and seven other files kept 155 hardcoded dark colours, so
 the bay cards rendered dark on the light canvas. This change added the switcher +
 OS-follow + first-paint; it did not finish the colour migration. **Finished
 2026-08-09:**

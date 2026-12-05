@@ -20,7 +20,7 @@ import { describeRipOutcome } from "./watcher.ts"
 /**
  * The partial-output sentence, and whether it is true.
  *
- * The failure these exist for: on 2026-09-11 a `stall_timeout`
+ * The failure these exist for: once, a `stall_timeout`
  * report said "Partial output KEPT at …" about a folder that was
  * no longer there. The folder had been created and was removed
  * afterwards, and the sentence was frozen at the moment the rip
@@ -502,7 +502,7 @@ describe("a stall_timeout report is true in every case", () => {
   })
 
   it("stops claiming it once the folder has been removed", async () => {
-    // The 2026-09-11 case exactly: created, found when the rip
+    // That case exactly: created, found when the rip
     // failed, removed afterwards.
     const root = await makeRoot()
     const kept = join(root, incompleteDirName(JOB_UUID))

@@ -21,7 +21,7 @@ stop or reconnect sibling jobs.
 A failed drive kept reporting the prior disc after the tray was empty. Logical
 state clearing alone was unsafe because the next poll could see the same stale
 kernel media and start another job for it. An exact USB-child rebind cleared the
-live condition while eight sibling rips continued.
+live condition while sibling rips continued.
 
 ## Why
 

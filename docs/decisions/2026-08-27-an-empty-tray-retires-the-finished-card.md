@@ -22,7 +22,7 @@ The owner, with all nine trays empty:
 > "The image itself seems broken because it's showing drives on hold with no
 > discs. NO discs in the tower right now."
 
-He was right, and the daemon already knew it. Measured on the tower at the same
+He was right, and the daemon already knew it. Measured on real hardware at the same
 moment:
 
 - The `size` attribute under `/sys/block` read `2097151` on all nine drives —
@@ -31,13 +31,10 @@ moment:
 - No drive carried `ID_CDROM_MEDIA`.
 - `/json` agreed, per bay: `has_disc: false`, `disc_size_sectors: null`.
 
-And yet:
-
-| Slots | Published state |
-| --- | --- |
-| 1–4 | `needs_attention`, each with a job id |
-| 5–7 | `idle` — correct |
-| 8–9 | `completed`, at `progress_percent: 100`, and slot 8 still raising a health **alert** about a disc that had left the building |
+And yet some bays still published `needs_attention`, each with a job id, and
+others still published `completed`, at `progress_percent: 100`, one of them still
+raising a health **alert** about a disc that had left the building. Only the rest
+were correctly `idle`.
 
 ## Why
 
@@ -88,7 +85,6 @@ the record being retired.
 
 ## What this does NOT fix
 
-The four LG and ASUS drives in slots 1–4 still have a hardware fault of their
-own: repeated `DID_TIME_OUT` on 30-second reads followed by USB resets, recorded
+Some drives on the tower still have a hardware fault of their own: repeated `DID_TIME_OUT` on 30-second reads followed by USB resets, recorded
 before any tray command was issued. This decision is about a stale card. It is
 not a fix for those drives, and it must not be read as one.

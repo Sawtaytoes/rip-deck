@@ -46,7 +46,7 @@ inserted. So it ripped. The ledger record (which would have said "finished") was
 never consulted, because the disc arrived through the fresh-insert path, not the
 adoption path.
 
-Owner, after watching it happen and then fixing the hardware behind it:
+The owner watched it happen and then fixed the hardware behind it.
 
 The owner agreed to have this built carefully, with tests, overnight, and to test
 it with the next new Blu-ray.
@@ -65,7 +65,7 @@ it with the next new Blu-ray.
   only to stop re-ripping it.
 - **The failure direction is safe.** If the guard holds a disc that should have
   ripped, the operator presses Rip. If it were wrong the other way, it re-rips
-  90 GB. `settleEmptyObservations` is 3, not 2, for that reason.
+  a full disc. `settleEmptyObservations` is 3, not 2, for that reason.
 
 ## Evidence
 
@@ -81,7 +81,7 @@ it with the next new Blu-ray.
 
 ## Note on the sibling bug
 
-The stuck-`failed` slot 9 card the owner also hit was investigated: the re-arm
+The stuck-`failed` card the owner also hit was investigated: the re-arm
 logic (`emptyObservationCount` → `rearm`) is correct and verified by test for a
 confirmed-empty tray, so the watcher had already re-armed to idle
 (`loaded_discs.count` was 0); the dashboard card lagged. A daemon restart cleared

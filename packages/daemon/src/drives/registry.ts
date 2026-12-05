@@ -11,18 +11,18 @@ import {
  *
  *  1. `firmwareSerial` — CANONICAL. The drive's own serial, and
  *     the only key that is genuinely unique per physical unit.
- *     It survives a firmware reflash (an LG drive
- *     running OmniDrive firmware reports as ASUS, and its
+ *     It survives a firmware reflash (a cross-flashed drive
+ *     can report another vendor's model, and its
  *     original serial comes through intact) and it
  *     survives re-cabling. Its one cost: it is not in sysfs on
  *     this hardware, so reading it needs a `makemkvcon` call.
  *  2. `usbPortPath` — the RUNTIME key. Free from sysfs, needs
  *     no device access, and stable unless someone re-cables.
  *     This is what the 2-second sampler keys on.
- *  3. `bridgeSerial` — TIEBREAKER ONLY. The ASMedia adapters
- *     all report a `123456789`-prefixed serial and differ only
- *     in the trailing hex. Distinct across our nine, but that
- *     is not a guarantee a replacement adapter would honour.
+ *  3. `bridgeSerial` — TIEBREAKER ONLY. USB bridge serials
+ *     can share a vendor prefix and differ only in the
+ *     trailing hex. They may be distinct today, but that is
+ *     not a guarantee a replacement adapter would honour.
  *
  * So: resolve fast by port path, and let the firmware serial
  * repair the map when the port path moves.
@@ -46,10 +46,10 @@ export type DriveRegistryEntry = {
    * string, and that is not a stylistic preference.**
    * AccurateRip publishes its offsets per drive MODEL, so the
    * obvious shortcut is a model table — and on a tower with
-   * cross-flashed drives that shortcut is silently wrong: an
-   * LG drive running OmniDrive firmware reports itself as
-   * ASUS, so a model lookup would hand an ASUS offset
-   * to an LG drive. The only symptom would be AccurateRip
+   * cross-flashed drives that shortcut is silently wrong: a
+   * cross-flashed drive can report another vendor's model, so
+   * a model lookup would hand it the other model's offset.
+   * The only symptom would be AccurateRip
    * saying "not in database" forever, which reads as a metadata
    * bug rather than a configuration one. Do not "simplify" this
    * into a lookup by `trueModel` or `reportedModel`.
@@ -58,7 +58,7 @@ export type DriveRegistryEntry = {
    * true forever — it is a property of the drive itself, so it
    * survives a re-cable and a `/dev/srN` reshuffle precisely
    * because the key is the serial. Procedure:
-   * `docs/deployment-requirements.md`.
+   * `docs/hardware.md` (AccurateRip offsets).
    */
   readOffsetSamples: number | null
 }
@@ -133,16 +133,16 @@ export const loadDriveRegistry = async (
 /**
  * The registry's `trueModel`, split into maker and model.
  *
- * `config/drives.json` writes one string — `LG WH14NS40`,
- * `Pioneer BDR-211M` — because that is how the owner says a
+ * `config/drives.json` writes one string — `Example BD-R200`,
+ * `Example BD-X300` — because that is how an operator says a
  * drive out loud, while a dashboard has a maker column and a
  * model column. Split on the first whitespace run; a
  * single-token entry is all model and no maker, which is honest
  * rather than a maker invented out of half a model number.
  *
  * This is the ONLY trustworthy source for either field on a
- * tower with cross-flashed drives: an LG drive with OmniDrive
- * firmware reports itself as ASUS, so the drive's own answer is known to
+ * tower with cross-flashed drives: a cross-flashed drive can
+ * report another vendor's model, so the drive's own answer is known to
  * lie and the operator's file is the truth.
  */
 export const parseTrueModel = (
@@ -270,13 +270,12 @@ export const resolveDrive = (
 /**
  * Drives sharing a hub subtree with the given port path.
  *
- * Used by the hub-correlation detector. Note the physical
- * reality this models: the rack is ONE 10-port hub on ONE long
- * active USB extension, and what sysfs shows as a three-tier
- * tree is that hub's internal 4-port chips. So a subtree match
- * implicates a chip, while a match at the tower root implicates
- * the cable or the hub itself — most often its aux power, which
- * is the tower's known single point of failure.
+ * Used by the hub-correlation detector. A tower may hang every
+ * drive off a shared upstream hub or cable, and what sysfs shows
+ * as a multi-tier tree can sit behind it. So a subtree match
+ * implicates one branch, while a match at the tower root
+ * implicates the shared upstream link — a single point of
+ * failure for every bay.
  */
 export const drivesSharingHub = (
   registry: DriveRegistry,

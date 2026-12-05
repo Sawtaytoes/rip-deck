@@ -15,7 +15,7 @@ import type { BayState } from "../rip/watcher.ts"
  * opposite of `rip/event`, which must never be retained.
  *
  * Field names are snake_case to match the `rip/event` contract
- * (H2) — one house style across every topic we publish, so an
+ * (H2) — one style across every topic we publish, so an
  * automation author never has to remember which topic uses
  * which convention.
  *
@@ -210,7 +210,7 @@ export type DriveStatePayload = {
 export const buildDriveStatePayload = (input: {
   /** Null when the bay has no job attached. */
   job: Job | null
-  /** Display label for the bay, e.g. "07 - Pioneer BDR-211M". */
+  /** Display label for the bay, e.g. "07 - Example BD-X300". */
   driveLabel: string
   bay: number | null
   nowMs: number

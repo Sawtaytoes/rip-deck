@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest"
 /**
  * The whole robot-mode stream of one real Blu-ray backup.
  *
- * Captured 2026-07-25 from the rip that satisfied the Stage 3
+ * Captured from the rip that satisfied the Stage 3
  * stop rule: one feature film, exit 0, zero read errors.
  *
  * This corpus exists because ARM structurally cannot produce
@@ -21,14 +21,15 @@ import { describe, expect, it } from "vitest"
  *
  * Kept complete rather than trimmed. A sampled capture would
  * invite the question of whether the interesting lines survived
- * the sampling, and 57k lines of highly repetitive text costs
- * almost nothing once packed.
+ * the sampling, and tens of thousands of lines of highly
+ * repetitive text cost almost nothing once packed.
  *
  * ⚠️ The `PRGV:` counters, the drive list, and the copied-file
  * indices and their placement are REWRITTEN with synthetic
  * values, and the LibreDrive id and the folder's job id are
- * placeholders. The phases, the message codes, their order, and
- * the line count are as captured. The synthetic counters keep the original's
+ * placeholders, and some progress lines are dropped, so the line
+ * count is not the captured one. The phases, the message codes,
+ * and their order are as captured. The synthetic counters keep the original's
  * boundaries: each operation starts at zero, and the copy stops
  * below the maximum before "Backup done". The tests below pin
  * both.
@@ -49,14 +50,14 @@ const events = capture
 
 describe("a real Blu-ray backup, replayed", () => {
   it("parses every line without a single malformed one", () => {
-    // The strongest parser assertion available: 57k lines of
-    // real output, no invented shapes.
+    // The strongest parser assertion available: tens of
+    // thousands of captured lines, no invented shapes.
     const malformed = events.filter(
       (event) => event.type === "MALFORMED",
     )
 
     expect(malformed).toHaveLength(0)
-    expect(events.length).toBeGreaterThan(57_000)
+    expect(events.length).toBeGreaterThan(50_000)
   })
 
   it("never reported a read error", () => {
@@ -72,7 +73,7 @@ describe("a real Blu-ray backup, replayed", () => {
   })
 
   it("emits no title count, which is why backup needs its own success test", () => {
-    // The §2.3 defect, pinned. `backup` emits none of the
+    // An earlier defect, pinned. `backup` emits none of the
     // titles-saved messages (5004, 5005, or 5036), so requiring
     // `titlesSaved > 0` failed this perfect rip. If a future
     // refactor reinstates that requirement, this fails.
@@ -97,7 +98,7 @@ describe("a real Blu-ray backup, replayed", () => {
   })
 
   it("restarts PRGV from zero on each new PRGT", () => {
-    // The §2.4 defect. Three operations — "Scanning CD-ROM
+    // An earlier defect. Three operations — "Scanning CD-ROM
     // devices", "Opening Blu-ray disc", "Copying all files" —
     // each drive the SAME counter 0 -> max, which is why
     // anything derived from PRGV must reset on a PRGT change.

@@ -7,8 +7,8 @@ import type { Leftover } from "../types"
 /**
  * The folders a rip left behind, and the button that clears one.
  *
- * The owner, 2026-08-26, after four DVDs failed and left four
- * empty directories he had to be told to delete by hand:
+ * The owner, after failed DVD rips left empty directories he
+ * had to be told to delete by hand:
  *
  * > *"Clear the messed up folders, in fact, add a control inside
  * > Rip Deck to clear it if we're in a state where it needs to
@@ -33,10 +33,9 @@ import type { Leftover } from "../types"
  *
  * ## Why it is one column and not a grid
  *
- * The fleet rule is that a list of cards is a GRID, narrowed on
- * 2026-08-25: a repeating item that is a title, a sentence and
- * some numbers is a READING surface and gets one column at every
- * width. Every row here is a long folder name over a full
+ * The rule: a list of cards is a grid, except that a repeating
+ * item that is a title, a sentence and some numbers is a reading
+ * surface and gets one column at every width. Every row here is a long folder name over a full
  * sentence of explanation, with nothing for the eye to anchor on
  * — no poster, no tile, no progress bar. Two columns of that is
  * two columns of prose.
@@ -51,17 +50,16 @@ import type { Leftover } from "../types"
  *
  * ## Why Rename is beside Delete, and not instead of it
  *
- * The owner, 2026-08-27, looking at a Sample Cartoon Hero
- * Squadron box set:
+ * The owner, looking at a box set:
  *
  * > *"We need to be able to delete (which you added) AND also
  * > rename the rip, so it doesn't conflict."*
  *
- * The tower names a rip from the disc's own UDF volume label, and
- * on that box set the labels are wrong and inconsistent — one
- * disc whose menu reads SEASON 2 / Disc Two is labelled
- * `…_V3_Disc_2`, and two discs share one label outright, so the
- * second landed marked as a duplicate. None of that is litter.
+ * Rip Deck names a rip from the disc's own UDF volume label, and
+ * on some box sets the labels are wrong and inconsistent — a
+ * disc's label can disagree with its menu, and two discs can
+ * share one label outright, so the second lands marked as a
+ * duplicate. None of that is litter.
  * Deleting is the wrong answer to a rip that is fine apart from
  * its name, and it is the ONLY answer this panel had.
  *
@@ -323,8 +321,7 @@ function LeftoverRow({
  * Charcuterie has no text-input component. `Field` is the
  * label-and-wiring half and it CLONES the control it is given —
  * its own stories pass a bare `<input>` with a local class
- * constant, and points-market spells the same constant three
- * times. That is a shared shape and it belongs in the library,
+ * constant. That is a shared shape and it belongs in the library,
  * so the class below is a copy with a known home to move to, not
  * a house style invented here. Nothing about it is a native
  * `<select>`, which is the element Charcuterie deprecates.

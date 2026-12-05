@@ -16,9 +16,8 @@ import { HeldBayCard } from "./HeldBayCard"
 /**
  * The card for a disc rip-deck REFUSED to rip.
  *
- * Three discs in the owner's tower are in exactly this state,
- * and the owner asked for it to be flagged here as well as on
- * the console. What each test below protects is the difference
+ * The owner asked for this state to be flagged here as well as
+ * on the console. What each test below protects is the difference
  * between this and a failed rip — they call for opposite
  * actions, and the whole card exists so nobody has to read
  * closely to tell which one they are looking at.
@@ -83,7 +82,7 @@ describe("HeldBayCard", () => {
     // "07 - " prefix comes off the drive. Said once.
     expect(screen.getByText("7")).toBeInTheDocument()
     expect(
-      screen.queryByText(/07 - Pioneer/),
+      screen.queryByText(/07 - Example/),
     ).not.toBeInTheDocument()
     expect(
       screen.getByText(/KITE - DIRECTOR'S CUT/),
@@ -171,7 +170,7 @@ describe("HeldBayCard", () => {
 
     expect(runTrayCommand).toHaveBeenCalledWith({
       command: "open_bay",
-      driveId: "usb-3-1-2-3-6-5-7",
+      driveId: "usb-7-4-3-4-6-5-7",
     })
   })
 
@@ -268,7 +267,7 @@ describe("HeldBayCard", () => {
 
       expect(runTrayCommand).toHaveBeenCalledWith({
         command: "rip_bay",
-        driveId: "usb-3-1-2-3-6-5-7",
+        driveId: "usb-7-4-3-4-6-5-7",
         name: "Amber Harvest - UHD",
       })
     })
@@ -306,7 +305,7 @@ describe("HeldBayCard", () => {
 
       expect(runTrayCommand).toHaveBeenCalledWith({
         command: "rip_bay",
-        driveId: "usb-3-1-2-3-6-5-7",
+        driveId: "usb-7-4-3-4-6-5-7",
         name: "",
       })
     })
@@ -365,7 +364,7 @@ describe("HeldBayCard", () => {
 
       expect(runTrayCommand).toHaveBeenCalledWith({
         command: "rip_bay",
-        driveId: "usb-3-1-2-3-6-5-7",
+        driveId: "usb-7-4-3-4-6-5-7",
         name: "",
       })
     })

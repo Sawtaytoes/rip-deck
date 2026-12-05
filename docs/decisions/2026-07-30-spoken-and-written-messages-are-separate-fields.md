@@ -30,8 +30,8 @@ Three rules the spoken text keeps and the written text does not:
   fields. Both are for whoever fixes the sender.
 - **Never the counts or the slot list.** `"Opened 3 drives: slots 1, 2 and 3"` is
   a table read aloud. The trays are visible from where the listener is standing.
-- **Never a drive model.** `"09 - Pioneer BDR-211M"` is spoken as *"zero nine
-  dash Pioneer B D R two one one M"*. The **slot** is the identifier written on
+- **Never a drive model.** `"04 - Example BD-X300"` is spoken as *"zero four
+  dash Example B D X three hundred"*. The **slot** is the identifier written on
   the front of the tower.
 
 ## Context
@@ -43,25 +43,24 @@ The owner, on the live system 2026-07-30:
 
 The previous session recorded this as *"the HA tray-problem announcement speaks
 the raw `resp/drive` `message` verbatim, including CLI syntax and backticks — …
-`rip-deck rip --slot N --name "…"`"*
-(gaps doc gap 2). That diagnosis
+`rip-deck rip --slot N --name "…"`"*.
+That diagnosis
 was **half right, and its named example was wrong**, which is why this decision
 records what was actually measured.
 
-Traced against the live broker and Home Assistant on 2026-07-30:
+Traced against the live broker and Home Assistant:
 
-- The job-announcement automation **does not read `message` at all.** Every
+- The announcement automation **does not read `message` at all.** Every
   string it speaks is its own template. So the identify prose — the CLI hint with
   the backticks — is on the dashboard card and in `bays[].detail`, and **never
   reached TTS**.
-- The tower-control automation **does** speak
+- A second Home Assistant automation **does** speak
   `{{ trigger.payload_json.message }}` verbatim, but only on a tray *problem*
   (`not is_accepted`, or a refused or failed count). Its text is
   `buildTrayCommandMessage` — counts, colon lists, and on a failure the raw
   `eject` output. Computer-style, and never containing the CLI hint.
-- The line the owner most recently heard, from the automation trace on
-  2026-07-30, was **`"A rip failed on 09 - Pioneer BDR-211M. It may
-  need a look."`** — a drive model read aloud as a part number, *and* the word
+- The line the owner most recently heard, from the automation trace,
+  was **`"A rip failed on 0N - <drive model>. It may need a look."`** — a drive model read aloud as a part number, *and* the word
   "failed" about a disc that never failed.
 
 That last one is the worst of the three and nobody had named it. `rip/event` has
@@ -85,19 +84,19 @@ medium.
 hold, a failure and a slow success are three different sentences, and the
 automation cannot tell them apart from `result` alone — that is what
 `spoken_message` carries and `result` cannot. Giving Home Assistant the
-vocabulary would mean a template per case in an automation shared with the 3D and
-2D printers.
+vocabulary would mean a template per case in an automation shared with other
+devices.
 
 **Additive, so the shared contract holds.** `AGENTS.md` names
-the job-announcement automation as a contract owned elsewhere: replacing the
+the announcement automation as a contract owned elsewhere: replacing the
 disc pipeline changes only the source topic. `announcement.test.ts` locks the
-`rip/event` **shape**; a new optional field breaks nothing, the printer branches
-were not touched, and the fallback means the two sides can be deployed in either
+`rip/event` **shape**; a new optional field breaks nothing, the other devices'
+branches were not touched, and the fallback means the two sides can be deployed in either
 order.
 
 ## Evidence
 
-Owner, 2026-07-30 (`docs/held-disc-ux-and-spoken-message-gaps.md`):
+Owner, 2026-07-30:
 
 > *"The HA announcement is announcing the full error message with weird
 > computer-style text."*
@@ -105,17 +104,16 @@ Owner, 2026-07-30 (`docs/held-disc-ux-and-spoken-message-gaps.md`):
 Measured, same day:
 
 - Live broker capture of `rip-deck/tower/resp/drive` (a `close_trays` probe):
-  `"message": "Closed 1 drive: slot 9."`, `bays[].detail` per bay — confirming
+  `"message": "Closed 1 drive: slot N."`, `bays[].detail` per bay — confirming
   the tray payload carries no CLI text, only counts and device words.
 - Retained `rip-deck/tower/rip/last`:
-  `{"title":"Unknown disc","result":"fail","drive":"09 - <drive model>",
+  `{"title":"Unknown disc","result":"fail","drive":"0N - <drive model>",
   "verdict_message":"Not enough information to judge this rip yet."}`
-- An HA trace of a job-announcement automation run
-  on 2026-07-30, spoken service data:
-  `"message": "A rip failed on 09 - <drive model>. It may need a look."`
+- An HA trace of an announcement automation run, spoken service data:
+  `"message": "A rip failed on 0N - <drive model>. It may need a look."`
   (The drive model is redacted in both captures.)
-- The HA config of the tower-control automation, branch *"Speak a tray
-  PROBLEM only"*: `"message": "{{ trigger.payload_json.message }}"`.
+- The HA config of the second automation, in the branch that speaks tray
+  problems: `"message": "{{ trigger.payload_json.message }}"`.
 
 Tests: `announcement.test.ts` (`spoken_message — what the speakers say`) and
 `trayCommand.test.ts` (`buildTraySpokenMessage`) assert no backtick, no `--`, no

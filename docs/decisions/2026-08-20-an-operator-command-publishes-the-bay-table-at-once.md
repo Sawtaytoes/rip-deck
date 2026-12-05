@@ -35,7 +35,7 @@ dashboard, meanwhile, invalidates its `/json` query in the `finally` of the
 tray POST — so the refetch that exists *specifically* to re-aim the toggle was
 guaranteed to land before the daemon had published the thing it was fetching.
 
-Reproduced live on the tower, through the deployed dashboard:
+Reproduced on real hardware, through the deployed dashboard:
 
 ```
 POST → {"command":"open_trays"}

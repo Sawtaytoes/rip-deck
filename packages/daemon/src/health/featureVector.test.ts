@@ -14,7 +14,7 @@ import {
 } from "./featureVector.ts"
 
 /**
- * The per-job row. Pure, so a 25-minute rip's aggregate is
+ * The per-job row. Pure, so a long rip's aggregate is
  * asserted from a handful of literal samples.
  *
  * Every number here is EVIDENCE, not a judgement — nothing in
@@ -157,9 +157,9 @@ describe("throughput percentiles", () => {
 
 describe("the ETA-rising runs", () => {
   it("groups consecutive rising samples into one run", () => {
-    // The open question this data exists to settle: 49 of 722
-    // progress lines on a HEALTHY disc said RISING, all in the
-    // first 13%. The question is whether a rise sustained beyond
+    // The open question this data exists to settle: a minority
+    // of progress lines on a HEALTHY disc said RISING, all early
+    // in the rip. The question is whether a rise sustained beyond
     // some duration is the real signal — which needs runs, not a
     // count of samples.
     const features = build([
@@ -172,19 +172,19 @@ describe("the ETA-rising runs", () => {
         at: SAMPLE_MS,
         etaTrend: "rising",
         progressFraction: 0.09,
-        driveThroughputBytesPerSec: 22_700_000,
+        driveThroughputBytesPerSec: 30_000_000,
       }),
       sampleAt({
         at: 2 * SAMPLE_MS,
         etaTrend: "rising",
         progressFraction: 0.11,
-        driveThroughputBytesPerSec: 18_000_000,
+        driveThroughputBytesPerSec: 25_000_000,
       }),
       sampleAt({
         at: 3 * SAMPLE_MS,
         etaTrend: "rising",
-        progressFraction: 0.134,
-        driveThroughputBytesPerSec: 15_500_000,
+        progressFraction: 0.13,
+        driveThroughputBytesPerSec: 20_000_000,
       }),
       sampleAt({
         at: 4 * SAMPLE_MS,
@@ -201,10 +201,10 @@ describe("the ETA-rising runs", () => {
 
     const run = features.etaRisingRuns[0]
     expect(run.startFraction).toBe(0.09)
-    expect(run.endFraction).toBe(0.134)
-    expect(run.startThroughputBytesPerSec).toBe(22_700_000)
-    expect(run.minThroughputBytesPerSec).toBe(15_500_000)
-    expect(run.endThroughputBytesPerSec).toBe(15_500_000)
+    expect(run.endFraction).toBe(0.13)
+    expect(run.startThroughputBytesPerSec).toBe(30_000_000)
+    expect(run.minThroughputBytesPerSec).toBe(20_000_000)
+    expect(run.endThroughputBytesPerSec).toBe(20_000_000)
   })
 
   it("never lets a run span a PRGT boundary", () => {

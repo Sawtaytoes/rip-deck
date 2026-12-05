@@ -128,8 +128,8 @@ export type DiscIdentity = {
      * OMDb answered — the poster and the year on the card.
      *
      * `tmdb` was the only film-metadata member and it is a lie
-     * here: there is no TMDB key in this house and there is an
-     * OMDb one, so the provider that actually runs is OMDb
+     * here: the deployment configures an OMDb key and no TMDB
+     * key, so the provider that actually runs is OMDb
      * (`metadata/omdb.ts`). Reporting its answers as `tmdb`
      * because the union already had that member would make the
      * one field whose whole job is the trust trail the least
@@ -262,8 +262,8 @@ export const EMPTY_PROGRESS: JobProgress = {
 /**
  * Which makemkvcon command produced a job.
  *
- * They report completion differently, and conflating them cost
- * us a 33 GB rip being declared a failure — see `isRipSuccessful`.
+ * They report completion differently, and conflating them once
+ * got a full-disc rip declared a failure — see `isRipSuccessful`.
  */
 export type RipMode = "backup" | "mkv"
 
@@ -284,8 +284,8 @@ export type RipMode = "backup" | "mkv"
  *    to save — it writes a disc structure. Requiring a title
  *    count in backup mode makes EVERY successful backup report
  *    as a failure, which is exactly what happened on the first
- *    real rip: about 25 minutes, exit 0, zero read errors, a complete
- *    BDMV on disk, and `titlesSaved=null` -> FAILED.
+ *    real rip: exit 0, zero read errors, a complete BDMV on
+ *    disk, and `titlesSaved=null` -> FAILED.
  *
  * That false negative is the mirror image of #1298 and just as
  * bad: a tool that cries failure on good rips gets ignored on
@@ -296,9 +296,9 @@ export type RipMode = "backup" | "mkv"
  * ## ⚠️ A read error is a WARNING here, not a failure
  *
  * This used to open `if (readErrorCount !== 0) return false`,
- * and on 2026-08-27 that line badged a perfect DVD `fail`: one
+ * and that line once badged a perfect DVD `fail`: one
  * `MSG:2003` near the start of the disc — the CSS handshake artefact every
- * protected DVD produces — against `Backup done` and an 8 GB
+ * protected DVD produces — against `Backup done` and a complete,
  * mountable ISO.
  *
  * Two separate fixes, and they must not be confused:
@@ -349,7 +349,7 @@ export const isRipSuccessful = (input: {
    * MakeMKV said the backup failed — `MSG:5069` / `MSG:5080`.
    *
    * Declared here since the first version of this function and
-   * fed by NOTHING until 2026-08-27. `observeOutcomeEvent` now
+   * fed by NOTHING until the read-error fix. `observeOutcomeEvent` now
    * sets it, which matters far more than it used to: with the
    * read-error gate gone, this is the message half of the
    * failure test.

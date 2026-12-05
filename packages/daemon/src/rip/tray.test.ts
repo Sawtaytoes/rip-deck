@@ -269,7 +269,7 @@ describe("runTrayCommand", () => {
   })
 
   it("returns when the child never exits and ignores SIGKILL", async () => {
-    // The 2026-09-11 failure. A drive in SCSI error recovery held
+    // A past failure. A drive in SCSI error recovery held
     // `eject` in an uninterruptible wait; SIGKILL was sent and did
     // nothing. The command must still answer, must let go of the
     // child, and must SAY that a child was left behind — the
@@ -448,7 +448,7 @@ describe("runTrayCommand", () => {
  *
  * A child process and its stderr pipe are referenced handles, so
  * Node stays alive for as long as either is open. That is the
- * user-space half of the 2026-09-11 failure: the daemon printed
+ * user-space half of the stuck-eject failure: the daemon printed
  * "Stopped." and never exited. So this runs the REAL
  * `defaultTrayDeps` in a real Node process, against a real child
  * that outlives the kill, and asserts the process exits by

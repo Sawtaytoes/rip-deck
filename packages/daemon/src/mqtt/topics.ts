@@ -1,9 +1,8 @@
 /**
  * Topic scheme.
  *
- * Follows the house convention `<service>/<noun>/<verb-or-state>`
- * with a configurable base, matching `arm/tower` before it
- * (and `truenas/<task>/…`, `bambuddy/printers/…`, `castkit`).
+ * Follows the convention `<service>/<noun>/<verb-or-state>`
+ * with a configurable base.
  *
  * The retain rules are load-bearing, not stylistic:
  *  - `rip/event` is NOT retained, so Home Assistant cannot
@@ -96,17 +95,17 @@ export const buildTopics = (config: TopicConfig) => {
      * tower was off — turn it on."  A small Home Assistant
      * automation subscribes and drives
      * the tower's power switch
-     * ([decision](docs/decisions/2026-07-30-open-trays-escalates-and-close-trays-is-plain.md)).
+     * ([decision](../../../../docs/decisions/2026-07-30-open-trays-escalates-and-close-trays-is-plain.md)).
      * NOT retained — it is a momentary request, not a state, and a
      * retained "on" replayed on HA restart would power the tower on
      * unbidden.
      *
      * The payload is the bare word **`on`** or **`off`** — `off`
      * added 2026-07-30 for the dashboard's Tower-off button
-     * ([decision](docs/decisions/2026-07-30-the-dashboard-can-switch-the-tower-off.md)).
+     * ([decision](../../../../docs/decisions/2026-07-30-the-dashboard-can-switch-the-tower-off.md)).
      * ⚠️ An automation subscribing to this topic MUST branch on the
-     * payload. One that assumes `on` — as the first version of
-     * the tower-control automation did, because `on`
+     * payload. One that assumes `on` — as a first version of
+     * a Home Assistant automation could, because `on`
      * was the only word — turns the tower ON when asked to switch
      * it off.
      */

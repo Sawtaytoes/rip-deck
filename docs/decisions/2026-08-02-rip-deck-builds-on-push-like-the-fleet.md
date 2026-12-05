@@ -3,16 +3,15 @@
 - **Status:** Accepted
 - **Date:** 2026-08-02
 - **Type:** deployment / infra
-- **Supersedes:** the hand-build steps in
-  2026-07-30 deployed-and-two-ux-fixes handoff §"redeploy"
+- **Supersedes:** earlier hand-build steps (recorded outside this repository)
 - **Superseded by:** —
 
 ## Decision
 
 Rip Deck is a real product now, so it deploys the **same way as every other
-fleet app**. Hand-built `docker build`/`docker push` on Tower is retired.
+fleet app**. Hand-built `docker build`/`docker push` is retired.
 
-- CI (`.forgejo/workflows/ci.yml`) gains a `docker-deploy` job — a direct mirror
+- CI (`.github/workflows/ci.yml`) gains a `docker-deploy` job — a direct mirror
   of another fleet app's deploy job — that `needs: [check]`,
   is skipped on `pull_request`, and on a push to `main` builds the image once
   and pushes it to `ghcr.io/sawtaytoes/rip-deck`.

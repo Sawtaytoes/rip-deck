@@ -50,7 +50,7 @@ export type DiscoveryMessage = {
 export type DiscoveryDrive = {
   /** Runtime drive id (USB port path today); state topics derive from it. */
   driveId: string
-  /** Display label, e.g. "07 - Pioneer BDR-211M". */
+  /** Display label, e.g. "07 - Example BD-X300". */
   label: string
   bay: number | null
 }
@@ -58,11 +58,10 @@ export type DiscoveryDrive = {
 /**
  * Stable Home Assistant discovery object id for a bay.
  *
- * ⚠️ **Must not embed the USB port path.** The tower's root path has
- * already moved to another root port on 2026-07-30 and will move
- * again on any re-cable. Discovery `unique_id` is how HA keys an
+ * ⚠️ **Must not embed the USB port path.** A re-cabled tower moves
+ * port paths. Discovery `unique_id` is how HA keys an
  * entity for life — when it was the path slug, every re-enumeration
- * minted a second set of bay sensors while the tablet-dash tiles
+ * minted a second set of bay sensors while dashboard tiles
  * stayed wired to the first set, so the dashboard showed idle empty
  * bays while a disc was mid-rip on the live path.
  *
@@ -152,8 +151,8 @@ export const buildDiscoveryMessages = ({
      * name AND the area HA has the device in, so a per-bay
      * status sensor lands as
      * `sensor.rip_deck_NN_<model>_status` —
-     * matching how every other device in this house is
-     * addressed (the tower's power switch).
+     * matching how Home Assistant addresses other devices by
+     * area.
      * Do not write templates against a bare `sensor.rip_deck_*`
      * id: the prefix moves with the area.
      * Safe to set now and only now: nothing has ever been
@@ -193,8 +192,8 @@ export const buildDiscoveryMessages = ({
       },
     },
     {
-      // The legacy four-value health vocabulary the house
-      // announcement speaks (H2), surfaced as its own sensor so
+      // The legacy four-value health vocabulary the spoken
+      // announcement uses (H2), surfaced as its own sensor so
       // a dashboard can show what was said without re-deriving
       // it from the richer verdict.
       topic: topics.discoveryConfig(

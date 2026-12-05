@@ -147,7 +147,7 @@ export function driveName(drive: string | null): string {
 /**
  * The disc's name, or nothing — never the word "disc".
  *
- * On the live rack every card read `disc (unknown)`, and both
+ * In an earlier build every card read `disc (unknown)`, and both
  * halves of that were noise. `label` is
  * `identity?.title ?? identity?.volumeLabel`, and `towerFeed`
  * sets `identity: null` for a bay it adopted from the ledger, so
@@ -257,7 +257,7 @@ export function elapsedText(
  * Remaining time, from the daemon's MEASURED ETA.
  *
  * The viewer extrapolated this from elapsed and percent, and
- * that is the defect behind HANDOFF §2.4: every MakeMKV stage
+ * that is the defect behind the false rising ETA: every MakeMKV stage
  * restarts PRGV from zero, so a linear fit across a stage
  * boundary reports a rising ETA on a perfectly healthy rip. The
  * daemon computes the real thing per stage. When it has no rate
@@ -302,9 +302,10 @@ export function estimatedCompletionText(
  * watches, visible before the rip fails — while "falling" is
  * what every healthy rip does and "steady" is noise.
  *
- * Note what this is NOT: an alarm. 49 of 722 progress lines on a
- * flawless Blu-ray reported a rising ETA. A card that shouts 49
- * times on a good disc is a card the owner learns to ignore.
+ * Note what this is NOT: an alarm. A minority of progress lines
+ * on a flawless Blu-ray reported a rising ETA. A card that shouts
+ * dozens of times on a good disc is a card the owner learns to
+ * ignore.
  */
 export function etaTrendText(
   trend: EtaTrend | null,
@@ -330,7 +331,7 @@ export function throughputText(
  * on other bays — so nothing sets the flag and `ejected` is
  * always false on `/json`. (An operator can still open a tray
  * on request over MQTT; that is `trayActionsFor` below and
- * `docs/HANDOFF-eject-and-open-questions.md` §1.) The viewer's
+ * `docs/decisions/2026-07-26-operator-triggered-eject-over-mqtt.md`.) The viewer's
  * 12-hour `ATTENTION_WINDOW_HRS` guess — which existed only
  * because ARM never un-set the flag — goes with it.
  *
@@ -348,8 +349,8 @@ export function throughputText(
  *  - it carries a verdict that ASKS for something.
  *
  * ⚠️ That third clause used to be `verdict !== "ok"`, and it put
- * three finished, verified, 225 GB backups under a yellow "needs
- * attention" heading on the live rack. `towerFeed` stamps
+ * three finished, verified backups under a yellow "needs
+ * attention" heading. `towerFeed` stamps
  * `unknown` on every bay it did not measure — deliberately, and
  * its header explains at length why `ok` there would be a lie —
  * so `unknown` means "nothing judged this rip", NOT "this rip is
@@ -447,8 +448,8 @@ export function verdictTone(
       return "ok"
 
     // ⚠️ NOT `hardware`, which is where this sat while three
-    // finished 225 GB backups rendered as the loudest thing on
-    // the live page. `unknown` is what `towerFeed` stamps on a
+    // finished backups rendered as the loudest thing on the
+    // page. `unknown` is what `towerFeed` stamps on a
     // bay nothing measured — a statement about rip-deck's own
     // instrumentation, not about the disc — so it gets a quiet
     // tone of its own. The caveat is still worth saying; it is
@@ -478,14 +479,14 @@ export function verdictTone(
  * **This map used to be `TONE_CLASS`, declared twice** — once in
  * `VerdictBadge.tsx` and once in `TowerAlerts.tsx`, byte-identical,
  * four hardcoded hexes and a `slate-400` each, with no light mode
- * and no relationship to how mux-magic spells the same idea. It is
+ * and no relationship to how the library spells the same idea. It is
  * declared once now, and it names a *role* rather than a colour, so
  * the colour is the variant's business and flipping schemes is an
  * attribute rather than an edit.
  *
  * `unmeasured` staying `neutral` is the load-bearing entry, and the
  * reason this is a `Record` rather than a `?:` chain: it is the one
- * that was wrong on the live page, painting three finished 225 GB
+ * that was wrong in an earlier build, painting three finished
  * backups the same red as a failing drive. A `Record` over the
  * closed union makes a new tone a typecheck failure rather than a
  * silently unstyled card.
@@ -513,8 +514,8 @@ export const verdictIntent = (
  * `bg-gradient-to-r from-blue-500 to-cyan-400`.
  *
  * `indeterminate` shares `running`'s intent because it **is**
- * running — the AACS/BD+ preamble, ~25s of a real Blu-ray emitting
- * no forward progress. What distinguishes it is the sweep and the
+ * running — the AACS/BD+ preamble, the stretch of a Blu-ray rip
+ * that emits no forward progress. What distinguishes it is the sweep and the
  * absent `aria-valuenow`, not the colour: a colour of its own would
  * invite reading it as a fourth outcome.
  */
@@ -592,7 +593,7 @@ export function ripWarningLines(warning: string): string[] {
  * Job states in which a rip owns the drive.
  *
  * Opening a tray in any of them destroys the copy in progress —
- * 90 GB and an hour on this rack. `finalising` is in the list
+ * a full disc and up to an hour of work. `finalising` is in the list
  * because the output is still being moved into place.
  */
 export const TRAY_REFUSED_STATES: ReadonlySet<string> =
@@ -624,7 +625,7 @@ const LATCHED_STATES: ReadonlySet<string> = new Set([
  * quarantine may be cleared — and the UI must not second-guess
  * those. A tray command is not a job decision: its eligibility
  * is one rule, the daemon states it in one sentence
- * (`docs/eject-and-durable-bay-state.md` §2, "a bay in
+ * (`docs/decisions/2026-07-26-operator-triggered-eject-over-mqtt.md`, "a bay in
  * `starting` or `ripping` is refused"), and `bay.state.state` is
  * already on this side. So the UI agrees with a published rule
  * rather than inventing one — and the day the daemon starts
@@ -688,7 +689,7 @@ export function trayActionsFor(
  * not the door. An open tray and a closed EMPTY tray produce
  * identical readings, and separating them needs a
  * `CDROM_DRIVE_STATUS` ioctl Node cannot issue
- * (`docs/eject-and-durable-bay-state.md` §2). Tray position is
+ * (`docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md`). Tray position is
  * unknowable in this process. So this toggle is **not** driven
  * off tray state — nothing can be — and everything below is an
  * inference, deliberately, with the reasoning written down
@@ -726,10 +727,9 @@ export function nextTrayCommandFor(
   // presence is only the fallback.
   //
   // It used to be the other way round, on the reasoning that a
-  // disc in the tray proves the tray is shut. Measured on the
-  // live tower 2026-07-27: it does not. `open_trays` opened
-  // three loaded bays and all three still reported a disc
-  // afterwards — so a disc-first rule would offer `open_bay`
+  // disc in the tray proves the tray is shut. Measured on real
+  // hardware: it does not. `open_trays` opened loaded bays and
+  // they still reported a disc afterwards — so a disc-first rule would offer `open_bay`
   // forever and the toggle could never send its second press,
   // which is the entire feature.
   if (bay.last_tray_command != null) {
@@ -793,9 +793,9 @@ export function trayReportToActionResult(input: {
  * foot-gun rather than a difference of opinion.
  *
  * `towerView.buildBayActions` offers `retry_in_another_drive`
- * for any troubled disc verdict that is merely `suspected`. On
- * the live rack that fired on three **completed, verified,
- * 225 GB** backups, because `towerFeed` stamps a placeholder
+ * for any troubled disc verdict that is merely `suspected`. In
+ * an earlier build that fired on three **completed, verified**
+ * backups, because `towerFeed` stamps a placeholder
  * `unknown` / `suspected` / subject-`disc` verdict on every bay
  * nothing measured. A re-rip control on a finished rip invites
  * exactly the duplicate the bay ledger was built to prevent, and
@@ -843,8 +843,8 @@ export function bayActionsFor(
  *
  * Every `needs_attention` outcome in the watcher is a refusal
  * BEFORE a rip — the disc never settled, its name could not be
- * read, MakeMKV would not list the drive, or (the case three
- * discs in the tower are in tonight) rip-deck has no bay memory
+ * read, MakeMKV would not list the drive, or rip-deck has no
+ * bay memory
  * and cannot tell a fresh disc from one the last daemon already
  * ripped. Every one of them leaves the disc in the drive on
  * purpose.

@@ -25,7 +25,7 @@ for colour in the kiosk, and noted he had already given it to another agent.
 ## Why
 
 The number is the whole identity: the tower has nine bays in physical order and the
-display sits on top of it. On a 480×320 kiosk the word costs 40px per row that the
+display sits on the tower. On a 480×320 kiosk the word costs 40px per row that the
 rip name now uses. Repeating a rule the owner has already stated is the failure the
 decision records exist to prevent.
 

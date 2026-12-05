@@ -57,7 +57,7 @@ import { buildTowerView } from "./towerView.ts"
  * equality with what `/json` serves. If someone reshapes a
  * payload on either side, this fails — which matters most for
  * `rip/event`, whose shape is a contract owned by
- * the job-announcement automation in Home Assistant.
+ * a Home Assistant automation.
  */
 
 const NOW_MS = 1_800_000_000_000
@@ -129,9 +129,9 @@ const buildBay = (input: {
 }) =>
   createBaySnapshot({
     driveId: `usb-6-3-2-3-6-5-${input.bay}`,
-    label: `0${input.bay} - Pioneer BDR-211M`,
+    label: `0${input.bay} - Example BD-X300`,
     bay: input.bay,
-    devPath: `/dev/sr${9 - input.bay}`,
+    devPath: `/dev/sr${input.bay - 1}`,
     job: input.job ?? null,
     disc: input.disc ?? null,
     supervision: {
@@ -220,7 +220,7 @@ describe("MQTT parity", () => {
     await mqtt.publishDriveState({
       driveId: "usb-6-3-2-3-6-5-2",
       job,
-      driveLabel: "02 - Pioneer BDR-211M",
+      driveLabel: "02 - Example BD-X300",
       bay: 2,
       nowMs: NOW_MS,
     })
@@ -261,7 +261,7 @@ describe("MQTT parity", () => {
     await mqtt.publishDriveState({
       driveId: "usb-6-3-2-3-6-5-2",
       job: null,
-      driveLabel: "02 - Pioneer BDR-211M",
+      driveLabel: "02 - Example BD-X300",
       bay: 2,
       nowMs: NOW_MS,
       disc,
@@ -341,7 +341,7 @@ describe("MQTT parity", () => {
     await mqtt.publishRipEvent({
       job,
       verdict,
-      driveLabel: "02 - Pioneer BDR-211M",
+      driveLabel: "02 - Example BD-X300",
     })
 
     const towerView = view({
@@ -349,7 +349,7 @@ describe("MQTT parity", () => {
       lastRip: {
         job,
         verdict,
-        driveLabel: "02 - Pioneer BDR-211M",
+        driveLabel: "02 - Example BD-X300",
       },
     })
 
@@ -382,7 +382,7 @@ describe("MQTT parity", () => {
     const isPublished = await mqtt.publishDriveAlert({
       driveId: "usb-6-3-2-3-6-5-2",
       verdict,
-      driveLabel: "02 - Pioneer BDR-211M",
+      driveLabel: "02 - Example BD-X300",
       bay: 2,
     })
 
@@ -418,7 +418,7 @@ describe("suspected vs confirmed", () => {
     // The card exists — that is the whole point of `suspected`.
     expect(bay.alert?.verdict).toBe("disc_dirty")
     expect(bay.verdict_confidence).toBe("suspected")
-    // …but only two drives agreeing may wake the house.
+    // …but only two drives agreeing may announce.
     expect(bay.is_announceable).toBe(false)
     expect(bay.actions).not.toContain(
       "retry_in_another_drive",
@@ -1606,14 +1606,14 @@ describe("the USB-flap banner", () => {
       snapshot: createTowerSnapshot({
         bays: [
           createBaySnapshot({
-            driveId: "3-2.5",
-            label: "07 - Pioneer BDR-211M",
+            driveId: "7-5.6",
+            label: "07 - Example BD-X300",
             bay: 7,
           }),
         ],
         usbStability: {
           isUnstable: true,
-          flappingDriveIds: ["3-2.5"],
+          flappingDriveIds: ["7-5.6"],
           transitionCount: 5,
         },
       }),
@@ -1626,10 +1626,10 @@ describe("the USB-flap banner", () => {
     expect(towerView.usb_alert?.verdict).toBe("hub_fault")
     expect(towerView.usb_alert?.action).toBe("check_hub")
     expect(towerView.usb_alert?.drive_ids).toEqual([
-      "3-2.5",
+      "7-5.6",
     ])
     expect(towerView.usb_alert?.labels).toEqual([
-      "07 - Pioneer BDR-211M",
+      "07 - Example BD-X300",
     ])
     expect(towerView.usb_alert?.message).toContain(
       "keeps dropping and reconnecting",
@@ -1646,7 +1646,7 @@ describe("the USB-flap banner", () => {
       snapshot: createTowerSnapshot({
         usbStability: {
           isUnstable: true,
-          flappingDriveIds: ["3-2.5"],
+          flappingDriveIds: ["7-5.6"],
           transitionCount: 5,
         },
       }),

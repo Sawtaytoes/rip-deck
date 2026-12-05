@@ -33,12 +33,12 @@ The owner, standing at the tower, twice in one evening:
 > *"I'm trying to close the drives. If there's no pass-fail like right now, the
 > button should open and close all of them."*
 
-> *"I really would like the HA Zigbee RODRET button to also control them. Much
+> *"I really would like the HA [button details removed] button to also control them. Much
 > easier that way. It can open all and close all if no clear/fail."*
 
 ## Evidence
 
-Nine bays holding his audio CDs, nothing ripped that session. `open_completed`
+Every bay holding an audio CD, nothing ripped that session. `open_completed`
 opens only a **latched** bay ([`isBulkOpenEligible`](../../packages/daemon/src/rip/trayCommand.ts)),
 so every bay answered `skipped_not_finished` and **not one drawer moved**. The
 report was accurate and the button was, to the person pressing it,
@@ -53,7 +53,7 @@ for [the `close_open` regression](2026-07-27-tray-memory-beats-disc-presence.md)
 
 - **A control that reports "nothing to do" is still a control that did
   nothing.** The selective rule is right after a rip session and useless
-  outside one, and the RODRET has exactly two gestures — there is no third
+  outside one, and the physical button has exactly two gestures — there is no third
   press that means "no, really".
 - **Closing is free.** `CDROMCLOSETRAY` on a closed tray is a no-op. That was
   already the justification for `close_open` acting on a wider set than it can

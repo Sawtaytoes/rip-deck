@@ -19,7 +19,7 @@ describe("reading the disc's own label", () => {
     expect(
       extractDiscName(
         events([
-          'DRV:0,2,999,12,"BD-RE PIONEER","DRV_LABEL","/dev/sr0"',
+          'DRV:0,2,999,12,"BD-RE EXAMPLE","DRV_LABEL","/dev/sr0"',
           'CINFO:2,0,"NEON_CHASE_2049"',
         ]),
       ),
@@ -31,11 +31,11 @@ describe("reading the disc's own label", () => {
     expect(
       extractDiscName(
         events([
-          'DRV:0,2,999,12,"BD-RE PIONEER","DUNE_PART_TWO",' +
+          'DRV:0,2,999,12,"BD-RE EXAMPLE","SAGA_PART_TWO",' +
             '"/dev/sr0"',
         ]),
       ),
-    ).toBe("DUNE_PART_TWO")
+    ).toBe("SAGA_PART_TWO")
   })
 
   it("ignores MakeMKV's 16-bay padding", () => {
@@ -70,7 +70,7 @@ describe("reading the disc's own label", () => {
 })
 
 /**
- * Regression cover for the 2026-07-26 misdiagnosis: a spawn that
+ * Regression cover for a past misdiagnosis: a spawn that
  * never happened was reported as a disc with no name. Both cases
  * below produce `discName: null`, and the ONLY thing that tells
  * them apart is `spawnFailure` — which is the point.
@@ -119,14 +119,14 @@ describe("telling a dead binary apart from a nameless disc", () => {
 /**
  * The bound on one read, and why signalling the child is not one.
  *
- * ⚠️ Regression, measured on the live tower 2026-08-26. The
+ * ⚠️ Regression, measured on real hardware. The
  * timeout used to send SIGKILL and then keep waiting for `close`.
  * That is not a bound against the one failure it was written for:
  * a `makemkvcon` talking to a drive in SCSI error recovery sits in
  * uninterruptible sleep, where a signal is queued and not
  * delivered, so the child does not die, `close` never fires, and
- * the read never returns. Five bays stayed `starting` for 75
- * minutes — and a `starting` bay refused the Tower off press that
+ * the read never returns. Bays stayed `starting` for over an
+ * hour — and a `starting` bay refused the Tower off press that
  * would have cleared the bus.
  */
 describe("bounding a read the drive never returns from", () => {
@@ -161,7 +161,9 @@ describe("bounding a read the drive never returns from", () => {
     // and calling a timed-out read a spawn failure would send the
     // owner to the deployment instead of the bus.
     expect(identified.spawnFailure).toBeNull()
-    expect(identified.discName).toBe("SAMPLE CARTOON HERO SQUADRON SEASON 1")
+    expect(identified.discName).toBe(
+      "SAMPLE CARTOON HERO SQUADRON SEASON 1",
+    )
   })
 
   it("reports a timed-out silent read as a disc never read", async () => {
@@ -209,7 +211,7 @@ describe("telling a disc that was read apart from one that was not", () => {
     expect(
       wasDiscRead(
         events([
-          'DRV:0,2,999,12,"BD-RE PIONEER BDR-211M","","/dev/sr0"',
+          'DRV:0,2,999,12,"BD-RE EXAMPLE BD-X300","","/dev/sr0"',
         ]),
       ),
     ).toBe(false)
@@ -247,7 +249,7 @@ describe("retrying a read the drive never answered", () => {
     'DRV:2,256,999,0,"","",""',
   ])
   const answered: MakemkvEvent[] = events([
-    'DRV:0,2,999,12,"BD-RE PIONEER BDR-211M","AMBER_HARVEST",' +
+    'DRV:0,2,999,12,"BD-RE EXAMPLE BD-X300","AMBER_HARVEST",' +
       '"/dev/sr0"',
     'CINFO:2,0,"AMBER_HARVEST"',
   ])
@@ -307,7 +309,7 @@ describe("retrying a read the drive never answered", () => {
     // the name is blank. Another read returns the same nothing;
     // `--name` is the fix, not a retry.
     const blank: MakemkvEvent[] = events([
-      'DRV:0,2,999,12,"BD-RE PIONEER BDR-211M","","/dev/sr0"',
+      'DRV:0,2,999,12,"BD-RE EXAMPLE BD-X300","","/dev/sr0"',
       'CINFO:1,6209,"Blu-ray disc"',
       'CINFO:2,0,"   "',
     ])
@@ -332,18 +334,18 @@ describe("retrying a read the drive never answered", () => {
   })
 
   it("re-reads a drive that answered before its disc had opened", async () => {
-    // The UHD regression (2026-07-30, "AMBER HARVEST - UHD",
-    // bay 9): the DRIVE is listed, but the disc has not cleared
-    // LibreDrive/BD+ decrypt, so no CINFO and no name. The old
+    // The UHD regression ("AMBER HARVEST - UHD"): the DRIVE is
+    // listed, but the disc has not cleared LibreDrive/BD+
+    // decrypt, so no CINFO and no name. The old
     // "a populated DRV line is a blank disc" rule latched this
     // permanently; it is a transient, and the next read lands the
     // name.
     const drivePresentDiscNotOpen: MakemkvEvent[] = events([
-      'DRV:5,0,999,0,"BD-RE PIONEER BDR-211M 1.53 ' +
+      'DRV:5,0,999,0,"BD-RE EXAMPLE BD-X300 1.00 ' +
         'EXAMPLE00009","","/dev/sr0"',
     ])
     const opened: MakemkvEvent[] = events([
-      'DRV:5,0,999,0,"BD-RE PIONEER BDR-211M 1.53 ' +
+      'DRV:5,0,999,0,"BD-RE EXAMPLE BD-X300 1.00 ' +
         'EXAMPLE00009","","/dev/sr0"',
       'CINFO:2,0,"AMBER HARVEST - UHD"',
     ])
@@ -432,7 +434,7 @@ describe("where a disc's name comes from", () => {
   })
 
   it("⚠️ uses the volume label rather than reading the drive", () => {
-    // The 2026-08-26 fix. udev already read this string at
+    // The volume-label fix. udev already read this string at
     // insert, so going to `makemkvcon info` for it is a bus scan
     // and a 120 s timeout bought for nothing — and on a tower
     // with one wedged drive, bought for worse than nothing.

@@ -86,10 +86,10 @@ describe("RipCard", () => {
 
     // The bare drive model is the fallback title. Drive details live in a modal.
     expect(
-      screen.getAllByText("Pioneer BDR-211M"),
+      screen.getAllByText("Example BD-X300"),
     ).toHaveLength(1)
     expect(
-      screen.queryByText(/07 - Pioneer/),
+      screen.queryByText(/07 - Example/),
     ).not.toBeInTheDocument()
   })
 
@@ -117,7 +117,7 @@ describe("RipCard", () => {
   })
 
   it("shows the measured ETA, never an extrapolation", () => {
-    // §2.4: extrapolating from elapsed and percent crosses a
+    // Extrapolating from elapsed and percent crosses a
     // PRGV reset at every stage boundary and reported a rising
     // ETA on a healthy rip.
     renderCard(
@@ -234,7 +234,7 @@ describe("RipCard", () => {
           percent: 100,
           read_error_count: 4,
           warnings: [
-            "4 read errors at 3.20 GB. The backup finished " +
+            "4 read errors at 1.50 GB. The backup finished " +
               "and its structure verified.",
           ],
         })}
@@ -245,7 +245,7 @@ describe("RipCard", () => {
     )
 
     expect(
-      screen.getByText(/4 read errors at 3\.20 GB/),
+      screen.getByText(/4 read errors at 1\.50 GB/),
     ).toBeInTheDocument()
     expect(
       screen.getByText("4 read errors").className,
@@ -513,8 +513,8 @@ describe("RipCard", () => {
       screen.getByRole("button", { name: "Cancel" }),
     )
     expect(onAction).toHaveBeenCalledWith({
-      driveId: "usb-3-1-2-3-6-5-7",
-      label: "07 - Pioneer BDR-211M",
+      driveId: "usb-7-4-3-4-6-5-7",
+      label: "07 - Example BD-X300",
       action: "cancel",
     })
   })
@@ -578,7 +578,7 @@ describe("RipCard", () => {
     // inference. Next press opens it.
     expect(runTrayCommand).toHaveBeenCalledWith({
       command: "open_bay",
-      driveId: "usb-3-1-2-3-6-5-7",
+      driveId: "usb-7-4-3-4-6-5-7",
     })
   })
 

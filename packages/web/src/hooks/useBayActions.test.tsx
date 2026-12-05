@@ -13,7 +13,7 @@ import {
 import type { RipDeckDataSource } from "../types"
 import { useBayActions } from "./useBayActions"
 
-const DRIVE_ID = "usb-3-1-2-3-6-5-5"
+const DRIVE_ID = "usb-7-4-3-4-6-5-5"
 
 const buildDataSource = (
   runBayAction: RipDeckDataSource["runBayAction"],
@@ -64,7 +64,7 @@ describe("useBayActions", () => {
     await act(async () => {
       await result.current.runAction({
         driveId: DRIVE_ID,
-        label: "05 - Pioneer BDR-211M",
+        label: "05 - Example BD-X300",
         action: "clear_quarantine",
       })
     })
@@ -100,7 +100,7 @@ describe("useBayActions", () => {
     await act(async () => {
       await result.current.runAction({
         driveId: DRIVE_ID,
-        label: "05 - Pioneer BDR-211M",
+        label: "05 - Example BD-X300",
         action: "clear_quarantine",
       })
     })
@@ -123,7 +123,7 @@ describe("useBayActions", () => {
     await act(async () => {
       await result.current.runAction({
         driveId: DRIVE_ID,
-        label: "05 - Pioneer BDR-211M",
+        label: "05 - Example BD-X300",
         action: "cancel",
       })
     })
@@ -152,7 +152,7 @@ describe("useBayActions", () => {
     await act(async () => {
       await result.current.runConfirmedAction({
         driveId: DRIVE_ID,
-        label: "05 - Pioneer BDR-211M",
+        label: "05 - Example BD-X300",
         action: "cancel",
       })
     })
@@ -178,7 +178,7 @@ describe("useBayActions", () => {
     await act(async () => {
       await result.current.runAction({
         driveId: DRIVE_ID,
-        label: "05 - Pioneer BDR-211M",
+        label: "05 - Example BD-X300",
         action: "reset_bay",
       })
     })
@@ -205,7 +205,7 @@ describe("useBayActions", () => {
     await act(async () => {
       await result.current.runAction({
         driveId: DRIVE_ID,
-        label: "05 - Pioneer BDR-211M",
+        label: "05 - Example BD-X300",
         action: "clear_quarantine",
       })
     })
@@ -230,7 +230,7 @@ describe("useBayActions", () => {
     await act(async () => {
       await result.current.runAction({
         driveId: DRIVE_ID,
-        label: "05 - Pioneer BDR-211M",
+        label: "05 - Example BD-X300",
         action: "clear_quarantine",
       })
     })

@@ -11,8 +11,8 @@ import {
 /**
  * The scenarios that are the REASON rip-deck exists.
  *
- * HANDOFF §8 names the states that must be in the fixture set,
- * and this file is where each of them is pinned. Every one is
+ * These are the states that must be in the fixture set, and
+ * this file is where each of them is pinned. Every one is
  * something the tower has done or is expected to do, and every
  * one is a case where a plausible-looking UI would tell the
  * owner the wrong thing.
@@ -298,11 +298,10 @@ describe("a rising ETA", () => {
   it("reports the throughput that explains it", () => {
     const state = createFixtureState("rising-eta")
 
-    // The drive genuinely slowed from 22.7 to 15.5 MB/s on the
-    // real disc this fixture is drawn from.
+    // The drive slowed; the value is illustrative.
     expect(
       ripOf(state, 3).throughput_bytes_per_sec,
-    ).toBeCloseTo(15.5 * 1024 * 1024, 0)
+    ).toBeCloseTo(15 * 1024 * 1024, 0)
   })
 })
 
@@ -328,7 +327,7 @@ describe("a quarantined drive", () => {
     ).toBe(true)
 
     const result = await mockDataSource.runBayAction({
-      driveId: "usb-3-1-2-3-6-5-5",
+      driveId: "usb-7-4-3-4-6-5-5",
       action: "clear_quarantine",
     })
 
@@ -349,8 +348,8 @@ describe("a quarantined drive", () => {
 
 describe("discs held at startup", () => {
   /**
-   * The state the owner's tower is in RIGHT NOW: three Kite
-   * discs in bays 7–9, held by `adoptBayAtStartup`'s
+   * An illustrative state: three Kite discs in bays 7–9,
+   * held by `adoptBayAtStartup`'s
    * fail-closed branch because there was no `bays.json` yet.
    * Bay 1 is a genuinely failed rip in the same document,
    * because these two are the pair the dashboard most has to
@@ -374,7 +373,7 @@ describe("discs held at startup", () => {
     // A held bay showing 43% and "~15m left" would be a card
     // describing a rip that never started — the same
     // absent-vs-null slip that put a confident ETA on a stalled
-    // bay (HANDOFF §4).
+    // bay.
     const rip = ripOf(
       createFixtureState("held-at-startup"),
       8,
@@ -426,7 +425,7 @@ describe("discs held at startup", () => {
   it("releases a held disc when its tray is opened", async () => {
     // The documented manual override: open the tray, the bay
     // reads empty and re-arms
-    // (`docs/eject-and-durable-bay-state.md` §4).
+    // (`docs/decisions/2026-07-26-bay-memory-survives-a-restart.md`).
     expect(
       bayOf(createFixtureState("held-at-startup"), 7).state
         .state,
@@ -440,7 +439,7 @@ describe("discs held at startup", () => {
     await mockDataSource.fetchState("held-at-startup")
 
     const result = await mockDataSource.runBayAction({
-      driveId: "usb-3-1-2-3-6-5-7",
+      driveId: "usb-7-4-3-4-6-5-7",
       action: "open_bay",
     })
 
@@ -480,7 +479,7 @@ describe("drift", () => {
 
   it("cancels a bay when the operator asks", async () => {
     await mockDataSource.runBayAction({
-      driveId: "usb-3-1-2-3-6-5-3",
+      driveId: "usb-7-4-3-4-6-5-3",
       action: "cancel",
     })
 
@@ -492,7 +491,7 @@ describe("drift", () => {
 })
 
 describe("tray commands", () => {
-  const HELD_BAY = "usb-3-1-2-3-6-5-7"
+  const HELD_BAY = "usb-7-4-3-4-6-5-7"
 
   /**
    * ⚠️ The behaviour the UI most has to render, and the one a

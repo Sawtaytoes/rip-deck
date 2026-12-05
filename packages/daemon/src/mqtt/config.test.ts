@@ -51,7 +51,7 @@ describe("createMqttConnectionConfig", () => {
 })
 
 describe("createTopicConfig", () => {
-  it("defaults to the tower tower", () => {
+  it("defaults to the tower base", () => {
     expect(createTopicConfig({})).toEqual({
       base: "rip-deck/tower",
       nodeId: "rip-deck_tower",

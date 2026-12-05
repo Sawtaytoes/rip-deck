@@ -129,7 +129,7 @@ describe("ripVisual", () => {
 })
 
 describe("etaText", () => {
-  // §2.4: the viewer extrapolated the ETA from elapsed and
+  // The viewer extrapolated the ETA from elapsed and
   // percent, and every MakeMKV stage restarts PRGV from zero, so
   // that fit crossed a discontinuity and reported a rising ETA
   // on a healthy rip. We only ever show the measured figure.
@@ -168,8 +168,8 @@ describe("estimatedCompletionText", () => {
 
 describe("etaTrendText", () => {
   it("speaks only for a rising ETA", () => {
-    // 49 of 722 progress lines on a flawless Blu-ray reported a
-    // rising ETA. Saying it is right; alarming is not, and
+    // A minority of progress lines on a flawless Blu-ray reported
+    // a rising ETA. Saying it is right; alarming is not, and
     // "falling"/"steady" are what every healthy rip does.
     expect(etaTrendText("rising")).toBe("ETA rising")
     expect(etaTrendText("falling")).toBe("")
@@ -366,7 +366,7 @@ describe("ripWarningLines", () => {
  * The one control the UI derives rather than renders.
  *
  * The safety half of these tests is the important half:
- * `docs/eject-and-durable-bay-state.md` §2 makes refusing a
+ * `docs/decisions/2026-07-26-operator-triggered-eject-over-mqtt.md` makes refusing a
  * mid-rip tray command the FIRST branch of `decideTrayBayAction`,
  * and the daemon would refuse one regardless — but a button that
  * exists only to be refused is a button somebody eventually
@@ -471,7 +471,7 @@ describe("trayActionsFor", () => {
  *
  * There are only two, and neither is the tray: whether a disc was
  * read, and what rip-deck last did to the bay. Tray POSITION is
- * unknowable (`docs/eject-and-durable-bay-state.md` §2), so the
+ * unknowable (`docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md`), so the
  * whole of the toggle's correctness is this table — which is why
  * it is enumerated rather than sampled.
  */
@@ -491,9 +491,9 @@ describe("nextTrayCommandFor", () => {
     // drive cannot read a disc through an open drawer, so a disc
     // means the tray is shut.
     //
-    // The tower disagrees. Measured 2026-07-27 against the live
-    // rack: `open_trays` opened bays 7, 8 and 9, and all
-    // three went on reporting a disc afterwards. Under the old
+    // Real hardware disagrees. Measured on real hardware:
+    // `open_trays` opened loaded bays, and they went on
+    // reporting a disc afterwards. Under the old
     // rule the toggle offers `open_bay` forever and can never
     // send its second press — which is the whole feature the
     // owner asked for ("pushing eject again should close it").
@@ -619,9 +619,9 @@ describe("trayReportToActionResult", () => {
     result: TrayCommandReport["bays"][number]["result"],
     detail: string,
   ) => ({
-    drive_id: "usb-3-1-2-3-6-5-7",
+    drive_id: "usb-7-4-3-4-6-5-7",
     bay: 7,
-    label: "07 - Pioneer BDR-211M",
+    label: "07 - Example BD-X300",
     result,
     detail,
   })
@@ -629,7 +629,7 @@ describe("trayReportToActionResult", () => {
   it("counts an opened tray as a success", () => {
     expect(
       trayReportToActionResult({
-        driveId: "usb-3-1-2-3-6-5-7",
+        driveId: "usb-7-4-3-4-6-5-7",
         report: buildReport([
           bayReport("opened", "the tray is open"),
         ]),
@@ -650,7 +650,7 @@ describe("trayReportToActionResult", () => {
 
     expect(
       trayReportToActionResult({
-        driveId: "usb-3-1-2-3-6-5-7",
+        driveId: "usb-7-4-3-4-6-5-7",
         report: buildReport([
           bayReport("refused_ripping", detail),
         ]),
@@ -661,7 +661,7 @@ describe("trayReportToActionResult", () => {
   it("keeps a skip's own words rather than the summary", () => {
     expect(
       trayReportToActionResult({
-        driveId: "usb-3-1-2-3-6-5-7",
+        driveId: "usb-7-4-3-4-6-5-7",
         report: buildReport([
           bayReport(
             "skipped_no_disc",
@@ -680,7 +680,7 @@ describe("trayReportToActionResult", () => {
     // so its one sentence is all there is to show.
     expect(
       trayReportToActionResult({
-        driveId: "usb-3-1-2-3-6-5-7",
+        driveId: "usb-7-4-3-4-6-5-7",
         report: {
           ...buildReport([]),
           is_accepted: false,
@@ -743,8 +743,8 @@ describe("isBayHeld", () => {
 })
 
 /**
- * The conflation that put three finished backups under a red
- * banner on the live rack.
+ * The conflation that once put three finished backups under a
+ * red banner.
  *
  * `towerFeed` stamps `unknown` on every bay it did not measure —
  * deliberately, and its header explains at length why `ok` there
@@ -894,8 +894,8 @@ describe("bayActionsFor", () => {
     actions: ["retry_in_another_drive"],
   })
 
-  // ⚠️ The dangerous one. This fired on three completed,
-  // verified, 225 GB backups at once on the live rack, and
+  // ⚠️ The dangerous one. This once fired on three completed,
+  // verified backups at once, and
   // pressing it is the duplicate rip the bay ledger was built to
   // prevent.
   it("never offers a re-rip on a finished job", () => {

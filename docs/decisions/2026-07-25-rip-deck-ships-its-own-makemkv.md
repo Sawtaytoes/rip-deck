@@ -3,7 +3,8 @@
 Status: Accepted
 Date: 2026-07-25
 Type: architecture / deployment
-Supersedes: HANDOFF §3.0's four costed options; closes open question 6
+Supersedes: an earlier private handoff's four costed options; closes its open question 6
+Superseded by: —
 
 ## Decision
 
@@ -12,10 +13,9 @@ Supersedes: HANDOFF §3.0's four costed options; closes open question 6
 
 - `/opt/makemkv` is copied from `ghcr.io/jlesage/makemkv` into a `node` base in
   a multi-stage build. See `Dockerfile`.
-- The MakeMKV key lives in a **rip-deck-owned copy** of the config directory at
-  `/srv/rip-deck/makemkv`, mounted at `/config` with
-  `HOME=/config`. It is copied from the standalone `makemkv` app rather than
-  from ARM, and never written to the live app's own config.
+- The MakeMKV key lives in a **rip-deck-owned copy** of the config directory,
+  mounted at `/config` with `HOME=/config`. It is copied from a separate MakeMKV
+  install rather than from ARM, and never written to that install's own config.
 - Drives reach the container via `--device-cgroup-rule` plus a `/dev` bind,
   **never a fixed `devices:` list** — the owner powers the tower independently,
   and Docker refuses to start a container naming a missing device node (F3).
@@ -29,8 +29,9 @@ remote invocation, but nothing configured here sets it.
 ## Context
 
 Stage 3's code was finished on 2026-07-24 and could not be run at all. The
-blocker, recorded as HANDOFF §3.0: `makemkvcon` existed only inside ARM's
-container, Tower has no `node`, and the agent container has no `docker` CLI.
+blocker, recorded in an earlier private handoff: `makemkvcon` existed only
+inside ARM's container, the host has no `node`, and the agent container has no
+`docker` CLI.
 Four options were costed, three of which borrowed ARM's container.
 
 By 2026-07-25 the owner had powered the tower on, **disabled the
@@ -41,7 +42,7 @@ exists, only its viewer.
 
 Two other things were true and made this cheap:
 
-- A standalone `makemkv` TrueNAS app (jlesage v26.07.2) was already installed,
+- A separate MakeMKV install was already present,
   with **its own permanent key**, so nothing had to be taken from ARM.
 - `/opt/makemkv` is **self-contained**. It ships its own glibc loader and
   libraries under `/opt/makemkv/lib` and resolves through them, so it
@@ -64,8 +65,8 @@ Two other things were true and made this cheap:
 
 ## Evidence
 
-Owner, 2026-07-25, choosing between a sidecar, reconfiguring the `makemkv` app,
-and building the image: **"Build the real rip-deck image now."** Framing in the
+Owner, 2026-07-25, choosing between a sidecar, reconfiguring the separate MakeMKV
+install, and building the image: **"Build the real rip-deck image now."** Framing in the
 same session: *"I turned on the optical ripper tower and disabled
 automatic-ripping-machine to stop it from auto-ripping. We don't even need the
 container running at all. I'd like to see how ours does."*
@@ -81,7 +82,7 @@ running from it.
   build.
 - `CMD` is `sleep infinity` because Stage 3 is a manual `docker exec rip-deck
   rip-deck rip --slot N`. The daemon entrypoint replaces it.
-- The image is local to Tower. J1 wants it in `example.com`
-  under a TrueNAS custom-compose app.
+- The image is local to the host. It should move to a registry, under a
+  TrueNAS custom-compose app.
 - Key refresh (open question 1) is unchanged by this: the key is still a copied
   file, not something `rip-deck` can renew on its own.

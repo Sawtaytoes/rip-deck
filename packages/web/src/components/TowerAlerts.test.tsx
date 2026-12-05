@@ -21,10 +21,10 @@ const buildAlert = (
   is_announceable: true,
   drive_ids: ["usb-a", "usb-b", "usb-c", "usb-d"],
   labels: [
-    "04 - Pioneer BDR-211M",
-    "05 - Pioneer BDR-211M",
-    "06 - Pioneer BDR-211M",
-    "07 - Pioneer BDR-211M",
+    "04 - Example BD-X300",
+    "05 - Example BD-X300",
+    "06 - Example BD-X300",
+    "07 - Example BD-X300",
   ],
   ...overrides,
 })
@@ -50,7 +50,7 @@ describe("TowerAlerts", () => {
           buildAlert({
             verdict: "disc_dirty",
             drive_ids: ["usb-a"],
-            labels: ["02 - Pioneer BDR-211M"],
+            labels: ["02 - Example BD-X300"],
           }),
         ]}
       />,

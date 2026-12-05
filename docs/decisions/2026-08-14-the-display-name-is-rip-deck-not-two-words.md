@@ -24,11 +24,9 @@ HA entity ids do not move: HA slugifies `Rip-Deck` and `Rip Deck` alike to
 
 ## Context
 
-This is the fleet-wide rule, not a Rip-Deck-only preference — see the
-cross-cutting record in the workspace root,
-`docs/decisions/2026-08-14-product-display-names-are-hyphenated-title-case.md`,
-which does the same for QueuePilot, Mux-Magic, Gallery-Downloader and
-Image-Viewer.
+This is the fleet-wide rule, not a Rip-Deck-only preference: every product's
+display name is its hyphenated identifier in title case, and the owner's other
+apps follow it too.
 
 ## Why
 
@@ -38,6 +36,6 @@ it made the display name stop looking like the identifier it names.
 ## Evidence
 
 Owner, 2026-08-14: *"other ones should be Rip-Deck, Mux-Magic,
-Gallery-Downloader, Image-Viewer, etc."*, and on the HA strings specifically:
+[app names removed], etc."*, and on the HA strings specifically:
 *"I don't think I ever told you to lowercase the name in HA MQTT. That's on
 you."*

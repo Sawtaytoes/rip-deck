@@ -65,7 +65,7 @@ describe("telling a leftover from a finished rip", () => {
 
   it("⚠️ claims NOTHING that is a finished rip", () => {
     // The delete endpoint's safety rests on this. The
-    // destination dataset holds 700+ finished rips beside the
+    // destination dataset holds hundreds of finished rips beside the
     // leftovers, and a false positive here is a deletable one.
     for (const name of [
       "[BACKUP] Larkham (1950) - Blu-ray",
@@ -85,8 +85,7 @@ describe("telling a leftover from a finished rip", () => {
 describe("saying whether a rip finished", () => {
   it("⚠️ names the EMPTY folder as the safe one to clear", () => {
     // The MSG:5068 signature: makemkvcon refused a destination
-    // Rip Deck had pre-created, exited 0 and wrote nothing. Four
-    // of these appeared on 2026-08-26.
+    // Rip Deck had pre-created, exited 0 and wrote nothing.
     const described = describeLeftover({
       lockReason: null,
       kind: "incomplete",
@@ -355,11 +354,11 @@ describe("refusing to touch a rip that is RUNNING", () => {
 })
 
 /**
- * ⚠️ **Every one of these is a way to lose 8 GB.** The rename
- * control exists because a Hero Squadron box set carries wrong
- * and inconsistent UDF volume labels, and two discs share one
+ * ⚠️ **Every one of these is a way to lose a full disc.** The
+ * rename control exists because a box set can carry wrong and
+ * inconsistent UDF volume labels, and two discs can share one
  * label outright — so the operator retypes a name by hand, into
- * a directory holding 700-odd finished rips. Each refusal below
+ * a directory holding hundreds of finished rips. Each refusal below
  * is one keystroke away from being pressed for real.
  */
 describe("refusing a rename", () => {
@@ -370,7 +369,8 @@ describe("refusing a rename", () => {
     expect(
       refusalToRenameLeftover({
         liveRips: NO_LIVE_RIPS,
-        newName: "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD.iso",
+        newName:
+          "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD.iso",
         path: leftover,
         rootPath: root,
       }),
@@ -384,7 +384,8 @@ describe("refusing a rename", () => {
     expect(
       refusalToRenameLeftover({
         liveRips: NO_LIVE_RIPS,
-        newName: "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
+        newName:
+          "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
         path: leftover,
         rootPath: root,
       }),
@@ -535,33 +536,42 @@ describe("refusing a rename", () => {
 
 describe("keeping the .iso suffix on a renamed DVD", () => {
   it("⚠️ appends .iso when the rip is a FILE and the name omits it", () => {
-    // A DVD backup is one ISO file. An extension-less 8 GB image
+    // A DVD backup is one ISO file. An extension-less disc image
     // is what Windows offers to open in a text editor and what
     // no scanner recognises.
     expect(
       renamedLeftoverName({
         isFile: true,
-        newName: "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
+        newName:
+          "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
       }),
-    ).toBe("[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD.iso")
+    ).toBe(
+      "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD.iso",
+    )
   })
 
   it("does not double the suffix when the name already has it", () => {
     expect(
       renamedLeftoverName({
         isFile: true,
-        newName: "[BACKUP] Sample Cartoon Hero Squadron - DVD.iso",
+        newName:
+          "[BACKUP] Sample Cartoon Hero Squadron - DVD.iso",
       }),
-    ).toBe("[BACKUP] Sample Cartoon Hero Squadron - DVD.iso")
+    ).toBe(
+      "[BACKUP] Sample Cartoon Hero Squadron - DVD.iso",
+    )
   })
 
   it("accepts an upper-case .ISO as already suffixed", () => {
     expect(
       renamedLeftoverName({
         isFile: true,
-        newName: "[BACKUP] Sample Cartoon Hero Squadron - DVD.ISO",
+        newName:
+          "[BACKUP] Sample Cartoon Hero Squadron - DVD.ISO",
       }),
-    ).toBe("[BACKUP] Sample Cartoon Hero Squadron - DVD.ISO")
+    ).toBe(
+      "[BACKUP] Sample Cartoon Hero Squadron - DVD.ISO",
+    )
   })
 
   it("⚠️ leaves a DIRECTORY alone — a Blu-ray takes no suffix", () => {
@@ -814,8 +824,8 @@ describe("a live rip, on a real filesystem", () => {
 
 /**
  * ⚠️ **The clobber test is the one that matters.** The reason to
- * rename is a name collision, so resolving one by overwriting an
- * 8 GB ISO with another 8 GB ISO would be the worst thing this
+ * rename is a name collision, so resolving one by overwriting a
+ * full-disc ISO with another one would be the worst thing this
  * code could do. It cannot be a pure test: "is something already
  * there" is a filesystem fact.
  */
@@ -840,14 +850,18 @@ describe("renaming, on a real filesystem", () => {
 
     const renamed = await renameLeftover({
       liveRips: NO_LIVE_RIPS,
-      newName: "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
+      newName:
+        "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
       path: marked,
       rootPath: tmpRoot,
     })
 
     expect(renamed.isRenamed).toBe(true)
     expect(renamed.path).toBe(
-      join(tmpRoot, "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD"),
+      join(
+        tmpRoot,
+        "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
+      ),
     )
 
     // It is out of the panel now, because the new name is not a
@@ -913,7 +927,8 @@ describe("renaming, on a real filesystem", () => {
 
     const renamed = await renameLeftover({
       liveRips: NO_LIVE_RIPS,
-      newName: "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 1 - DVD",
+      newName:
+        "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 1 - DVD",
       path: image,
       rootPath: tmpRoot,
     })

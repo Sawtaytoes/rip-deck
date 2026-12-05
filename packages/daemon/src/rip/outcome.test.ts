@@ -38,10 +38,10 @@ const COPY_COMPLETE_THREE =
   '"Copy complete. %1 titles saved.","3"'
 
 /**
- * The lines below are TRANSCRIBED from real captures, not
- * invented, except for placeholders. `CSS_PROBE_ERROR` is the
- * one MSG:2003 in bay 1's capture of 2026-08-27, with the
- * drive's serial and the read offset replaced by made-up values.
+ * The lines below are in the shape of real captures; the values
+ * are placeholders. `CSS_PROBE_ERROR` is shaped like the one
+ * MSG:2003 in a real capture, with the drive's model, serial,
+ * and read offset replaced by made-up values.
  */
 const BACKUP_STARTED =
   'MSG:5072,131072,1,"Backing up disc into folder ' +
@@ -83,11 +83,11 @@ const HASH_CHECK_FAILED =
 const CSS_PROBE_ERROR =
   "MSG:2003,0,3,\"Error 'Scsi error - ILLEGAL REQUEST:READ " +
   "OF SCRAMBLED SECTOR WITHOUT AUTHENTICATION' occurred " +
-  "while reading 'BD-RE ASUS BW-16D1HT 3.02 EXAMPLE00001' at " +
-  "offset '524288'\",\"Error '%1' occurred while reading " +
+  "while reading 'BD-RE EXAMPLE BD-U100 2.00 EXAMPLE00001' at " +
+  "offset '1048576'\",\"Error '%1' occurred while reading " +
   "'%2' at offset '%3'\",\"Scsi error - ILLEGAL " +
   'REQUEST:READ OF SCRAMBLED SECTOR WITHOUT AUTHENTICATION",' +
-  '"BD-RE ASUS BW-16D1HT 3.02 EXAMPLE00001","524288"'
+  '"BD-RE EXAMPLE BD-U100 2.00 EXAMPLE00001","1048576"'
 
 const READ_ERROR =
   "MSG:2003,16,3,\"Error 'Scsi error - MEDIUM ERROR:" +
@@ -311,10 +311,10 @@ describe("parser health", () => {
 })
 
 describe("backup mode proves itself differently", () => {
-  // The false negative that cost a real 33 GB rip, 2026-07-25.
+  // The false negative that cost a real rip.
   // `backup` writes a disc structure rather than titles, so it
   // never emits MSG:5004 — and the success test demanded one.
-  // Result: 24m29s, exit 0, zero read errors, a complete BDMV on
+  // Result: exit 0, zero read errors, a complete BDMV on
   // the dataset, reported as FAILED.
   //
   // That is the mirror image of ARM's #1298, and just as
@@ -413,8 +413,8 @@ describe("backup mode proves itself differently", () => {
   })
 
   it("fails a backup MakeMKV itself said failed, exit 0 and all", () => {
-    // `MSG:5069` / `MSG:5080`. Four DVDs of one series emitted this pair
-    // on 2026-08-26, exited 0, and nothing in rip-deck read
+    // `MSG:5069` / `MSG:5080`. Real DVD backups emitted this pair,
+    // exited 0, and nothing in rip-deck read
     // either code — `isRipSuccessful`'s `hasFailureMessage`
     // input had no producer at all until now.
     const summary = summariseRip({
@@ -439,9 +439,9 @@ describe("backup mode proves itself differently", () => {
 
 describe("the CSS handshake probe is not a read error", () => {
   it("ignores a scrambled-sector error raised before the backup starts", () => {
-    // The line off bay 1 on 2026-08-27 (offset made up),
-    // before MSG:5072. Every CSS DVD produces one. Counting it
-    // badged a perfect 8 GB backup `fail`.
+    // The probe line (values made up), before MSG:5072. Every
+    // CSS DVD produces one. Counting it badged a perfect backup
+    // `fail`.
     const observations = fold([
       CSS_PROBE_ERROR,
       BACKUP_STARTED,
@@ -486,8 +486,8 @@ describe("the CSS handshake probe is not a read error", () => {
     expect(observations.cssProbeErrorCount).toBe(0)
   })
 
-  it("reads the real bay-1 capture as one clean warning-free rip", () => {
-    // End to end over sanitized lines in the order the live tower
+  it("reads a sanitized capture as one clean warning-free rip", () => {
+    // End to end over sanitized lines in the order a real rip
     // produced them: one CSS probe error, the backup, `Backup done`
     // twice. The values are placeholders. The daemon badged this `fail`.
     const observations = fold([
@@ -531,8 +531,8 @@ describe("what a read-error warning actually says", () => {
   it("refuses to claim MakeMKV recovered, and says why", () => {
     // The owner asked whether MakeMKV worked around the error.
     // Robot mode carries no retry, recovery or zero-fill
-    // message — the whole 1.18.4 catalogue was read for one on
-    // 2026-08-27 — so the sentence states the gap instead of
+    // message — the whole 1.18.4 catalogue was read for one —
+    // so the sentence states the gap instead of
     // inventing a signal.
     const message = warningOf([BACKUP_STARTED, READ_ERROR])
 
@@ -586,8 +586,8 @@ describe("what a read-error warning actually says", () => {
  * The hub disconnected, and every drive under it left the bus
  * mid-rip. The lines below have the shape of real `*.robot.log`
  * lines: the error strings, message codes, and flags are
- * MakeMKV's own. The offsets, file names, drive names, and the
- * output folder are made up.
+ * MakeMKV's own. The offsets, file names, drive names, failure
+ * counts, and the output folder's suffix are made up.
  *
  * Before this rule, every one of those rips was `read_errors`, and
  * the health engine called the discs scratched or unreadable.

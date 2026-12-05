@@ -17,7 +17,7 @@ import type {
 } from "../types"
 import { useTrayCommand } from "./useTrayCommand"
 
-const DRIVE_ID = "usb-3-1-2-3-6-5-7"
+const DRIVE_ID = "usb-7-4-3-4-6-5-7"
 
 const buildReport = (
   overrides: Partial<TrayCommandReport> = {},
@@ -40,7 +40,7 @@ const buildReport = (
     {
       drive_id: DRIVE_ID,
       bay: 7,
-      label: "07 - Pioneer BDR-211M",
+      label: "07 - Example BD-X300",
       result: "opened",
       detail: "the tray is open",
     },
@@ -57,7 +57,7 @@ const buildBayReport = (input: {
       {
         drive_id: DRIVE_ID,
         bay: 7,
-        label: "07 - Pioneer BDR-211M",
+        label: "07 - Example BD-X300",
         result: input.result,
         detail: input.detail,
       },
@@ -199,7 +199,7 @@ describe("useTrayCommand", () => {
    * only text explaining why is the bay's own `detail`. If that
    * sentence does not survive the trip to the caller, the owner
    * sees a control that did nothing and never learns that it was
-   * protecting a 90 GB rip in progress.
+   * protecting a full-disc rip in progress.
    */
   it("delivers a refused bay's detail intact", async () => {
     const detail =

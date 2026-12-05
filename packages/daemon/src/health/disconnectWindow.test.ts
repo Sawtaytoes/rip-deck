@@ -10,6 +10,7 @@ import {
   untilAborted,
 } from "./disconnectWindow.ts"
 
+// Every USB port path in this file is made up.
 const disconnect = (
   usbPortPath: string,
   atMs: number,
@@ -76,7 +77,7 @@ describe("the window of recent lost drives", () => {
     const window = createDisconnectWindow()
     const first = disconnect("6-3.2.3.1", 1_000_000)
     const second = disconnect("6-3.2.3.2", 1_000_100)
-    const unrelated = disconnect("3-4.1", 1_000_050)
+    const unrelated = disconnect("9-2.1", 1_000_050)
 
     window.record(first)
     window.record(second)
@@ -161,7 +162,7 @@ describe("the window of recent lost drives", () => {
     const [before] = window.listEvents()
 
     window.record(
-      disconnect("3-4.1", 1_000_000 + 25 * 60 * 60 * 1000),
+      disconnect("9-2.1", 1_000_000 + 25 * 60 * 60 * 1000),
     )
 
     expect(window.listEvents()).toEqual([before])
@@ -202,7 +203,7 @@ describe("the window of recent lost drives", () => {
     window.record(disconnect("6-3.2.3.1", 1_000_000))
     window.record(disconnect("6-3.2.3.2", 1_000_100))
     window.record(
-      disconnect("3-4.1", 1_000_000 + 25 * 60 * 60 * 1000),
+      disconnect("9-2.1", 1_000_000 + 25 * 60 * 60 * 1000),
     )
 
     expect(window.listEvents()).toEqual([])
@@ -213,8 +214,8 @@ describe("the window of recent lost drives", () => {
 
     byCount.record(disconnect("6-3.2.3.1", 1_000_000))
     byCount.record(disconnect("6-3.2.3.2", 1_000_100))
-    byCount.record(disconnect("3-1.2", 2_000_000))
-    byCount.record(disconnect("3-2.2", 3_000_000))
+    byCount.record(disconnect("7-4.3", 2_000_000))
+    byCount.record(disconnect("7-5.3", 3_000_000))
     byCount.record(disconnect("3-3.1", 4_000_000))
 
     expect(byCount.listEvents()).toEqual([])
@@ -305,7 +306,7 @@ describe("the window of recent lost drives", () => {
       physicalHubChain: ["1-4"],
     }
     // No companion read: its raw chain shares no path either.
-    const unread = disconnect("3-1.3.3", 1_000_200)
+    const unread = disconnect("7-4.4.4", 1_000_200)
 
     window.record(onHub)
     window.record(elsewhere)

@@ -25,7 +25,7 @@ Concretely:
   when no drive is on the bus, so a naive persist wrote an *empty* record set over
   the disk on every tower-off tick — erasing the memory of a disc left in a
   powered-off tower, so the next daemon re-ripped it (measured live: an
-  already-backed-up UHD disc would have re-ripped ~90 GB). The poll now
+  already-backed-up UHD disc would have been re-ripped in full). The poll now
   passes `isBlind` and an empty result is persisted only when a drive is present
   to have gone empty; an operator clear/rip keeps writing (it changed a known
   bay). Without this, the reminder below and the ledger's own re-rip protection

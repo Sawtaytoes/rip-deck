@@ -6,7 +6,7 @@ Type: safety / integration contract
 Supersedes: —
 Superseded by: —
 Amends: the standing "turn it off when you finish" rule in
-`HANDOFF.md` §0, which is a human remembering
+an earlier private handoff, which is a human remembering
 Reasoning corrected by:
 [`2026-07-26-operator-triggered-eject-over-mqtt.md`](2026-07-26-operator-triggered-eject-over-mqtt.md)
 — the sentence *"`rip-deck` never ejects"* below is too wide. The **decision** is
@@ -47,13 +47,12 @@ closed" is therefore true during a rip, after a rip, during a failure, and when
 a drive is empty. It separates none of those from each other; it is a constant
 wearing the costume of a condition.
 
-**It was measurably true and dangerous at the moment it was proposed.** On the
-live tower, 2026-07-26: all nine trays closed, three discs actively ripping (one
-Blu-ray at 84%, two UHDs at ~16%). Wired as stated, the automation's second
-branch would have been true at that instant and would have cut mains power to
-three rips in progress, two of them an hour from completion. Two 90 GB UHD
-backups and a Blu-ray, lost to a condition that was supposed to be a
-convenience.
+**It was measurably true and dangerous at the moment it was proposed.** On real
+hardware, all nine trays were closed while several discs were actively ripping.
+Wired as stated, the automation's second branch would have been true at that
+instant and would have cut mains power to rips in progress, some of them an
+hour from completion. Full UHD and Blu-ray backups, lost to a condition that
+was supposed to be a convenience.
 
 **"Idle" has to mean work, and work has to be positively reported.** A rip in
 progress moves no bay state for an hour, so change-detection alone would have
@@ -73,8 +72,8 @@ mechanical rather than aspirational.
 Owner, 2026-07-26: *"If no rips or drive changes in X time, or all drives closed
 now, then shut off tower."*
 
-Live tower state at the time of writing, reported by the session lead:
-nine trays closed and three rips in flight, with more than an hour left.
+Tower state at the time of writing, reported by the session lead:
+all nine trays closed and several rips in flight, with more than an hour left.
 
 `AGENTS.md` hard constraint: *"Fail closed on ambiguity. An unidentified disc
 stays in the drive and is marked needs-attention. **Never eject-loop** — that is
@@ -85,7 +84,7 @@ the root cause of the flap-storm that killed valid rips on other drives."*
 - **A stopped daemon means a tower that stays on.** If the owner stops
   `rip-deck watch` and expects the tower to power itself off, it will not. That
   is the trade this decision makes, and it is the right way round: the failure
-  mode is a wasted 30 W, not three destroyed rips.
+  mode is a wasted 30 W, not destroyed rips.
 - **The window is tunable from the UI, not from YAML** —
   the idle-timeout helper. If the owner finds himself
   editing the automation to change the timing, the helper is wrong, not the

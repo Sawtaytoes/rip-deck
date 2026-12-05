@@ -40,8 +40,8 @@ import type {
 /**
  * Mock data source — bundled fixtures, NO backend required.
  *
- * Ported from the ARM viewer's `mockDataSource.ts`, keeping the
- * two things HANDOFF §8 says to keep: the module-level mutable
+ * Ported from the ARM viewer's `mockDataSource.ts`, keeping two
+ * things on purpose: the module-level mutable
  * drift state, so successive polls look alive, and `minsAgo()`
  * emitting LOCAL wall-clock, because the daemon's
  * `formatLocalTimestamp` does too and a `toISOString()` here
@@ -72,8 +72,7 @@ import type {
  *  - ZERO drives present, which is normal (F3) — the tower is
  *    switched off — and must never paint the rack red.
  *  - discs HELD at startup beside a genuinely FAILED rip, the
- *    pair this dashboard most has to keep apart, and the exact
- *    state the owner's tower is in right now.
+ *    pair this dashboard most has to keep apart.
  */
 
 const HOST_LABEL = "tower"
@@ -96,14 +95,14 @@ const UNKNOWN_AT_STARTUP_DETAIL =
   "started, and Rip Deck has no bay memory at all yet — so it " +
   "cannot tell a fresh disc from one the last daemon already " +
   "ripped. Refusing to rip it again on a guess: a duplicate " +
-  "90 GB backup costs hours and this costs a button press. " +
+  "backup costs hours and this costs a button press. " +
   "Press Rip to rip it anyway, or take the disc out if it is " +
   "already backed up. Happens once per state directory."
 
 /**
  * A little in-memory state so successive polls look alive.
  *
- * Module-level and mutable on purpose (HANDOFF §8): a mock that
+ * Module-level and mutable on purpose: a mock that
  * returns the identical document every poll cannot show that the
  * bar moves, and "the bar moves" is most of what a rip dashboard
  * has to get right.
@@ -123,7 +122,7 @@ const drift = {
    * Opening one makes the bay read EMPTY, and after
    * `rearmEmptyObservations` (~10 s) the watcher re-arms it —
    * which is the documented manual override for a held disc
-   * (`docs/eject-and-durable-bay-state.md` §4). The mock does it
+   * (`docs/decisions/2026-07-26-bay-memory-survives-a-restart.md`). The mock does it
    * instantly rather than modelling ten seconds of polling, so
    * the escape hatch can actually be clicked here.
    */
@@ -148,7 +147,7 @@ const drift = {
    * `clear_loaded` press drops a bay out of the reminder even
    * though its drive still reports the disc, because on this
    * hardware it reports it for as long as it stays powered
-   * ([decision](docs/decisions/2026-08-20-mark-as-taken-out-trusts-the-operator-over-the-drive.md)).
+   * ([decision](../../../../docs/decisions/2026-08-20-mark-as-taken-out-trusts-the-operator-over-the-drive.md)).
    * Display-only here too — the bay's own card is untouched.
    */
   loadedDismissed: new Set<string>(),
@@ -226,13 +225,13 @@ const driveSlug = (driveId: string): string =>
   driveId.toLowerCase().replace(/[^a-z0-9]+/g, "_")
 
 const bayLabel = (bay: number): string =>
-  `${pad(bay)} - Pioneer BDR-211M`
+  `${pad(bay)} - Example BD-X300`
 
 const bayDriveId = (bay: number): string =>
-  `usb-3-1-2-3-6-5-${bay}`
+  `usb-7-4-3-4-6-5-${bay}`
 
 const devPathOf = (bay: number): string =>
-  `/dev/sr${9 - bay}`
+  `/dev/sr${bay - 1}`
 
 /**
  * `armView.toArmKind` — `cd` is ARM's `music`, `cd_rom` is
@@ -377,8 +376,8 @@ const projectBay = (
     mount: devPath,
     current: null,
     previous: null,
-    maker: "PIONEER",
-    model: "BD-RW BDR-211M",
+    maker: "EXAMPLE",
+    model: "BD-RW BD-X300",
     serial_id: `FIXTURE00${bay.bay}`,
     drive_id: driveId,
     bay: bay.bay,
@@ -946,7 +945,7 @@ const buildHubFault = (): RipDeckState => {
               verdictKind: "hub_fault" as VerdictKind,
               confidence: "confirmed" as VerdictConfidence,
               evidence: [
-                "4 drives under hub 3-1.2.3.6 stopped " +
+                "4 drives under hub 7-4.3.4.6 stopped " +
                   "together within 60s",
               ],
               etaSeconds: null,
@@ -999,14 +998,13 @@ const buildUsbFlap = (): RipDeckState => {
         "reconnecting. Discs cannot be read reliably while this " +
         "is happening — a drive that flaps mid-read is why a " +
         'disc lands as "could not read a name". Try a different ' +
-        "USB cable or port; a passive extension, or two cables " +
-        "joined, is the usual cause.",
+        "USB cable or port, and avoid unpowered extension cables.",
       confidence: "confirmed",
       is_announceable: false,
-      drive_ids: ["3-2.5", "3-2.6"],
+      drive_ids: ["7-5.6", "7-5.7"],
       labels: [
-        "07 - Pioneer BDR-211M",
-        "08 - Pioneer BDR-211M",
+        "07 - Example BD-X300",
+        "08 - Example BD-X300",
       ],
     },
   })
@@ -1074,7 +1072,7 @@ const buildRisingEta = (): RipDeckState =>
           totalFraction: 0.11,
           etaSeconds: 5_400,
           etaTrend: "rising",
-          throughputBytesPerSec: 15.5 * 1024 * 1024,
+          throughputBytesPerSec: 15 * 1024 * 1024,
         },
       },
       ...idleBays([4, 5, 6, 7, 8, 9]),
@@ -1110,13 +1108,12 @@ const buildQuarantined = (): RipDeckState =>
 /**
  * Three discs held at startup, and one that actually failed.
  *
- * ⚠️ Not a hypothetical: this is the owner's tower on
- * 2026-07-26. `rip-deck:0.4.0` came up with the three finished discs
- * still in bays 7–9, found no `bays.json`, and took
- * `adoptBayAtStartup`'s fail-closed branch on all three — held,
- * flagged, not ripped. That is the intended outcome and it is
- * what stopped 225 GB of duplicate ripping
- * (`docs/eject-and-durable-bay-state.md` §5).
+ * Not a hypothetical: a restart with finished discs still
+ * loaded and no `bays.json` takes `adoptBayAtStartup`'s
+ * fail-closed branch on every one of them — held, flagged, not
+ * ripped. That is the intended outcome and it is what stops
+ * duplicate ripping
+ * (`docs/decisions/2026-07-26-bay-memory-survives-a-restart.md`).
  *
  * Bay 1 carries a genuinely FAILED rip on purpose. These two
  * states are the pair this dashboard most has to keep apart, and
@@ -1203,10 +1200,9 @@ const buildHeldAtStartup = (): RipDeckState =>
 /**
  * Three rips that FINISHED, and that nothing measured.
  *
- * ⚠️ The live rack, 2026-07-26, `rip-deck:0.5.0`. Three
- * finished discs were successful, verified backups
- * adopted from the bay ledger, and this dashboard presented them
- * as a fault: a full-width red banner, a yellow "needs
+ * ⚠️ Three finished discs that were successful, verified
+ * backups adopted from the bay ledger were once presented by
+ * this dashboard as a fault: a full-width red banner, a yellow "needs
  * attention" heading, and a **Retry in another drive** button on
  * each — an invitation to re-rip the exact discs the ledger
  * exists to protect.
@@ -1240,7 +1236,7 @@ const buildUnmeasuredBay = (bay: number): MockBay => ({
     ],
     totalFraction: 1,
     // The ledger recorded no stage. The default would put
-    // "Saving file 3 of 78" on a rip that finished last night.
+    // "Saving file 3 of 78" on a rip that finished earlier.
     currentLabel: null,
     totalLabel: null,
     throughputBytesPerSec: null,
@@ -1292,7 +1288,7 @@ const buildDataDiscs = (): RipDeckState =>
         bay: 2,
         job: {
           state: "completed",
-          title: "Classic Tone Sample Disc",
+          title: "Sampler Sound Library 2",
           discType: "cd_rom",
           totalFraction: 1,
           // ⚠️ Both nulled deliberately. The defaults are
@@ -1377,8 +1373,9 @@ export const createFixtureState = (
   }
 }
 
+/** An illustrative robot log in the shape of a real capture; values are made up. */
 const MOCK_LOG = `MSG:1005,0,1,"MakeMKV v1.18.1 started","%1 started","MakeMKV v1.18.1"
-DRV:0,2,999,12,"BD-RE PIONEER BD-RW BDR-211M 1.20","LARKHAM","/dev/sr0"
+DRV:0,2,999,12,"BD-RE EXAMPLE BD-RW BD-X300 1.00","LARKHAM","/dev/sr0"
 PRGT:0,5018,"Scanning CD-ROM devices"
 PRGV:0,0,65536
 PRGT:0,5085,"Decrypting"
@@ -1387,7 +1384,7 @@ PRGT:0,5069,"Copying file"
 PRGV:28180,28180,65536
 MSG:5072,0,1,"Backup done","%1","Backup done"
 # every PRGT stage restarts PRGV from zero — anything derived
-# across a stage boundary is two series added together (§2.4).`
+# across a stage boundary is two series added together.`
 
 const delay = <T>(value: T, ms = 120): Promise<T> =>
   new Promise((resolve) => {
@@ -1441,7 +1438,7 @@ const decideMockTrayResult = (input: {
   }
 
   // ⚠️ THE REFUSAL, first, exactly as the daemon orders it.
-  // Ejecting mid-rip destroys 90 GB and an hour, and it is
+  // Ejecting mid-rip destroys a full disc's rip, and it is
   // checked for every command kind including one an operator
   // aimed deliberately.
   if (TRAY_REFUSED_STATES.has(bay.state.state)) {
@@ -2253,13 +2250,14 @@ const MOCK_LIBRARY_NAMES = [
 ]
 
 /**
- * The fixture leftovers, and every one is a real shape:
+ * The fixture leftovers, and every one is a real shape (values are
+ * made up):
  *
  *  - a rip that is RUNNING RIGHT NOW, which lives in exactly the
  *    same `.rip-deck-incomplete-<uuid>` folder an abandoned one
  *    does and must be locked rather than offered,
  *  - an EMPTY incomplete folder, which is the MSG:5068 signature
- *    that stranded four DVDs on 2026-08-26, and
+ *    a failed DVD rip leaves behind, and
  *  - a duplicate landing, which is a FINISHED rip and must never
  *    be offered as safe.
  *
@@ -2278,7 +2276,7 @@ let mockLeftovers: Leftover[] = [
     name: ".rip-deck-incomplete-40000007-0000-4000-8000-000000000007",
     kind: "incomplete",
     occupied_name: null,
-    size_bytes: 31_900_000_000,
+    size_bytes: 30_000_000_000,
     disc_structure: "BDMV",
     modified_at_ms: 1_787_800_000_000,
     detail:
@@ -2312,7 +2310,7 @@ let mockLeftovers: Leftover[] = [
     name: "[BACKUP] Larkham (1950) - Blu-ray (rip-deck-duplicate-01234567)",
     kind: "duplicate",
     occupied_name: "[BACKUP] Larkham (1950) - Blu-ray",
-    size_bytes: 22_400_000_000,
+    size_bytes: 22_000_000_000,
     disc_structure: "BDMV",
     modified_at_ms: 1_787_600_000_000,
     detail:
@@ -2336,7 +2334,7 @@ let mockLeftovers: Leftover[] = [
     kind: "duplicate",
     occupied_name:
       "[BACKUP] Sample Cartoon Hero Squadron - DVD.iso",
-    size_bytes: 8_200_000_000,
+    size_bytes: 8_000_000_000,
     disc_structure: "ISO",
     modified_at_ms: 1_787_500_000_000,
     detail:
@@ -2355,16 +2353,17 @@ let mockLeftovers: Leftover[] = [
  * A month of finished rips, for `VITE_MOCK=1` and for the
  * history page's own stories.
  *
- * Deliberately mixed, because every one of these states is on
- * the real tower and each one renders differently:
+ * Deliberately mixed, because each of these states can happen
+ * and each one renders differently (values are made up):
  *
  *  - a clean Blu-ray with a name, a destination and a verdict;
  *  - a UHD that succeeded while the drive logged read errors —
  *    the case that must NEVER paint as healthy;
- *  - a DVD that failed with `empty_output` after 12 minutes;
+ *  - a DVD that failed with `empty_output` after ten minutes;
  *  - a bay flagged `needs_attention`, which is not a success;
  *  - two rebuilt rows from before the history log existed, with
- *    no disc name and no bay, because the tower was re-cabled.
+ *    no disc name and no bay, because a re-cabled tower moves
+ *    port paths.
  *
  * The dates are spread across three weeks so the date filter has
  * something to narrow.
@@ -2377,18 +2376,18 @@ const mockHistoryFinishedAt = (daysAgo: number): number =>
 const mockHistory: HistoryRip[] = [
   {
     job_uuid: "a0000013-0000-4000-8000-000000000013",
-    drive_id: "3-1.2.3.6.2",
+    drive_id: "7-4.3.4.6.5.5",
     bay: 5,
-    bay_name: "05 - Pioneer BDR-212U",
+    bay_name: "05 - Example BD-U100",
     disc_name: "THE ORBIT",
     is_named: true,
     disctype: "bluray",
     destination_path:
       "/media/Disc-Rips/The Orbit - Blu-ray",
-    size_bytes: 45_400_000_000,
-    started_at_ms: mockHistoryFinishedAt(1) - 1_830_000,
+    size_bytes: 45_000_000_000,
+    started_at_ms: mockHistoryFinishedAt(1) - 1_800_000,
     finished_at_ms: mockHistoryFinishedAt(1),
-    duration_ms: 1_830_000,
+    duration_ms: 1_800_000,
     outcome_kind: "completed",
     outcome_detail:
       "Backup at /media/Disc-Rips/The Orbit - Blu-ray.",
@@ -2397,24 +2396,24 @@ const mockHistory: HistoryRip[] = [
     verdict: "ok",
     verdict_message: "Reading normally.",
     read_error_count: 0,
-    throughput_bytes_per_sec: 24_800_000,
+    throughput_bytes_per_sec: 25_000_000,
     has_log: true,
     source: "live",
   },
   {
     job_uuid: "30000006-0000-4000-8000-000000000006",
-    drive_id: "3-1.2.3.6.1",
+    drive_id: "7-4.3.4.6.5.6",
     bay: 6,
-    bay_name: "06 - Pioneer BDR-211M",
+    bay_name: "06 - Example BD-X300",
     disc_name: "QUIET OPEN SEA - 4K",
     is_named: true,
     disctype: "uhd",
     destination_path:
       "/media/Disc-Rips/QUIET OPEN SEA - 4K",
-    size_bytes: 89_100_000_000,
-    started_at_ms: mockHistoryFinishedAt(2) - 5_120_000,
+    size_bytes: 80_000_000_000,
+    started_at_ms: mockHistoryFinishedAt(2) - 5_400_000,
     finished_at_ms: mockHistoryFinishedAt(2),
-    duration_ms: 5_120_000,
+    duration_ms: 5_400_000,
     // ⚠️ The row that proves the amber chip. Left as plain
     // `completed` it renders identically to the clean Blu-ray
     // above, so the fixture agreed with the bug.
@@ -2428,24 +2427,24 @@ const mockHistory: HistoryRip[] = [
     verdict: "disc_marginal_slow",
     verdict_message:
       "Read speed fell below this drive's own baseline.",
-    read_error_count: 14,
-    throughput_bytes_per_sec: 17_400_000,
+    read_error_count: 10,
+    throughput_bytes_per_sec: 15_000_000,
     has_log: true,
     source: "live",
   },
   {
     job_uuid: "60000008-0000-4000-8000-000000000008",
-    drive_id: "3-1.2.3.3",
+    drive_id: "7-4.3.4.6.5.7",
     bay: 7,
-    bay_name: "07 - Pioneer BDR-211M",
-    disc_name: "Sample_Cartoon_Hero_Squad_V6",
+    bay_name: "07 - Example BD-X300",
+    disc_name: "SAMPLE_SERIES_DISC_1",
     is_named: true,
     disctype: "dvd",
     destination_path: null,
-    size_bytes: 7_640_000_000,
-    started_at_ms: mockHistoryFinishedAt(3) - 726_000,
+    size_bytes: 7_000_000_000,
+    started_at_ms: mockHistoryFinishedAt(3) - 600_000,
     finished_at_ms: mockHistoryFinishedAt(3),
-    duration_ms: 726_000,
+    duration_ms: 600_000,
     outcome_kind: "failed",
     outcome_detail:
       "empty_output (makemkvcon exited 0 — the silent-success " +
@@ -2462,17 +2461,17 @@ const mockHistory: HistoryRip[] = [
   },
   {
     job_uuid: "90000012-0000-4000-8000-000000000012",
-    drive_id: "3-1.2.3.2",
+    drive_id: "7-4.3.4.6.5.8",
     bay: 8,
-    bay_name: "08 - Pioneer BDR-211M",
+    bay_name: "08 - Example BD-X300",
     disc_name: null,
     is_named: true,
     disctype: null,
     destination_path: null,
-    size_bytes: 8_190_000_000,
-    started_at_ms: mockHistoryFinishedAt(9) - 42_000,
+    size_bytes: 8_000_000_000,
+    started_at_ms: mockHistoryFinishedAt(9) - 40_000,
     finished_at_ms: mockHistoryFinishedAt(9),
-    duration_ms: 42_000,
+    duration_ms: 40_000,
     outcome_kind: "needs_attention",
     outcome_detail:
       "udev and sysfs disagree about what is in this drive, so " +
@@ -2488,17 +2487,17 @@ const mockHistory: HistoryRip[] = [
   },
   {
     job_uuid: "00000001-0000-4000-8000-000000000001",
-    drive_id: "3-2.5.7.2",
+    drive_id: "7-5.6.8.2",
     bay: null,
-    bay_name: "3-2.5.7.2",
+    bay_name: "7-5.6.8.2",
     disc_name: null,
     is_named: false,
     disctype: null,
     destination_path: null,
-    size_bytes: 96_930_000_000,
-    started_at_ms: mockHistoryFinishedAt(18) - 5_622_000,
+    size_bytes: 95_000_000_000,
+    started_at_ms: mockHistoryFinishedAt(18) - 5_400_000,
     finished_at_ms: mockHistoryFinishedAt(18),
-    duration_ms: 5_622_000,
+    duration_ms: 5_400_000,
     outcome_kind: "completed",
     outcome_detail:
       "Rebuilt from this rip's saved measurements. It finished.",
@@ -2507,23 +2506,23 @@ const mockHistory: HistoryRip[] = [
     verdict: "unknown",
     verdict_message: null,
     read_error_count: 0,
-    throughput_bytes_per_sec: 17_200_000,
+    throughput_bytes_per_sec: 20_000_000,
     has_log: true,
     source: "backfill",
   },
   {
     job_uuid: "20000004-0000-4000-8000-000000000004",
-    drive_id: "3-1.5.1",
+    drive_id: "7-4.6.2",
     bay: null,
-    bay_name: "3-1.5.1",
+    bay_name: "7-4.6.2",
     disc_name: null,
     is_named: false,
     disctype: null,
     destination_path: null,
-    size_bytes: 87_660_000_000,
-    started_at_ms: mockHistoryFinishedAt(24) - 2_610_000,
+    size_bytes: 85_000_000_000,
+    started_at_ms: mockHistoryFinishedAt(24) - 2_700_000,
     finished_at_ms: mockHistoryFinishedAt(24),
-    duration_ms: 2_610_000,
+    duration_ms: 2_700_000,
     outcome_kind: "failed",
     outcome_detail:
       "Rebuilt from this rip's saved measurements. It failed — " +

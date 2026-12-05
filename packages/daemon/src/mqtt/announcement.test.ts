@@ -16,12 +16,12 @@ import {
  * this repo: the job-announcement automation in Home
  * Assistant. Its spec says that replacing the disc pipeline
  * changes only the source topic — so if any of these fail, the
- * house speakers say the wrong thing.
+ * speakers say the wrong thing.
  */
 
 const job = (overrides: Partial<Job> = {}): Job => ({
   id: "job-1",
-  driveId: "usb-3-1-2-3-3",
+  driveId: "usb-7-4-3-4-3",
   state: "completed",
   startedAt: 0,
   finishedAt: 1,
@@ -51,7 +51,7 @@ describe("buildRipEventPayload — the HA contract", () => {
     const payload = buildRipEventPayload({
       job: job(),
       verdict: makeVerdict("ok", "confirmed", []),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
     })
 
     // The automation reads exactly these.
@@ -59,7 +59,7 @@ describe("buildRipEventPayload — the HA contract", () => {
     expect(payload.result).toBe("success")
     expect(payload.ok).toBe(true)
     expect(payload.disctype).toBe("bluray")
-    expect(payload.drive).toBe("07 - Pioneer BDR-211M")
+    expect(payload.drive).toBe("07 - Example BD-X300")
     expect(payload.health).toBe("ok")
   })
 
@@ -71,7 +71,7 @@ describe("buildRipEventPayload — the HA contract", () => {
         "confirmed",
         [],
       ),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
     })
 
     expect(payload.result).toBe("fail")
@@ -82,7 +82,7 @@ describe("buildRipEventPayload — the HA contract", () => {
     const payload = buildRipEventPayload({
       job: job({ state: "cancelled" }),
       verdict: makeVerdict("ok", "confirmed", []),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
     })
 
     expect(payload.ok).toBe(false)
@@ -92,7 +92,7 @@ describe("buildRipEventPayload — the HA contract", () => {
     const payload = buildRipEventPayload({
       job: job({ identity: null, state: "failed" }),
       verdict: makeVerdict("unknown", "confirmed", []),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
     })
 
     expect(payload.title).toBe("Unknown disc")
@@ -113,7 +113,7 @@ describe("toLegacyHealth", () => {
 
   it("maps real disc-surface faults to very_slow", () => {
     // These are the ones where "the disc may need cleaning" is
-    // the correct thing for the house to say.
+    // the correct thing for the speakers to say.
     expect(toLegacyHealth("disc_dirty")).toBe("very_slow")
     expect(toLegacyHealth("disc_scratched")).toBe(
       "very_slow",
@@ -157,25 +157,25 @@ describe("toLegacyHealth", () => {
  * The spoken half of the same contract.
  *
  * The written fields above are what a dashboard and a log read;
- * these are what the house speakers SAY, and the two failed
+ * these are what the speakers SAY, and the two failed
  * differently. The owner heard a drive model read out as a part
  * number, and heard "a rip failed" about a disc that never
  * failed — rip-deck had simply declined to name it
- * ([decision](docs/decisions/2026-07-30-spoken-and-written-messages-are-separate-fields.md)).
+ * ([decision](../../../../docs/decisions/2026-07-30-spoken-and-written-messages-are-separate-fields.md)).
  */
 describe("spoken_message — what the speakers say", () => {
   it("says the bay, never the drive model", () => {
     const payload = buildRipEventPayload({
       job: job(),
       verdict: makeVerdict("ok", "confirmed", []),
-      driveLabel: "09 - Pioneer BDR-211M",
+      driveLabel: "09 - Example BD-X300",
       bay: 9,
     })
 
-    // "zero nine dash Pioneer B D R two one one M" is what the
+    // "zero nine dash Example B D X three hundred" is what the
     // old line put through TTS.
-    expect(payload.spoken_message).not.toContain("Pioneer")
-    expect(payload.spoken_message).not.toContain("BDR")
+    expect(payload.spoken_message).not.toContain("Example")
+    expect(payload.spoken_message).not.toContain("X300")
     expect(payload.bay).toBe(9)
   })
 
@@ -188,7 +188,7 @@ describe("spoken_message — what the speakers say", () => {
     const payload = buildRipEventPayload({
       job: job({ state: "needs_attention" }),
       verdict: makeVerdict("unknown", "suspected", []),
-      driveLabel: "09 - Pioneer BDR-211M",
+      driveLabel: "09 - Example BD-X300",
       bay: 9,
     })
 
@@ -206,7 +206,7 @@ describe("spoken_message — what the speakers say", () => {
         "confirmed",
         [],
       ),
-      driveLabel: "09 - Pioneer BDR-211M",
+      driveLabel: "09 - Example BD-X300",
       bay: 9,
     })
 
@@ -220,7 +220,7 @@ describe("spoken_message — what the speakers say", () => {
       buildRipEventPayload({
         job: job(),
         verdict: makeVerdict("ok", "confirmed", []),
-        driveLabel: "09 - Pioneer BDR-211M",
+        driveLabel: "09 - Example BD-X300",
         bay: 9,
       }).spoken_message,
     ).toBe("The Showpiece finished ripping.")
@@ -230,7 +230,7 @@ describe("spoken_message — what the speakers say", () => {
     const nameless = buildRipEventPayload({
       job: job({ identity: null }),
       verdict: makeVerdict("ok", "confirmed", []),
-      driveLabel: "09 - Pioneer BDR-211M",
+      driveLabel: "09 - Example BD-X300",
       bay: 9,
     })
 
@@ -245,7 +245,7 @@ describe("spoken_message — what the speakers say", () => {
       buildRipEventPayload({
         job: job(),
         verdict: makeVerdict("disc_dirty", "confirmed", []),
-        driveLabel: "09 - Pioneer BDR-211M",
+        driveLabel: "09 - Example BD-X300",
         bay: 9,
       }).spoken_message,
     ).toBe(
@@ -261,14 +261,14 @@ describe("spoken_message — what the speakers say", () => {
     const payload = buildRipEventPayload({
       job: job({ state: "needs_attention" }),
       verdict: makeVerdict("unknown", "suspected", []),
-      driveLabel: "3-1.5.3",
+      driveLabel: "7-4.6.4",
       bay: null,
     })
 
     expect(payload.spoken_message).toBe(
       "A disc needs attention. Rip Deck did not rip it.",
     )
-    expect(payload.spoken_message).not.toContain("3-1.5")
+    expect(payload.spoken_message).not.toContain("7-4.6")
   })
 
   it("carries no backtick or CLI syntax, whatever happened", () => {
@@ -283,7 +283,7 @@ describe("spoken_message — what the speakers say", () => {
       const spoken = buildRipEventPayload({
         job: job({ state }),
         verdict: makeVerdict("unknown", "suspected", []),
-        driveLabel: "09 - Pioneer BDR-211M",
+        driveLabel: "09 - Example BD-X300",
         bay: 9,
       }).spoken_message
 

@@ -529,7 +529,7 @@ const missingKeyAlerts = {
     message: HUB_KEY_MESSAGE,
     evidence: [
       "4 drives under hub 6-3.2.3 left the USB bus within 30s",
-      "The common parent is the tower's shared USB extension and hub",
+      "The common parent is the shared upstream hub or cable",
       `${KEY_SENTENCE}, so it could not decrypt the video, and the drive left the USB bus. The disc is not at fault. MakeMKV's key has expired: refresh it first, then update the key database, then press Reset bay when the drive is back. Partial output KEPT at /made-up/incomplete`,
     ],
   },
@@ -540,7 +540,7 @@ const missingKeyAlerts = {
     message: HUB_KEY_MESSAGE,
     evidence: [
       "4 drives under hub 6-3.2.3 left the USB bus within 30s",
-      "The common parent is the tower's shared USB extension and hub",
+      "The common parent is the shared upstream hub or cable",
       `stall_timeout (makemkvcon exited 0 — the silent-success case ARM reports as a completed rip). ${KEY_SENTENCE}, so it could not decrypt the video, and the drive left the USB bus. The disc is not at fault. MakeMKV's key has expired: refresh it first, then update the key database, then press Reset bay when the drive is back. Partial output KEPT at /made-up/incomplete`,
     ],
   },

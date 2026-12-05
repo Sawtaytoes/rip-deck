@@ -3,8 +3,10 @@
 Status: Accepted
 Date: 2026-07-26
 Type: architecture / conventions
+Supersedes: —
+Superseded by: —
 Amends: the ⚠️ RxJS block in `AGENTS.md`, which described the alignment as an
-open decision, and the matching trap bullet in `docs/HANDOFF.md` §6
+open decision, and the matching trap bullet in an earlier private handoff
 
 ## Decision
 

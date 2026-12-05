@@ -5,7 +5,7 @@
 # start when the tower is off. See
 # docs/decisions/2026-07-28-rip-deck-is-a-truenas-custom-compose-app.md
 #
-# Adjust the volume host paths and the two `__FROM_ROOT_ENV__`
+# Adjust the volume host paths and the two `<set-me>`
 # placeholders (broker password, OMDb API key) for your environment;
 # supply them from your own secret store — never commit real values.
 services:
@@ -31,23 +31,23 @@ services:
       - /run/udev:/run/udev:ro
       - /sys/bus/usb/drivers/usb/unbind:/run/rip-deck-usb/unbind
       - /sys/bus/usb/drivers/usb/bind:/run/rip-deck-usb/bind
-      - /media/Disc-Rips:/media/Disc-Rips
-      - /srv/rip-deck/makemkv:/config
-      - /srv/rip-deck/state:/var/lib/rip-deck
+      - /path/to/rips:/media/Disc-Rips
+      - /path/to/makemkv-config:/config
+      - /path/to/state:/var/lib/rip-deck
       # The image contains example drives only. Copy config/drives.json to
       # this persistent host path and replace the examples with your tower.
-      - /srv/rip-deck/drives.json:/app/config/drives.json:ro
+      - /path/to/drives.json:/app/config/drives.json:ro
     environment:
       # Per-rip isolation spawns this same image, device-scoped, over
       # the mounted docker socket — so it must be the registry ref.
       # `:latest` matches the long-running container; the redeploy
       # force-pull leaves the freshest build on the host for the spawn.
       RIP_DECK_RIP_ISOLATION_IMAGE: ghcr.io/sawtaytoes/rip-deck:latest
-      RIP_DECK_RIP_ISOLATION_ARGS: "-v /media/Disc-Rips:/media/Disc-Rips -v /srv/rip-deck/makemkv:/config"
+      RIP_DECK_RIP_ISOLATION_ARGS: "-v /path/to/rips:/media/Disc-Rips -v /path/to/makemkv-config:/config"
       RIP_DECK_RIP_CACHE_MB: "1024"
       # Set true to identify unnamed discs after ripping instead.
       RIP_DECK_ALLOW_UNNAMED_DISCS: "false"
       RIP_DECK_MQTT_URL: mqtts://example.com:8883
       RIP_DECK_MQTT_USERNAME: example-mqtt-user
-      RIP_DECK_MQTT_PASSWORD: __FROM_ROOT_ENV__
-      RIP_DECK_OMDB_API_KEY: __FROM_ROOT_ENV__
+      RIP_DECK_MQTT_PASSWORD: <set-me>
+      RIP_DECK_OMDB_API_KEY: <set-me>

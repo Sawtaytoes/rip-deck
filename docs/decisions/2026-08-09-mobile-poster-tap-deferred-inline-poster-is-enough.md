@@ -32,7 +32,7 @@ fixtures leave `poster: null`, so PR after-shots showed light cards with titles
 and no art. On live data with OMDb, Current already mounts the thumb + Lightbox.
 
 A follow-up interaction redesign (tap → poster instead of logs) was mocked and
-devshared. Owner:
+shared as a preview. Owner:
 
 > If it already has the poster in Current, then we're good. It wasn't showing
 > that in your PR, so I didn't know it was there. Document that we might wanna

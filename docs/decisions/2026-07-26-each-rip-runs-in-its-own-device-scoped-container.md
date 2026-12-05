@@ -55,10 +55,9 @@ suppress it.
 That was survivable while `rip-deck rip` was one manual slot at a time. It is not
 survivable at the shape the owner has now asked for: **drop nine discs in, get
 nine rips.** Nine concurrent rips that each re-enumerate nine drives is 81 device
-probes contending over one 10-port hub reached through one long extension cable —
-the exact hardware that produced the original 17-minute "Scanning CD-ROM
-devices" hang at 0% CPU. One drive in SCSI error recovery would delay the start
-of all eight other rips.
+probes contending over the shared upstream hub or cable — the exact hardware
+that produced the original long "Scanning CD-ROM devices" hang at 0% CPU. One
+drive in SCSI error recovery would delay the start of every other rip.
 
 Two things made the fix cheap now and not before:
 
@@ -106,14 +105,14 @@ Two things made the fix cheap now and not before:
 
 ## Evidence
 
-The measurement this is built on, from the rip of 2026-07-25 (full context in
-the decision this amends):
+The measurement this is built on, from an earlier rip on real hardware (full
+context in the decision this amends):
 
 ```
 $ makemkvcon -r --noscan … backup --decrypt disc:5 <out>
 PRGT:5018,0,"Scanning CD-ROM devices"
 PRGV:0,0,65536 … PRGV:65536,65536,65536
-DRV:5,0,999,0,"BD-RE PIONEER BD-RW   BDR-211M 1.53 EXAMPLE00009","","/dev/sr0"
+DRV:5,0,999,0,"BD-RE EXAMPLE BD-RW   BD-X300 1.00 EXAMPLE00009","","/dev/sr0"
 ```
 
 Covered by `ripCommand.test.ts` (the invocation, the nine-concurrent case, the

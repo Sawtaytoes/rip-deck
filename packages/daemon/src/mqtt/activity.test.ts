@@ -21,7 +21,7 @@ const NOW_MS = 1_780_000_000_000
 
 const bay = (input: Partial<BayState>): BayState => ({
   ...createBayState({
-    driveId: input.driveId ?? "usb-3-1.2.3.6.5.2",
+    driveId: input.driveId ?? "usb-7-4.3.4.6.5.2",
     atMs: NOW_MS,
   }),
   ...input,
@@ -74,7 +74,7 @@ describe("summariseBayActivity", () => {
 
 describe("foldActivity", () => {
   it("treats a running rip as activity even when nothing changes", () => {
-    // The failure this exists to prevent: a 90 GB UHD rip moves
+    // The failure this exists to prevent: a full UHD rip moves
     // no bay state for an hour, so a signature-only rule would
     // call the tower idle and power it off mid-copy.
     const snapshot = summariseBayActivity([

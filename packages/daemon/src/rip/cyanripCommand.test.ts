@@ -14,19 +14,18 @@ import {
  * `ripCommand.test.ts`, where each flag is a fix for a failure
  * someone watched happen on hardware.
  *
- * The tower is no longer off, though, and cyanrip is no longer
- * absent: 2026-07-27 put cyanrip 0.9.3 in the image and ran it
- * against bay 1's real drive. So the OPTION LETTERS below are
- * now checked against the binary's own help rather than against
- * its README — see the last test in the first block.
+ * cyanrip is no longer absent, though: cyanrip 0.9.3 is now in
+ * the image and has been run against a real drive. So the OPTION
+ * LETTERS below are now checked against the binary's own help
+ * rather than against its README — see the last test in the first
+ * block.
  */
 
 const args = buildCyanripArgs({ devPath: "/dev/sr3" })
 
 /**
  * Every option cyanrip 0.9.3 accepts, transcribed from
- * `cyanrip -h` run inside `rip-deck:stage8-cyanrip-test` on
- * Tower, 2026-07-27.
+ * `cyanrip -h` (0.9.3).
  *
  * This exists because the whole file is a set of claims about
  * ANOTHER program's interface, and a claim about someone else's
@@ -154,8 +153,8 @@ describe("the cyanrip command", () => {
   })
 
   it("omits the offset entirely when it is unknown", () => {
-    // A cross-flashed LG drive reports itself as
-    // ASUS, so no offset can be looked up from the model string.
+    // A cross-flashed drive can report another vendor's
+    // model, so no offset can be looked up from the model string.
     // Passing a made-up 0 would look like a measured value.
     expect(args).not.toContain("-s")
   })
@@ -209,8 +208,8 @@ describe("the cyanrip command", () => {
 
   it("emits only options cyanrip 0.9.3 accepts", () => {
     // Checked against the real binary, which is new: until
-    // 2026-07-27 there was no cyanrip on this rig to check
-    // against, and the image could not have run one.
+    // the image shipped cyanrip there was no binary to check
+    // against.
     //
     // Every variant, because the optional flags are the ones a
     // fixed `args` never exercises — an offline rip's `-N` and a

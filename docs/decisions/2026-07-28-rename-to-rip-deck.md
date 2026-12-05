@@ -17,8 +17,8 @@ on **every** axis:
 
 | Axis | Old | New |
 | --- | --- | --- |
-| Repo / dir / Forgejo | `ripdeck` | `rip-deck` |
-| Docker image + registry repo | `example.com/ripdeck` | `ghcr.io/sawtaytoes/rip-deck` |
+| Repo / dir | `ripdeck` | `rip-deck` |
+| Docker image + registry repo | `<registry>/ripdeck` | `ghcr.io/sawtaytoes/rip-deck` |
 | npm workspace scope | `@ripdeck/*` | `@rip-deck/*` |
 | Env-var prefix | `RIPDECK_*` | `RIP_DECK_*` |
 | CLI binary / npm script | `ripdeck rip/watch` | `rip-deck rip/watch` |
@@ -27,7 +27,7 @@ on **every** axis:
 | Inner state path | `/var/lib/ripdeck` | `/var/lib/rip-deck` |
 | Incomplete-rip temp dir | `.ripdeck-incomplete-*` | `.rip-deck-incomplete-*` |
 | TrueNAS app + config dir | `ripdeck` | `rip-deck` |
-| Subdomain | `example.com` | `example.com` |
+| Subdomain | `ripdeck.example.com` | `rip-deck.example.com` |
 | MQTT broker user | the app's old account | the app's new account |
 | HA device name / manufacturer | `ripdeck` | `Rip Deck` |
 | HA entity id slug | `sensor.ripdeck_*` | `sensor.rip_deck_*` |
@@ -50,13 +50,13 @@ and called the MQTT topic base a "published contract" that must not change. The
 owner deliberately reversed that on 2026-07-28, choosing the deepest rename on
 every axis — outward-facing infra **and** the MQTT/HA contract **and** the
 code-internal identifiers. The target strings `rip-deck` / `Rip Deck` were
-unused everywhere, so there were no collisions; the `*.example.com` wildcard DNS
-and NPM wildcard TLS cert already cover the new subdomain (no DNS/cert change).
+unused everywhere, so there were no collisions; the existing wildcard DNS and
+certificate already cover the new subdomain (no DNS/cert change).
 
 ## Why
 
 The lone-word `ripdeck` read like a Docker image name in the dashboard header
-and did not match how the rest of the house is addressed. "Rip Deck" as the
+and did not match how the owner's other apps are addressed. "Rip Deck" as the
 human name with a hyphenated `rip-deck` identifier is both more legible and
 consistent with the product-name-subdomain convention.
 

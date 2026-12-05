@@ -80,7 +80,7 @@ removed the drive while MakeMKV was reading it. Rip Deck treats it that way.
    appears twice in sysfs, on a High Speed bus and on a SuperSpeed bus, so each
    rip reads its drive's hubs as physical hubs when it starts, while the hub is
    present: a hub whose companion port the kernel's `peer` links confirm, in
-   both directions, is named by both paths (`1-5.2/2-5.2`). Any other hub keeps
+   both directions, is named by both paths (for example `1-4.2/2-4.2`). Any other hub keeps
    its own path. Before grouping, every hub is given one name across all the
    drives (`normalizeHubChains`): a confirmed pair names both of its paths
    everywhere, so a drive whose read failed on either speed still meets its

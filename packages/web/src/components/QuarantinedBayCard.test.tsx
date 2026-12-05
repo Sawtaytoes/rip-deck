@@ -58,10 +58,10 @@ describe("QuarantinedBayCard", () => {
 
     expect(screen.getByText("7")).toBeInTheDocument()
     expect(
-      screen.getByText(/Pioneer BDR-211M · out of service/),
+      screen.getByText(/Example BD-X300 · out of service/),
     ).toBeInTheDocument()
     expect(
-      screen.queryByText(/07 - Pioneer/),
+      screen.queryByText(/07 - Example/),
     ).not.toBeInTheDocument()
     expect(
       screen.getByText(/Three spawn failures/),
@@ -85,8 +85,8 @@ describe("QuarantinedBayCard", () => {
     )
 
     expect(onAction).toHaveBeenCalledWith({
-      driveId: "usb-3-1-2-3-6-5-7",
-      label: "07 - Pioneer BDR-211M",
+      driveId: "usb-7-4-3-4-6-5-7",
+      label: "07 - Example BD-X300",
       action: "clear_quarantine",
     })
   })
@@ -113,7 +113,7 @@ describe("QuarantinedBayCard", () => {
 
     expect(runTrayCommand).toHaveBeenCalledWith({
       command: "open_bay",
-      driveId: "usb-3-1-2-3-6-5-7",
+      driveId: "usb-7-4-3-4-6-5-7",
     })
   })
 

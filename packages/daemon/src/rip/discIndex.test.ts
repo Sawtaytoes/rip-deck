@@ -9,20 +9,20 @@ import {
 } from "./discIndex.ts"
 
 /**
- * DRV output in the shape this rig printed on 2026-07-25. The
- * models, serials, and ordering are made up.
+ * DRV output in the shape MakeMKV prints. The models, serials,
+ * ordering, and bay mapping are made up.
  *
- * It keeps the evidence for the claim that the disc index, the
- * bay and the `srN` number are three different sequences: bay 2
- * is /dev/sr0 is disc:5.
+ * It illustrates the claim that the disc index, the bay and the
+ * `srN` number are three different sequences: here /dev/sr0 is
+ * disc:5.
  */
-const REAL_DRV_LINES = [
+const EXAMPLE_DRV_LINES = [
   'DRV:0,0,999,0,"BD-RE EXAMPLE BD-U100 1.00 EXAMPLE00004","","/dev/sr8"',
   'DRV:1,0,999,0,"DVD-RW EXAMPLE DVD-M10 0.90 EXAMPLE00007","","/dev/sr5"',
   'DRV:2,0,999,0,"BD-RE EXAMPLE BD-U100 1.00 EXAMPLE00001","","/dev/sr1"',
   'DRV:3,0,999,0,"BD-RE EXAMPLE BD-X300 2.10 EXAMPLE00008","","/dev/sr7"',
   'DRV:4,0,999,0,"BD-RE EXAMPLE BD-U100 1.00 EXAMPLE00003","","/dev/sr2"',
-  'DRV:5,0,999,0,"BD-RE EXAMPLE BD-U100 1.00 EXAMPLE00002","","/dev/sr0"',
+  'DRV:5,0,999,0,"DVD-RW EXAMPLE DVD-M10 0.90 EXAMPLE00002","","/dev/sr0"',
   'DRV:6,0,999,0,"DVD-RW EXAMPLE DVD-M10 0.90 EXAMPLE00009","","/dev/sr6"',
   'DRV:7,0,999,0,"BD-RE EXAMPLE BD-X300 2.10 EXAMPLE00005","","/dev/sr3"',
   'DRV:8,0,999,0,"BD-RE EXAMPLE BD-X300 2.10 EXAMPLE00006","","/dev/sr4"',
@@ -31,16 +31,16 @@ const REAL_DRV_LINES = [
   'DRV:10,256,999,0,"","",""',
 ]
 
-const realDrives = (): MakemkvDriveEvent[] =>
-  REAL_DRV_LINES.map(parseMakemkvLine).filter(
+const exampleDrives = (): MakemkvDriveEvent[] =>
+  EXAMPLE_DRV_LINES.map(parseMakemkvLine).filter(
     (event): event is MakemkvDriveEvent =>
       event.type === "DRV",
   )
 
 describe("mapping a device to MakeMKV's disc index", () => {
-  const index = buildIndexByDevPath(realDrives())
+  const index = buildIndexByDevPath(exampleDrives())
 
-  it("resolves the example rig's bay 2", () => {
+  it("resolves /dev/sr0 to disc:5", () => {
     // The whole reason this module exists: `backup` will not
     // take dev:/dev/sr0, so the rip has to say disc:5.
     expect(index.get("/dev/sr0")).toBe(5)
@@ -63,7 +63,7 @@ describe("mapping a device to MakeMKV's disc index", () => {
 })
 
 describe("verifying the index before writing", () => {
-  const drives = realDrives()
+  const drives = exampleDrives()
 
   it("accepts the drive it was told to expect", () => {
     expect(

@@ -10,11 +10,10 @@ import { join } from "node:path"
  * the dataset.
  *
  * Deliberately structural rather than byte-exact, and measured
- * as APPARENT size rather than allocation. On the first real rip
- * those two answers differed: `du` reported 33 G because it
- * counts ZFS allocation, while the summed file sizes came to
- * about 32 GB, matching what sysfs said the
- * disc held. Allocation depends on recordsize and compression,
+ * as APPARENT size rather than allocation. On a real rip those
+ * two answers can differ by a few percent: `du` counts ZFS
+ * allocation, while the summed file sizes match what sysfs said
+ * the disc held. Allocation depends on recordsize and compression,
  * so a threshold written against `du` would be a threshold
  * against the pool's settings.
  *
@@ -94,7 +93,7 @@ const measureTree = async (
  *  - **DVD** — a single decrypted **ISO image file** at that
  *    exact path, with no extension and no directory anywhere.
  *
- * Measured on the live tower (size and label made up here). One
+ * Measured on real hardware (size and label made up here). One
  * bay rode to
  * `MSG:5070 "Backup done"` and left
  * `.rip-deck-incomplete-00000000-…` as an 8,000,000,000-byte

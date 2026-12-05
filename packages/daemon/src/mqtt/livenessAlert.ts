@@ -33,7 +33,7 @@ export const isLivenessAlertable = (
 
 export const buildLivenessAlertPayload = (input: {
   liveness: Liveness
-  /** Display label for the bay, e.g. "07 - Pioneer BDR-211M". */
+  /** Display label for the bay, e.g. "07 - Example BD-X300". */
   driveLabel: string
   bay: number | null
 }): DriveAlertPayload => {

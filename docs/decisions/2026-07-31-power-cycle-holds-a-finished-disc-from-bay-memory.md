@@ -32,7 +32,7 @@ recognises its disc is back, and emits one "held on power-on" note.
 
 ## Context
 
-Found live, 2026-07-31, during a joint test. `rip-deck:1.2.4` shipped a
+Found on real hardware, during a joint test. `rip-deck:1.2.4` shipped a
 cold-power-on guard (decision above) keyed on `hasSettledEmpty`: a rip starts only
 from a bay whose tray was confirmed empty for `settleEmptyObservations` (3) polls
 first. It passed its tests and was believed to fix the power-cycle re-rip.
@@ -89,7 +89,7 @@ is held; the owner presses **Rip** to redo it (the
 under the owner's rule. The one edge — a different film pressed to the *exact* same
 sector count, reinserted after an eject — is held rather than auto-ripped: an
 astronomically rare collision, and holding it costs a button press where
-re-ripping costs 90 GB and an hour. That is this repo's standing trade
+re-ripping costs a full disc and an hour. That is this repo's standing trade
 (`UNKNOWN_AT_STARTUP_DETAIL`).
 
 This **refines** the cold-power-on decision rather than superseding it: (a) is that

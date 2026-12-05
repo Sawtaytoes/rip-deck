@@ -33,8 +33,7 @@ dashboard, and a path whose last segment contains a dot does not.**
 Added on 2026-11-14 so that this record passes the decision-record lint. It restates
 the context above and changes no meaning. Before this change, `router.ts` served the
 dashboard's HTML for exactly `/` and `/index.html`, because the app had no client
-router. The fleet decision `2026-08-16-owned-web-apps-use-react-router-with-path-urls`
-asked every owned web app for a client router with path URLs.
+router. The owner asked every owned web app for a client router with path URLs.
 
 ## Why extension-less, and not "anything that isn't an API path"
 
@@ -129,7 +128,7 @@ cannot.
 
 ## Evidence
 
-> "Points-Market, Board Game Picker, and QueuePilot, Rip-Deck, CastKit, Image-Viewer,
+> "[app names removed], Rip-Deck, CastKit, [app name removed],
 > and the others need browser routing. I want them all the same" (owner, 2026-08-16)
 
 Verified 2026-08-19 against a running daemon on the built dashboard, and driven in
