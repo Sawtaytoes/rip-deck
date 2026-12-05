@@ -10,6 +10,8 @@ fixes the `classifyLeftover` test that decision's shape had already broken.
 Refined by: [A leftover control refuses a live rip](2026-08-27-a-leftover-control-refuses-a-live-rip.md)
 — the four source rules this decision shared did not include the one that
 matters most, so Rename inherited Delete's blindness to a rip in progress.
+Supersedes: —
+Superseded by: —
 
 ## Decision
 
@@ -31,7 +33,7 @@ whose result had to still look like a leftover could never do it.
 
 ## Context
 
-The owner, 2026-08-27, on a Teenage Mutant Ninja Turtles box set:
+The owner, 2026-08-27, on a DVD box set:
 
 > *"We need to be able to delete (which you added) AND also rename the rip, so
 > it doesn't conflict."*
@@ -40,9 +42,10 @@ The tower names a rip from the disc's own UDF volume label
 ([decision](2026-08-26-a-discs-name-comes-from-udev-before-makemkvcon.md)). On
 that box set the labels are wrong and inconsistent. Some carry a volume
 number and some do not. One disc whose on-screen menu reads *SEASON 4 / Disc
-Two* is labelled `Teenage_Mutant_Ninja_Turtles_V7_Disc_2`. Two more share the
-label `TEENAGE_MUTANT_NINJA_TURTLES` outright, so the second landed marked as
-a duplicate.
+Two* is labelled `Sample_Cartoon_Hero_Squadron_V7_Disc_2`. Two more share the
+label `SAMPLE_CARTOON_HERO_SQUADRON` outright, so the second landed marked as
+a duplicate. (The labels and names in this record are placeholders with the same
+shape as the real ones.)
 
 None of those is litter. Each is a good rip with a wrong name, and the panel
 that could see them had one button, which threw them away.
@@ -82,8 +85,8 @@ and the copy that drifts is the one nobody tested.
 every DVD one, because the marker goes before the extension:
 
 ```
-[BACKUP] Ivanhoe (1952) - Blu-ray (rip-deck-duplicate-01234567)       ← seen
-[BACKUP] Teenage … Turtles - DVD (rip-deck-duplicate-68fa9004).iso    ← invisible
+[BACKUP] Larkham (1950) - Blu-ray (rip-deck-duplicate-01234567)       ← seen
+[BACKUP] Sample … Squadron - DVD (rip-deck-duplicate-60000008).iso    ← invisible
 ```
 
 So the panel that exists to resolve collisions could not show the DVD

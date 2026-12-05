@@ -42,7 +42,7 @@ const result = (
   observations: createRipObservations(),
   kernelIoErrorCount: 0,
   progress: EMPTY_PROGRESS,
-  destinationPath: "/media/Disc-Rips/Ivanhoe.iso",
+  destinationPath: "/media/Disc-Rips/Larkham.iso",
   incompletePath: null,
   hasCollision: false,
   wrongDriveDevPath: null,
@@ -54,7 +54,7 @@ const result = (
 const describe_ = (overrides: Partial<RipJobResult> = {}) =>
   describeRipOutcome({
     result: result(overrides),
-    destinationPath: "/media/Disc-Rips/Ivanhoe.iso",
+    destinationPath: "/media/Disc-Rips/Larkham.iso",
   })
 
 describe("the three states of a finished rip", () => {
@@ -63,7 +63,7 @@ describe("the three states of a finished rip", () => {
 
     expect(outcome.kind).toBe("completed")
     expect(outcome.detail).toBe(
-      "/media/Disc-Rips/Ivanhoe.iso",
+      "/media/Disc-Rips/Larkham.iso",
     )
     expect(outcome.warnings).toEqual([])
   })
@@ -82,7 +82,7 @@ describe("the three states of a finished rip", () => {
 
     expect(outcome.kind).toBe("completed_with_warnings")
     expect(outcome.detail).toContain(
-      "/media/Disc-Rips/Ivanhoe.iso",
+      "/media/Disc-Rips/Larkham.iso",
     )
     expect(outcome.detail).toContain("4 read errors")
     expect(outcome.warnings).toEqual([

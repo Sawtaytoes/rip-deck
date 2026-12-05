@@ -21,7 +21,7 @@ const NOW_MS = 1_780_000_000_000
 
 const bay = (input: Partial<BayState>): BayState => ({
   ...createBayState({
-    driveId: input.driveId ?? "usb-2-1.1.2.4.4.2",
+    driveId: input.driveId ?? "usb-3-1.1.2.4.4.2",
     atMs: NOW_MS,
   }),
   ...input,

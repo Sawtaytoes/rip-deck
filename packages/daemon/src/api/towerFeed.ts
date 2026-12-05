@@ -91,7 +91,7 @@ import {
  *    `onBayOutcome` at all, deliberately, because an outcome
  *    publishes `rip/event` and would announce three rips that
  *    did not just happen. Reading only the event stream rendered
- *    all three held Troy discs as `state: "idle", verdict:
+ *    all three held discs as `state: "idle", verdict:
  *    "ok"`, which is the opposite of the truth.
  *  - Six of nine bays were quietly idle and so emitted nothing,
  *    and the rack rendered three bays.
@@ -137,7 +137,7 @@ import {
  * outcome's English sentence and scraping a log line for
  * structured data is how the `MSG:5072` parser bug happened.
  * The refusal to scrape was right; the conclusion was not. The
- * dashboard was left showing three held Troy discs labelled with
+ * dashboard was left showing three held discs labelled with
  * their BAY names, and the destination rendered as health
  * evidence — a path in the "why we think this" list.
  *
@@ -581,11 +581,11 @@ const buildVerdict = (input: {
  *
  * ## Why the matched title does NOT become the title
  *
- * OMDb answering `Troy` for `TROY - BONUS DISC` is a correct
- * match and would still be the wrong headline: three Troy discs
- * sat in bays 7-9 of the real tower, and rewriting all three
- * cards to "Troy" would take away the only thing that told them
- * apart. The disc's own name stays the `title` and the raw
+ * OMDb answering `Example Film` for `EXAMPLE FILM - BONUS DISC`
+ * is a correct match and would still be the wrong headline:
+ * three discs of one set can sit in the tower at once, and
+ * rewriting all three cards to "Example Film" would take away
+ * the only thing that told them apart. The disc's own name stays the `title` and the raw
  * label stays the `volumeLabel`; the lookup contributes what
  * the disc cannot say about itself — the poster, the year and,
  * from the label's own numbering, which disc of the set this
@@ -944,7 +944,7 @@ export const createTowerFeed = ({
     // dashboard's Logs button then asked `/logs` for a
     // `<uuid>.robot.log` that does not exist and got a 404.
     // Measured 2026-07-30: bay 9 ripped 84 GB clean and its card
-    // pointed at `3387a174…` while the capture was `e7d95e40…`.
+    // pointed at `30000005…` while the capture was `e0000017…`.
     // Not specific to the Rip button — any held bay that later rips
     // hit it.
     //

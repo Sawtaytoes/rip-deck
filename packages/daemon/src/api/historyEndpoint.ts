@@ -322,7 +322,7 @@ export const parseHistoryQuery = (
  *
  * The drive id and the job uuid are in here on purpose. They are
  * not what the owner searches for — but they ARE what a support
- * question quotes ("what happened on 2-1.1.2.4.2"), and matching
+ * question quotes ("what happened on 3-1.1.2.4.2"), and matching
  * them costs a string concatenation.
  */
 const searchTextOf = (record: RipHistoryRecord): string =>
@@ -546,7 +546,7 @@ const joinJob = async (input: {
     // self-report. `ripThroughputP50BytesPerSec` was the other
     // candidate and is measured too, but it is derived from
     // MakeMKV's progress fraction and carries its own outlier:
-    // 6992 MB/s on job 71f30886, an 18-second failure.
+    // thousands of MB/s on a failure a few seconds long.
     //
     // Zero says nothing worth rendering — it is what a failed
     // rip that never got a read through records, and the

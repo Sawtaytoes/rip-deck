@@ -27,14 +27,14 @@ Both are gated so they never over-fire:
 
 ## Context
 
-Slot 7 (Pioneer BDR-211M, a Soylent Green 4K UHD) sat `held — not ripped`,
+Slot 7 (Pioneer BDR-211M, a 4K UHD disc) sat `held — not ripped`,
 "could not read a name off this disc". The disc was fine: a second identify
-seconds later read `SOYLENT GREEN` cleanly. Raw `makemkvcon` reads against the
+seconds later read the label cleanly. Raw `makemkvcon` reads against the
 drive alternated between a clean read (LibreDrive, titles enumerated) and
 `Unknown device '/dev/sr2'` / `Failed to open disc` / `can't find any usable
 optical drives` — and `dmesg` showed the tower's whole USB bank re-enumerating
-in bursts: `usb 2-2: reset SuperSpeed`, `usb 2-2.2: device not accepting address
-33, error -71`, a cascade of disconnect/reconnect. During the same window the
+in bursts: `usb <port>: reset SuperSpeed`, `usb <port>: device not accepting
+address, error -71`, a cascade of disconnect/reconnect. During the same window the
 disc was physically moved to slot 8 and slot 7 *stayed* held — the daemon lost
 the drive off the bus and kept its last-known state, so one disc showed as two
 held bays.
@@ -65,7 +65,7 @@ flapping bus runs straight past it.
 ## Evidence
 
 - Live, 2026-07-28: `rip-deck rip --slot 7 --dry-run` twice in seconds — attempt
-  1 "could not read a name", attempt 2 `Name: [BACKUP] SOYLENT GREEN - UHD - 4K`.
+  1 "could not read a name", attempt 2 `Name: [BACKUP] <label> - UHD - 4K`.
 - `makemkvcon -r --noscan --cache=1 info dev:/dev/sr2` x5: 4 failed to open the
   device, 1 read the disc cleanly (and reported the drive at `/dev/sr1` — the
   node reshuffled mid-test).
@@ -73,7 +73,7 @@ flapping bus runs straight past it.
   re-enumerating; `udevadm` showed `sr0..sr3` all Pioneers with shuffled bridge
   serials.
 - Owner confirmed the doubled passive cable and that it was **not** the setup
-  during original testing ("CONFIRMED!"). chat: mnt-TrueNAS-Apps-Repos-agentic,
+  during original testing ("CONFIRMED!"), in the owner's chat of
   2026-07-28.
 
 ## Notes

@@ -14,8 +14,8 @@ import {
  * through. Both are pure functions, so all of it is testable
  * without a disc, a key or a network.
  *
- * `TROY - BONUS DISC` is not a hypothetical — it is the literal
- * `CINFO:2` string `identifyDisc` read off bay 8 of the real
+ * `KITE - BONUS DISC` is a synthetic reproduction of the format
+ * of a real `CINFO:2` string that `identifyDisc` read off the
  * tower on 2026-07-26.
  */
 
@@ -23,15 +23,15 @@ describe("parseDiscLabel", () => {
   it("keeps the raw label exactly as it was read", () => {
     // The only way to explain a wrong poster after the fact, so
     // it is never normalised in place.
-    expect(parseDiscLabel("TROY_BONUS_DISC").rawLabel).toBe(
-      "TROY_BONUS_DISC",
+    expect(parseDiscLabel("KITE_BONUS_DISC").rawLabel).toBe(
+      "KITE_BONUS_DISC",
     )
   })
 
   it("turns a real volume label into a film title", () => {
-    expect(parseDiscLabel("TROY - BONUS DISC")).toEqual({
-      rawLabel: "TROY - BONUS DISC",
-      title: "troy",
+    expect(parseDiscLabel("KITE - BONUS DISC")).toEqual({
+      rawLabel: "KITE - BONUS DISC",
+      title: "kite",
       year: null,
       discNumber: null,
       discTotal: null,
@@ -39,16 +39,16 @@ describe("parseDiscLabel", () => {
   })
 
   it("reads underscores as spaces", () => {
-    expect(parseDiscLabel("THE_MATRIX").title).toBe(
-      "the matrix",
+    expect(parseDiscLabel("THE_LATTICE").title).toBe(
+      "the lattice",
     )
   })
 
   it.each([
-    ["THE_MATRIX_D1", "the matrix", 1, null],
-    ["THE MATRIX DISC 2", "the matrix", 2, null],
-    ["THE MATRIX DISC 2 OF 3", "the matrix", 2, 3],
-    ["THE MATRIX CD2", "the matrix", 2, null],
+    ["THE_LATTICE_D1", "the lattice", 1, null],
+    ["THE LATTICE DISC 2", "the lattice", 2, null],
+    ["THE LATTICE DISC 2 OF 3", "the lattice", 2, 3],
+    ["THE LATTICE CD2", "the lattice", 2, null],
   ])(
     "%s numbers itself disc %s",
     (label, title, discNumber, discTotal) => {
@@ -63,18 +63,18 @@ describe("parseDiscLabel", () => {
   )
 
   it.each([
-    "TROY THEATRICAL CUT",
-    "TROY DIRECTORS CUT",
-    "TROY DIRECTORS EDITION",
-    "TROY DIRECTOR'S EDITION",
-    "TROY DIRECTOR EDITION",
-    "TROY EXTENDED EDITION",
-    "TROY SPECIAL FEATURES",
-    "TROY WIDESCREEN",
-    "TROY BLU RAY",
-    "TROY 4K",
+    "KITE THEATRICAL CUT",
+    "KITE DIRECTORS CUT",
+    "KITE DIRECTORS EDITION",
+    "KITE DIRECTOR'S EDITION",
+    "KITE DIRECTOR EDITION",
+    "KITE EXTENDED EDITION",
+    "KITE SPECIAL FEATURES",
+    "KITE WIDESCREEN",
+    "KITE BLU RAY",
+    "KITE 4K",
   ])("strips the edition noise from %s", (label) => {
-    expect(parseDiscLabel(label).title).toBe("troy")
+    expect(parseDiscLabel(label).title).toBe("kite")
   })
 
   it("strips DIRECTOR_EDITION off a real tower label", () => {
@@ -90,19 +90,17 @@ describe("parseDiscLabel", () => {
   })
 
   it("strips a disc number and an edition together", () => {
-    expect(parseDiscLabel("TROY_BONUS_D2")).toMatchObject({
-      title: "troy",
+    expect(parseDiscLabel("KITE_BONUS_D2")).toMatchObject({
+      title: "kite",
       discNumber: 2,
     })
   })
 
   it("takes a year out of the title and reports it", () => {
-    expect(parseDiscLabel("DEADPOOL_2_2018")).toMatchObject(
-      {
-        title: "deadpool 2",
-        year: 2018,
-      },
-    )
+    expect(parseDiscLabel("SEQUEL_2_2018")).toMatchObject({
+      title: "sequel 2",
+      year: 2018,
+    })
   })
 
   it("does not read a title that IS a year as a year", () => {
@@ -154,7 +152,7 @@ describe("isConfidentMatch", () => {
       "star wars episode iv a new hope",
       "Star Wars: Episode IV - A New Hope",
     ],
-    ["the matrix", "The Matrix"],
+    ["the lattice", "The Lattice"],
     ["fast and furious", "Fast & Furious"],
   ])("accepts %s answered by %s", (query, candidate) => {
     expect(isConfidentMatch({ query, candidate })).toBe(
@@ -164,8 +162,8 @@ describe("isConfidentMatch", () => {
 
   it.each([
     ["rocky iv", "Rocky"],
-    ["troy", "Troy: Director's Cut"],
-    ["the matrix", "The Matrix Reloaded"],
+    ["kite", "Kite: Director's Cut"],
+    ["the lattice", "The Lattice Reloaded"],
   ])("refuses %s answered by %s", (query, candidate) => {
     // Strict on purpose, and it will say no to matches a human
     // would accept. The error is pushed towards "no poster".

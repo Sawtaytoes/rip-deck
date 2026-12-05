@@ -405,8 +405,8 @@ export const WATCHER_TUNING = {
    * the drive's first sighting looks EMPTY. Trusting that one empty
    * reading meant the disc that appeared a poll later was treated
    * as freshly inserted and RE-RIPPED a disc that was loaded before
-   * the tower came on (measured: an already-backed-up Soylent Green
-   * UHD). A genuinely empty drive stays empty for many polls; a
+   * the tower came on (measured: an already-backed-up
+   * UHD disc). A genuinely empty drive stays empty for many polls; a
    * spin-up is over in one. Higher than `rearmEmptyObservations`
    * because the cost of trusting empty too early is a 90 GB re-rip,
    * where the cost of trusting it too late is a few seconds before
@@ -647,7 +647,7 @@ export type BayState = {
    * So neither the ledger nor `hasSettledEmpty` can tell that the
    * disc which reappears is one already ripped: the 1.2.4 guard keyed
    * on `hasSettledEmpty` and re-ripped a completed disc live
-   * (2026-07-31, Desk Set). This field is the bay's OWN memory that
+   * (2026-07-31, a Blu-ray). This field is the bay's OWN memory that
    * survives the re-arm — a returning disc whose size matches it is
    * held, never re-ripped. `null` for a bay that has finished
    * nothing
@@ -4038,7 +4038,7 @@ export const startWatcher = (
             // makes the house speakers talk — so adopting three
             // finished discs at boot would announce three rips
             // that did not just happen, on every restart. That
-            // is the 3am "Ivanhoe finished ripping" failure the
+            // is the 3am "<title> finished ripping" failure the
             // retention rules exist to prevent, arriving
             // through a different door.
             handlers.onBayNote?.({
@@ -4058,7 +4058,7 @@ export const startWatcher = (
         // empty for the ~10s of spin-up, long enough to re-arm this
         // bay to `idle` and set `hasSettledEmpty` — which is exactly
         // why the 1.2.4 guard, keyed on that flag, re-ripped a
-        // completed disc live (Desk Set, 2026-07-31). Key on the
+        // completed disc live (a Blu-ray, 2026-07-31). Key on the
         // finished-disc memory instead: held or recognised, never a
         // blind re-rip. A genuinely different disc (no size match)
         // is left to `decideBayAction`, which rips it under the

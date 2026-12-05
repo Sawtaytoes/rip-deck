@@ -156,7 +156,7 @@ describe("fetchLog", () => {
   })
 })
 
-const DRIVE_ID = "usb-2-1-1-2-4-4-7"
+const DRIVE_ID = "usb-3-1-1-2-4-4-7"
 
 /** A `resp/drive` report with one bay in it. */
 const buildReport = (
@@ -202,7 +202,7 @@ describe("runBayAction", () => {
     })
 
     const result = await httpDataSource.runBayAction({
-      driveId: "usb-2-1-1-2-4-4-5",
+      driveId: "usb-3-1-1-2-4-4-5",
       action: "cancel",
     })
 
@@ -211,7 +211,7 @@ describe("runBayAction", () => {
       {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: '{"action":"cancel","drive_id":"usb-2-1-1-2-4-4-5"}',
+        body: '{"action":"cancel","drive_id":"usb-3-1-1-2-4-4-5"}',
       },
     )
     expect(result).toEqual({
@@ -329,7 +329,7 @@ describe("runTrayCommand", () => {
     await httpDataSource.runTrayCommand({
       command: "rip_bay",
       driveId: DRIVE_ID,
-      name: "Soylent Green - UHD",
+      name: "Amber Harvest - UHD",
     })
 
     expect(fetchMock).toHaveBeenLastCalledWith(
@@ -338,7 +338,7 @@ describe("runTrayCommand", () => {
         body: JSON.stringify({
           command: "rip_bay",
           drive_id: DRIVE_ID,
-          name: "Soylent Green - UHD",
+          name: "Amber Harvest - UHD",
         }),
       }),
     )

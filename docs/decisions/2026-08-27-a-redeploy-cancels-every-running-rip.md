@@ -17,7 +17,7 @@ The check must FAIL CLOSED, because the two dangerous answers look the same.
 This is the command:
 
 ```sh
-curl -sf --max-time 20 https://rip-deck.octen.dev/json | python3 -c '
+curl -sf --max-time 20 "https://${RIP_DECK_HOST:?Set RIP_DECK_HOST}/json" | python3 -c '
 import json, sys
 doc = json.load(sys.stdin)
 rips = [r for h in doc["hosts"] for r in h["rips"] if r.get("status") == "ripping"]
@@ -88,9 +88,9 @@ Daemon log from the restart that followed:
 
 ```
 [slot 5 · 05 - Pioneer BDR-212U] held on startup — cancelled_by_operator (exit 143).
-  Partial output KEPT at /media/Disc-Rips/.rip-deck-incomplete-36e0255d-…
+  Partial output KEPT at /media/Disc-Rips/.rip-deck-incomplete-50000001-…
 [slot 6 · 06 - Pioneer BDR-211M] held on startup — cancelled_by_operator (exit 143).
-  Partial output KEPT at /media/Disc-Rips/.rip-deck-incomplete-3b5d3968-…
+  Partial output KEPT at /media/Disc-Rips/.rip-deck-incomplete-50000002-…
 ```
 
 Exit 143 is `SIGTERM`. The daemon recorded the cause correctly:

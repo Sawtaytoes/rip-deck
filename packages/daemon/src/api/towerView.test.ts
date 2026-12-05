@@ -69,12 +69,12 @@ const buildJob = (overrides: Partial<Job> = {}): Job => ({
   startedAt: NOW_MS - 600_000,
   finishedAt: null,
   identity: {
-    title: "Ivanhoe",
-    year: 1952,
+    title: "Larkham",
+    year: 1950,
     discType: "bluray",
     source: "tmdb",
     posterUrl: null,
-    volumeLabel: "IVANHOE",
+    volumeLabel: "LARKHAM",
     discNumber: null,
     discTotal: null,
   },
@@ -89,7 +89,7 @@ const buildJob = (overrides: Partial<Job> = {}): Job => ({
   },
   verdict: makeVerdict("ok", "suspected", []),
   failureReason: null,
-  destinationPath: "/media/Disc-Rips/Ivanhoe",
+  destinationPath: "/media/Disc-Rips/Larkham",
   readErrorCount: 0,
   warnings: [],
   isAdopted: false,
@@ -107,13 +107,13 @@ const heldDiscFacts = (
       atMs: NOW_MS,
     }),
     phase: "done",
-    sizeSectors: 22_468_608,
-    discName: "TROY",
+    sizeSectors: 22_500_000,
+    discName: "KITE",
     discType: "bluray",
-    destinationPath: "/media/Disc-Rips/TROY",
+    destinationPath: "/media/Disc-Rips/KITE",
     outcome: {
       kind: "completed",
-      detail: "/media/Disc-Rips/TROY",
+      detail: "/media/Disc-Rips/KITE",
     },
     latchedAtMs: NOW_MS - 600_000,
     ...overrides,
@@ -274,7 +274,7 @@ describe("MQTT parity", () => {
     expect(bay.state).toMatchObject({
       has_disc: true,
       is_holding_finished_disc: true,
-      disc_name: "TROY",
+      disc_name: "KITE",
     })
 
     const message = broker.published.find(

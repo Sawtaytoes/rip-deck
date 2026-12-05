@@ -21,17 +21,17 @@ import {
 
 const job = (overrides: Partial<Job> = {}): Job => ({
   id: "job-1",
-  driveId: "usb-2-1-1-2-3",
+  driveId: "usb-3-1-1-2-3",
   state: "completed",
   startedAt: 0,
   finishedAt: 1,
   identity: {
-    title: "The Prestige",
+    title: "The Showpiece",
     year: 2006,
     discType: "bluray",
     source: "tmdb",
     posterUrl: null,
-    volumeLabel: "THE_PRESTIGE",
+    volumeLabel: "THE_SHOWPIECE",
     discNumber: null,
     discTotal: null,
   },
@@ -55,7 +55,7 @@ describe("buildRipEventPayload — the HA contract", () => {
     })
 
     // The automation reads exactly these.
-    expect(payload.title).toBe("The Prestige")
+    expect(payload.title).toBe("The Showpiece")
     expect(payload.result).toBe("success")
     expect(payload.ok).toBe(true)
     expect(payload.disctype).toBe("bluray")
@@ -211,7 +211,7 @@ describe("spoken_message — what the speakers say", () => {
     })
 
     expect(payload.spoken_message).toBe(
-      "The Prestige failed to rip in bay 9. It may need a look.",
+      "The Showpiece failed to rip in bay 9. It may need a look.",
     )
   })
 
@@ -223,7 +223,7 @@ describe("spoken_message — what the speakers say", () => {
         driveLabel: "09 - Pioneer BDR-211M",
         bay: 9,
       }).spoken_message,
-    ).toBe("The Prestige finished ripping.")
+    ).toBe("The Showpiece finished ripping.")
 
     // `title` defaults to "Unknown disc" for the sensors. Spoken,
     // that is a sentence nobody can act on.
@@ -249,7 +249,7 @@ describe("spoken_message — what the speakers say", () => {
         bay: 9,
       }).spoken_message,
     ).toBe(
-      "Bay 9 struggled with The Prestige. The disc may need " +
+      "Bay 9 struggled with The Showpiece. The disc may need " +
         "cleaning.",
     )
   })
@@ -261,14 +261,14 @@ describe("spoken_message — what the speakers say", () => {
     const payload = buildRipEventPayload({
       job: job({ state: "needs_attention" }),
       verdict: makeVerdict("unknown", "suspected", []),
-      driveLabel: "2-1.3.2",
+      driveLabel: "3-1.3.2",
       bay: null,
     })
 
     expect(payload.spoken_message).toBe(
       "A disc needs attention. Rip Deck did not rip it.",
     )
-    expect(payload.spoken_message).not.toContain("2-1.3")
+    expect(payload.spoken_message).not.toContain("3-1.3")
   })
 
   it("carries no backtick or CLI syntax, whatever happened", () => {

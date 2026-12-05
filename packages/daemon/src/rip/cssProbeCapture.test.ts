@@ -13,7 +13,7 @@ import {
  *
  * Bay 1 of the live tower, 2026-08-27: a CSS-protected DVD that
  * rode to `MSG:5070` / `MSG:5081` "Backup done" and left an
- * 8,070,922,240-byte ISO on the dataset. Rip Deck recorded
+ * ISO of about 8 GB on the dataset. Rip Deck recorded
  * `fail`, reason `read_errors`, on the strength of ONE
  * `MSG:2003` — the scrambled-sector probe at offset 1 MB that
  * MakeMKV raises on every protected DVD before `mmgplsrv`

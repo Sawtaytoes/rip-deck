@@ -4,6 +4,7 @@ Status: Accepted
 Date: 2026-07-24
 Type: hardware / diagnosis
 Supersedes: the diagnosis in `arm-tower-2026-07-24-findings.md` §8
+Superseded by: —
 
 ## Decision
 
@@ -36,7 +37,7 @@ was connected, the wedge has not recurred.**
 The rack's actual topology was also clarified by the owner: it is one long
 active USB extension into **one physical 10-port hub**, into the ASMedia
 USB-SATA adapters. What sysfs presents as a three-tier cascade of 4-port hubs
-(`2-1.1.2` → `.4` → `.4.4`) is that single hub's **internal chip layout**, not
+(`3-1.1.2` → `.4` → `.4.4`) is that single hub's **internal chip layout**, not
 three separate hubs.
 
 ## Why
@@ -51,7 +52,7 @@ An undervolted repeater is a complete causal chain for everything observed:
 
 Nothing in that chain needs a bandwidth explanation, and bandwidth was never a
 plausible one: 9 × ~17 MB/s ≈ 153 MB/s is far under SuperSpeed's real ~400 MB/s
-ceiling, and all nine drives sit on one xHCI controller at `0000:06:00.3`.
+ceiling, and all nine drives sit on one xHCI controller.
 
 The topology correction also matters for how faults must be *reported*. Because
 one cable and one hub sit above every drive, the dominant failure mode hits all
@@ -67,7 +68,7 @@ tower root, names the aux power explicitly.
 - Owner, 2026-07-24: "It's a long 10m-15m USB cable into a single 10-port USB
   hub into those SATA to USB adapters."
 - Observed live 2026-07-24 while the tower was down:
-  `usb 2-1.1.2.4-port2: cannot reset (err = -71)` → `attempt power cycle` →
+  `usb <port>: cannot reset (err = -71)` → `attempt power cycle` →
   whole-subtree USB disconnect — the same signature, with the bank powered off.
 - Verified after power-on: all 9 drives enumerate, one xHCI controller, three
   internal hub tiers of 3 drives each.

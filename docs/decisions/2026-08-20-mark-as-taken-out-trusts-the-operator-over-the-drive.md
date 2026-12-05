@@ -74,14 +74,14 @@ present one. So the present-bay skip was not an edge case — it was every case.
   that is protected by the latch, which this does not touch.
 - Deleting the bay would have been the smaller diff and the wrong one; the
   ledger's own comments say why, in the words of the restart that re-ripped
-  three Troy discs.
+  three finished discs.
 
 ## Evidence
 
 - Owner, 2026-08-20, quoted above; screenshot of the banner with **Mark as
-  taken out** beside it, slot 2, `Ulysses`, after the disc was removed.
-- Live `/json` at the time: `loaded_discs.count: 1`,
-  `bays[1].disc_size_sectors: 88995328`, `is_present: true` — a present drive
+  taken out** beside it, for a bay whose disc had been removed.
+- Live `/json` at the time: `loaded_discs.count: 1`, and that bay still had a
+  nonzero `disc_size_sectors` and `is_present: true` — a present drive
   reporting a disc that was not in it.
 - `startWatcher loaded-discs memory > ⚠️ clear_loaded clears a PRESENT bay
   whose drive still claims the disc` fails without the change, and asserts the

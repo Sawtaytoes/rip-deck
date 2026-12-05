@@ -284,8 +284,8 @@ export type RipMode = "backup" | "mkv"
  *    to save — it writes a disc structure. Requiring a title
  *    count in backup mode makes EVERY successful backup report
  *    as a failure, which is exactly what happened on the first
- *    real rip: 24m29s, exit 0, zero read errors, a complete
- *    33 GB BDMV on disk, and `titlesSaved=null` -> FAILED.
+ *    real rip: about 25 minutes, exit 0, zero read errors, a complete
+ *    BDMV on disk, and `titlesSaved=null` -> FAILED.
  *
  * That false negative is the mirror image of #1298 and just as
  * bad: a tool that cries failure on good rips gets ignored on

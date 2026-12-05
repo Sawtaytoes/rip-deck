@@ -7,6 +7,8 @@ Refines: [A leftover rename refuses rather than clobbers](2026-08-27-a-leftover-
 — that decision shared four source rules between Delete and Rename. This one
 adds the fifth, which neither verb had, and which is the only rule that asks
 the watcher instead of the filesystem.
+Supersedes: —
+Superseded by: —
 
 ## Decision
 
@@ -129,11 +131,11 @@ the API refuses or disabling one the operator is supposed to use.
 ## Evidence
 
 ⚠️ **A rip was lost on the live tower and this hole is consistent with it, but
-it is not proven to be the cause.** Slot 8, job
-`4d37d72e-7f72-4cee-a82b-7af82c10bfd3`, reached 99.1 %, ended with `MSG:5070`
+it is not proven to be the cause.** Slot 8's rip
+reached nearly the end, ended with `MSG:5070`
 and `MSG:5081 "Backup done"`, and recorded **zero** read errors. Rip Deck
-reported `empty_output` and no partial output was anywhere on disk. Roughly
-8 GB is gone. A folder deleted through this endpoint while the rip was still
+reported `empty_output` and no partial output was anywhere on disk. Several
+gigabytes are gone. A folder deleted through this endpoint while the rip was still
 writing would produce exactly that reading, and so would several other things.
 Nothing in the logs names the delete, so the fix is justified by the hole
 itself and not by that rip.

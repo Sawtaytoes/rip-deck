@@ -13,7 +13,7 @@ import { join } from "node:path"
  * as APPARENT size rather than allocation. On the first real rip
  * those two answers differed: `du` reported 33 G because it
  * counts ZFS allocation, while the summed file sizes came to
- * 34,535,584,646 bytes — 32.2 GB, matching what sysfs said the
+ * about 32 GB, matching what sysfs said the
  * disc held. Allocation depends on recordsize and compression,
  * so a threshold written against `du` would be a threshold
  * against the pool's settings.

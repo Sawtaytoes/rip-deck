@@ -6,6 +6,8 @@ Type: code / safety
 Refines: [The dashboard can switch the tower off, and remembers what it trapped](2026-07-30-the-dashboard-can-switch-the-tower-off.md)
 — the "a running rip refuses the whole press" rule stands. What changes is
 which phase counts as a running rip.
+Supersedes: —
+Superseded by: —
 
 ## Decision
 
@@ -70,7 +72,7 @@ the bus is already down. The exception is about mains, and only mains.
 
 - Owner, 2026-08-26: *"Rip Deck has 8 DVDs in and isn't ripping."* and *"It
   won't let me turn off the tower."*
-- Live on the tower, 2026-08-26 20:07 CDT: 5 bays `starting` since 00:53 UTC,
+- Live on the tower, 2026-08-26: 5 bays `starting` for hours,
   `active_count: 0`, no rip container running, no new folder under
   `/media/Disc-Rips`.
 - `docker exec ix-rip-deck-rip-deck-1 ps`: five `[makemkvcon] <defunct>` and one

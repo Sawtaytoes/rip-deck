@@ -32,7 +32,7 @@ const bay = (
   hasDisc: true,
   isLatched: true,
   isRipped: true,
-  title: "TROY - BONUS DISC",
+  title: "KITE - BONUS DISC",
   ...input,
 })
 
@@ -56,7 +56,7 @@ describe("summariseLoadedDiscs", () => {
       bay({ bay: 2 }),
       // An unregistered bay has no bay and sorts LAST — a bare
       // `?? 0` would put it in front of bay 2.
-      bay({ bay: null, label: "2-1.3.2" }),
+      bay({ bay: null, label: "3-1.3.2" }),
       bay({ bay: 7 }),
     ])
 
@@ -205,9 +205,9 @@ describe("phantomLoadedBays", () => {
   const record = (
     input: Partial<LedgerLoadedRecord> = {},
   ): LedgerLoadedRecord => ({
-    driveId: "usb-2-1-3-4",
+    driveId: "usb-3-1-3-4",
     phase: "done",
-    discName: "TROY - BONUS DISC",
+    discName: "KITE - BONUS DISC",
     isRipped: true,
     ...input,
   })
@@ -216,7 +216,7 @@ describe("phantomLoadedBays", () => {
   // for anything the registry never heard of — the same collapse
   // `placementForDriveId` makes.
   const placementOf = (driveId: string) =>
-    driveId === "usb-2-1-3-4"
+    driveId === "usb-3-1-3-4"
       ? { bay: 7, label: "07 - Pioneer BDR-211M" }
       : { bay: null, label: driveId }
 
@@ -240,7 +240,7 @@ describe("phantomLoadedBays", () => {
       hasDisc: true,
       isLatched: true,
       isRipped: true,
-      title: "TROY - BONUS DISC",
+      title: "KITE - BONUS DISC",
     })
   })
 
@@ -271,7 +271,7 @@ describe("phantomLoadedBays", () => {
     expect(
       phantomLoadedBays({
         records: [record()],
-        liveDriveIds: new Set(["usb-2-1-3-4"]),
+        liveDriveIds: new Set(["usb-3-1-3-4"]),
         placementOf,
       }),
     ).toHaveLength(0)
@@ -302,7 +302,7 @@ describe("buildLoadedDiscsPayload", () => {
     // composing an English list out of a bay array in Jinja.
     const payload = buildLoadedDiscsPayload({
       summary: summariseLoadedDiscs([
-        bay({ bay: 7, title: "TROY - BONUS DISC" }),
+        bay({ bay: 7, title: "KITE - BONUS DISC" }),
         bay({
           bay: 9,
           title: null,
@@ -320,7 +320,7 @@ describe("buildLoadedDiscsPayload", () => {
       bay: 7,
       slot: 7,
       label: "07 - Pioneer BDR-211M",
-      title: "TROY - BONUS DISC",
+      title: "KITE - BONUS DISC",
       is_ripped: true,
     })
     expect(payload.discs[1].is_ripped).toBe(false)
@@ -335,7 +335,7 @@ describe("buildLoadedDiscsPayload", () => {
     // make the count disagree with the list.
     const payload = buildLoadedDiscsPayload({
       summary: summariseLoadedDiscs([
-        bay({ bay: null, label: "2-1.3.2" }),
+        bay({ bay: null, label: "3-1.3.2" }),
       ]),
       nowMs: NOW_MS,
     })

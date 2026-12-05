@@ -20,10 +20,10 @@ describe("reading the disc's own label", () => {
       extractDiscName(
         events([
           'DRV:0,2,999,12,"BD-RE PIONEER","DRV_LABEL","/dev/sr0"',
-          'CINFO:2,0,"BLADE_RUNNER_2049"',
+          'CINFO:2,0,"NEON_CHASE_2049"',
         ]),
       ),
-    ).toBe("BLADE_RUNNER_2049")
+    ).toBe("NEON_CHASE_2049")
   })
 
   it("falls back to the DRV disc-name field", () => {
@@ -145,7 +145,7 @@ describe("bounding a read the drive never returns from", () => {
         command: "sh",
         prefixArgs: [
           "-c",
-          "printf 'CINFO:2,0,\"TMNT SEASON 1\"\\n'; " +
+          "printf 'CINFO:2,0,\"HERO SEASON 1\"\\n'; " +
             "sleep 4 & exit 0",
         ],
         wrapperArgs: null,
@@ -161,7 +161,7 @@ describe("bounding a read the drive never returns from", () => {
     // and calling a timed-out read a spawn failure would send the
     // owner to the deployment instead of the bus.
     expect(identified.spawnFailure).toBeNull()
-    expect(identified.discName).toBe("TMNT SEASON 1")
+    expect(identified.discName).toBe("HERO SEASON 1")
   })
 
   it("reports a timed-out silent read as a disc never read", async () => {
@@ -247,9 +247,9 @@ describe("retrying a read the drive never answered", () => {
     'DRV:2,256,999,0,"","",""',
   ])
   const answered: MakemkvEvent[] = events([
-    'DRV:0,2,999,12,"BD-RE PIONEER BDR-211M","SOYLENT_GREEN",' +
+    'DRV:0,2,999,12,"BD-RE PIONEER BDR-211M","AMBER_HARVEST",' +
       '"/dev/sr0"',
-    'CINFO:2,0,"SOYLENT_GREEN"',
+    'CINFO:2,0,"AMBER_HARVEST"',
   ])
   const neverSleep = () => Promise.resolve()
 
@@ -261,7 +261,7 @@ describe("retrying a read the drive never answered", () => {
         spawnFailure: null,
       },
       {
-        discName: "SOYLENT_GREEN",
+        discName: "AMBER_HARVEST",
         events: answered,
         spawnFailure: null,
       },
@@ -276,7 +276,7 @@ describe("retrying a read the drive never answered", () => {
     })
 
     expect(calls).toBe(2)
-    expect(outcome.discName).toBe("SOYLENT_GREEN")
+    expect(outcome.discName).toBe("AMBER_HARVEST")
   })
 
   it("never retries a spawn failure — the binary is just missing", async () => {
@@ -332,7 +332,7 @@ describe("retrying a read the drive never answered", () => {
   })
 
   it("re-reads a drive that answered before its disc had opened", async () => {
-    // The UHD regression (2026-07-30, "SOYLENT GREEN - UHD",
+    // The UHD regression (2026-07-30, "AMBER HARVEST - UHD",
     // bay 9): the DRIVE is listed, but the disc has not cleared
     // LibreDrive/BD+ decrypt, so no CINFO and no name. The old
     // "a populated DRV line is a blank disc" rule latched this
@@ -345,7 +345,7 @@ describe("retrying a read the drive never answered", () => {
     const opened: MakemkvEvent[] = events([
       'DRV:5,0,999,0,"BD-RE PIONEER BDR-211M 1.53 ' +
         'EXAMPLE00009","","/dev/sr0"',
-      'CINFO:2,0,"SOYLENT GREEN - UHD"',
+      'CINFO:2,0,"AMBER HARVEST - UHD"',
     ])
     const reads = [
       {
@@ -354,7 +354,7 @@ describe("retrying a read the drive never answered", () => {
         spawnFailure: null,
       },
       {
-        discName: "SOYLENT GREEN - UHD",
+        discName: "AMBER HARVEST - UHD",
         events: opened,
         spawnFailure: null,
       },
@@ -369,7 +369,7 @@ describe("retrying a read the drive never answered", () => {
     })
 
     expect(calls).toBe(2)
-    expect(outcome.discName).toBe("SOYLENT GREEN - UHD")
+    expect(outcome.discName).toBe("AMBER HARVEST - UHD")
   })
 
   it("gives up after maxAttempts and returns the last read", async () => {
@@ -422,12 +422,12 @@ describe("where a disc's name comes from", () => {
     // label that is wrong, and a disc CAN carry a wrong one.
     expect(
       chooseDiscNameSource({
-        explicitName: "Teenage Mutant Ninja Turtles S1",
-        volumeLabel: "TEENAGE_MUTANT_NINJA_TURTLES",
+        explicitName: "Sample Cartoon Hero Squadron S1",
+        volumeLabel: "SAMPLE_CARTOON_HERO_SQUADRON",
       }),
     ).toEqual({
       kind: "operator",
-      discName: "Teenage Mutant Ninja Turtles S1",
+      discName: "Sample Cartoon Hero Squadron S1",
     })
   })
 
@@ -440,11 +440,11 @@ describe("where a disc's name comes from", () => {
       chooseDiscNameSource({
         explicitName: null,
         volumeLabel:
-          "Teenage_Mutant_Ninja_Turtles_V7_Disc_2",
+          "Sample_Cartoon_Hero_Squadron_V7_Disc_2",
       }),
     ).toEqual({
       kind: "volume_label",
-      discName: "Teenage_Mutant_Ninja_Turtles_V7_Disc_2",
+      discName: "Sample_Cartoon_Hero_Squadron_V7_Disc_2",
     })
   })
 

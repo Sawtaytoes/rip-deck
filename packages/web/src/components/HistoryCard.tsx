@@ -78,7 +78,7 @@ export function HistoryCard({
           {/* `items-start` and a wrapping title, NOT `truncate`.
               The disc name is the one field somebody came to this
               page to read, and in the Narrow View a truncated
-              "EYES WIDE SHU…" is the answer being hidden by the
+              "QUIET OPEN SE…" is the answer being hidden by the
               layout. Two lines cost nothing here; the row is
               already four deep. */}
           <h3 className="flex min-w-0 items-start gap-2 text-base font-semibold">

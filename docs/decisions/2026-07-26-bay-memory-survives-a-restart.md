@@ -3,6 +3,8 @@
 Status: Accepted
 Date: 2026-07-26
 Type: safety / data loss prevention
+Supersedes: —
+Superseded by: —
 
 ## Decision
 
@@ -35,9 +37,9 @@ straight through to `action: "start"`.
 The state directory held per-job artefacts (`<uuid>.robot.log`,
 `.samples.jsonl`, `.features.json`, `.heartbeat`) and no record of a bay.
 
-Found on 2026-07-26 while trying to redeploy the daemon: three finished Troy
+Found on 2026-07-26 while trying to redeploy the daemon: three finished
 discs were sitting in closed trays, and restarting to pick up new code would
-have re-ripped all three — 225 GB, about two hours. It also meant the eject
+have re-ripped all three — hundreds of gigabytes and hours of ripping. It also meant the eject
 command being added in the same session would have opened **zero** drives, since
 completed-ness lived only in the map the restart erased.
 

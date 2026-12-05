@@ -49,12 +49,12 @@ const record = (
 ): RipHistoryRecord => ({
   v: RIP_HISTORY_VERSION,
   jobUuid: "11111111-1111-4111-8111-111111111111",
-  driveId: "2-1.1.2.4.2",
+  driveId: "3-1.1.2.4.2",
   bay: 5,
   bayName: "05 - Pioneer BDR-212U",
-  discName: "THE MUMMY",
+  discName: "THE ORBIT",
   discType: "bluray",
-  destinationPath: "/media/Disc-Rips/The Mummy - Blu-ray",
+  destinationPath: "/media/Disc-Rips/The Orbit - Blu-ray",
   sizeSectors: 1_000,
   startedAtMs: AUGUST_25 - 60_000,
   finishedAtMs: AUGUST_25,
@@ -257,27 +257,27 @@ describe("listing the history over HTTP", () => {
 
   it("searches the disc name, the bay and the drive id", async () => {
     await seed([
-      record({ jobUuid: "mummy", discName: "THE MUMMY" }),
+      record({ jobUuid: "orbit", discName: "THE ORBIT" }),
       record({
         jobUuid: "other",
-        discName: "EYES WIDE SHUT",
-        driveId: "2-1.1.2.3",
+        discName: "QUIET OPEN SEA",
+        driveId: "3-1.1.2.3",
         bayName: "07 - Pioneer BDR-211M",
         // Its own destination, because the search covers that
         // field too — sharing the default would make every
         // query match both rows.
-        destinationPath: "/media/Disc-Rips/EYES WIDE SHUT",
+        destinationPath: "/media/Disc-Rips/QUIET OPEN SEA",
       }),
     ])
 
     expect(
-      (await list({ q: "mummy" })).rips.map(
+      (await list({ q: "orbit" })).rips.map(
         (one) => one.job_uuid,
       ),
-    ).toEqual(["mummy"])
+    ).toEqual(["orbit"])
 
     expect(
-      (await list({ q: "2-1.1.2.3" })).rips.map(
+      (await list({ q: "3-1.1.2.3" })).rips.map(
         (one) => one.job_uuid,
       ),
     ).toEqual(["other"])
@@ -347,7 +347,7 @@ describe("listing the history over HTTP", () => {
     await writeFile(
       join(tmpRoot, `${uuid("eeeeeeee")}.features.json`),
       JSON.stringify({
-        discBytes: 8_086_454_272,
+        discBytes: 8_090_000_000,
         // What a 4-second failure actually records: the sampler
         // never got a rate, so there is nothing measured to show.
         driveThroughputP50BytesPerSec: null,
@@ -549,7 +549,7 @@ describe("listing the history over HTTP", () => {
     // still said "KEPT at" after the folder had been removed.
     const kept = join(
       tmpRoot,
-      ".rip-deck-incomplete-e7874a8b-cbf6-473d-a1c5-a6a8466b6d0f",
+      ".rip-deck-incomplete-e0000016-0000-4000-8000-000000000016",
     )
     const stored = `stall_timeout (exit null). Partial output KEPT at ${kept}`
 

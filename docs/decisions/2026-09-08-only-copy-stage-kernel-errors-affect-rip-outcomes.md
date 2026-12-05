@@ -28,6 +28,6 @@ Stage attribution preserves both facts. The feature vector keeps the job total a
 
 ## Evidence
 
-- Owner, 2026-09-08, chat `t3code-7308e9f1`: “We should fix the warnings about errors that aren't errors and remove the extra "4K" on the rip location”.
+- Owner, 2026-09-08, in chat: “We should fix the warnings about errors that aren't errors and remove the extra "4K" on the rip location”.
 - Regression coverage replays a vector with three scan increments, one opening increment, zero MakeMKV read errors and zero copy increments. The whole-job total remains four while the adopted `/json` rip reports `success`, zero read errors and no warnings.
 - Separate tests retain MakeMKV read errors and kernel increments in `Copying all files` / `Saving all titles …`.

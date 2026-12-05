@@ -50,10 +50,10 @@ rip is not.
 
 - Owner, chat 2026-08-29: *"Then when I clicked 'Close Trays', all 3 ongoing
   rips failed."*
-- Kernel log, 2026-08-29 01:08:15 local: `usb 2-2.3: USB disconnect`, followed
+- Kernel log, 2026-08-29: `usb <port>: USB disconnect`, followed
   by every descendant disconnecting, `error -71`, a hub power-cycle attempt and
   complete re-enumeration under new SCSI hosts.
-- Robot logs: slots 1–3 failed at 536182784, 360742912 and 412581888 bytes with
+- Robot logs: the three rips failed at different offsets with
   `Posix error - No such device`, then `MSG:5069`/`MSG:5080 Backup failed`.
 - Daemon log: each active bay was refused before the disconnect, proving that no
   direct close ioctl reached those three drives.

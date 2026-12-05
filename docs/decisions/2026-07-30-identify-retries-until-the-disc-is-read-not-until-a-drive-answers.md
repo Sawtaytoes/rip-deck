@@ -4,6 +4,8 @@ Status: Accepted
 Date: 2026-07-30
 Type: code / reliability
 Refines: `docs/decisions/2026-07-28-single-shot-identify-latched-a-flapping-bus.md`
+Supersedes: —
+Superseded by: —
 
 ## Decision
 
@@ -25,7 +27,7 @@ re-enumerating bus returning an empty event stream. Its discriminator,
 `didDeviceRespond`, read a **populated DRV line** as "a drive answered → a blank
 disc → don't retry." That is wrong for one real case, hit live on 2026-07-30:
 
-A **UHD disc in slot 9 ("SOYLENT GREEN - UHD")** was inserted while the bus was
+A **UHD disc in slot 9** was inserted while the bus was
 still enumerating (`6 → 9 drives` in the same window). MakeMKV lists a drive the
 instant it enumerates, but a UHD disc must clear LibreDrive + BD+ decrypt and
 load its content-hash table before any `CINFO` appears — and on the tower's long
@@ -33,7 +35,7 @@ USB run that trailed the DRV line by seconds. So the first identify saw the DRV
 line, no `CINFO`, no name → `didDeviceRespond` called it a genuinely blank label,
 returned one-shot, and the disc **latched `needs_attention` "could not read a
 name"** and sat unread. A scoped `makemkvcon info` seconds later returned
-`CINFO:2,0,"SOYLENT GREEN - UHD"` cleanly, and the disc ripped fine by hand.
+`CINFO:2,0,"<label>"` cleanly, and the disc ripped fine by hand.
 
 The bug is the same *shape* as the one 2026-07-28 fixed — a transient mistaken for
 a terminal state — but its discriminator caught only the empty-stream variant,
@@ -64,8 +66,8 @@ false success is possible, because the name still comes only from a real
   disc"; `active_count: 0` with one disc inserted read as "the tower isn't
   ripping." Scoped `makemkvcon -r --cache=1 info dev:/dev/sr0 --noscan` returned
   `MSG:1011 Using LibreDrive mode`, full title enumeration, and
-  `CINFO:2,0,"SOYLENT GREEN - UHD"`. Ripped to completion via
-  `rip-deck rip --slot 9 --name "SOYLENT GREEN - UHD"`.
+  `CINFO:2,0,"<label>"`. Ripped to completion via
+  `rip-deck rip --slot 9 --name "<label>"`.
 - `packages/daemon/src/rip/identifyDisc.ts`: `wasDiscRead` replaces
   `didDeviceRespond` in `isFinalIdentification`; `identifyDisc.test.ts` adds the
   UHD regression ("re-reads a drive that answered before its disc had opened")

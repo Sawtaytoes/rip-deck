@@ -191,7 +191,7 @@ describe("DriveRail", () => {
   // The THIRD state. Neither of the other two is true of it —
   // the backup exists (so not red) and it may be damaged (so
   // not green)
-  // ([decision](https://mkdocs.octen.dev/workspace/rip-deck/docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure/)).
+  // ([decision](../../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
   it("gives a finished rip with warnings its own colour", () => {
     render(
       <DriveRail

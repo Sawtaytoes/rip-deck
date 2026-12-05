@@ -32,15 +32,15 @@ body{margin:0;background:#000;font-family:Arial,sans-serif;color:var(--fg)}
 </style>
 <script>
 const rows=[
- ['info','1','Blade Runner','Ripping · 4K · 1h 12m',58],
- ['info','2','The Matrix','Ripping · Blu-ray · 24m',81],
- ['warning','3','Akira','Slow read · Blu-ray · 2h 40m',12],
- ['success','4','Spirited Away','Done · Blu-ray',100],
- ['success','5','Chungking Express','Done, 3 warnings · DVD',100],
- ['danger','6','Ghost in the Shell','Failed · UHD',37],
+ ['info','1','Neon Chase','Ripping · 4K · 1h 12m',58],
+ ['info','2','The Lattice','Ripping · Blu-ray · 24m',81],
+ ['warning','3','Night Racer','Slow read · Blu-ray · 2h 40m',12],
+ ['success','4','Drifting Lanterns','Done · Blu-ray',100],
+ ['success','5','Harbor Cafe','Done, 3 warnings · DVD',100],
+ ['danger','6','Wired Shell','Failed · UHD',37],
  ['neutral','7','Empty','',0],
- ['info','8','Abbey Road','Ripping · CD · 4m',66],
- ['info','9','Police Story','Ripping · Blu-ray · 51m',43]];
+ ['info','8','Crossing Street','Ripping · CD · 4m',66],
+ ['info','9','Precinct Tale','Ripping · Blu-ray · 51m',43]];
 const pct=r=>r[0]==='neutral'?'—':r[4]+'%';
 document.write(`<div class="panel" id="r1">${rows.map(r=>`<div class="row ${r[0]}"><span class="chip">${r[1]}</span><span class="desc"><span class="t">${r[2]}</span><span class="m">${r[3]}</span></span><div class="bar"><i style="width:${r[4]}%"></i></div><span class="pct">${pct(r)}</span></div>`).join('')}</div>`);
 document.write(`<div class="panel" id="r2">${rows.map(r=>`<div class="row ${r[0]}"><span class="chip">${r[1]}</span><span class="line"><span class="t">${r[2]}</span><span class="m">${r[3]}</span></span><div class="bar"><i style="width:${r[4]}%"></i></div><span class="pct">${pct(r)}</span></div>`).join('')}</div>`);

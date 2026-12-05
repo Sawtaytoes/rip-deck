@@ -18,7 +18,7 @@ import {
  * MakeMKV's DRV lines, and sysfs.
  */
 const registry: DriveRegistry = {
-  towerRootPortPath: "2-1.1.2",
+  towerRootPortPath: "3-1.1.2",
   entries: [
     {
       bay: 1,
@@ -26,7 +26,7 @@ const registry: DriveRegistry = {
       firmwareSerial: "EXAMPLE00001",
       trueModel: "ASUS BW-16D1HT",
       reportedModel: "BW-16D1HT",
-      usbPortPath: "2-1.1.2.4.4.4",
+      usbPortPath: "3-1.1.2.4.4.4",
       bridgeSerial: "123456789254",
       isUhdCapable: true,
       readOffsetSamples: null,
@@ -37,7 +37,7 @@ const registry: DriveRegistry = {
       firmwareSerial: "EXAMPLE00005",
       trueModel: "Pioneer BDR-212U",
       reportedModel: "BD-RW BDR-212U",
-      usbPortPath: "2-1.1.2.4.2",
+      usbPortPath: "3-1.1.2.4.2",
       bridgeSerial: "1234567891BA",
       isUhdCapable: true,
       readOffsetSamples: null,
@@ -48,7 +48,7 @@ const registry: DriveRegistry = {
       firmwareSerial: "EXAMPLE00009",
       trueModel: "Pioneer BDR-211M",
       reportedModel: "BD-RW BDR-211M",
-      usbPortPath: "2-1.1.2.1",
+      usbPortPath: "3-1.1.2.1",
       bridgeSerial: "1234567892BB",
       isUhdCapable: true,
       readOffsetSamples: null,
@@ -61,7 +61,7 @@ describe("resolveDrive", () => {
     // The 2-second sampler takes this path. It must never need
     // a makemkvcon call.
     const resolved = resolveDrive(registry, {
-      usbPortPath: "2-1.1.2.4.2",
+      usbPortPath: "3-1.1.2.4.2",
       bridgeSerial: "1234567891BA",
     })
 
@@ -71,7 +71,7 @@ describe("resolveDrive", () => {
 
   it("prefers the firmware serial over the port path", () => {
     const resolved = resolveDrive(registry, {
-      usbPortPath: "2-1.1.2.4.2",
+      usbPortPath: "3-1.1.2.4.2",
       bridgeSerial: "1234567891BA",
       firmwareSerial: "EXAMPLE00009",
     })
@@ -85,7 +85,7 @@ describe("resolveDrive", () => {
     // on the port path would silently attribute bay 9's rip
     // history and health baseline to the wrong physical unit.
     const resolved = resolveDrive(registry, {
-      usbPortPath: "2-1.1.2.4.4.4",
+      usbPortPath: "3-1.1.2.4.4.4",
       bridgeSerial: "1234567892BB",
       firmwareSerial: "EXAMPLE00009",
     })
@@ -142,7 +142,7 @@ describe("resolveDrive", () => {
 
 describe("drivesSharingHub", () => {
   it("groups the drives behind one internal hub chip", () => {
-    const shared = drivesSharingHub(registry, "2-1.1.2.4.4")
+    const shared = drivesSharingHub(registry, "3-1.1.2.4.4")
 
     expect(shared.map((entry) => entry.bay)).toEqual([1])
   })
@@ -225,7 +225,7 @@ const driveEntry = (
   firmwareSerial: "EXAMPLE00003",
   trueModel: "LG WH14NS40",
   reportedModel: "BW-16D1HT",
-  usbPortPath: "2-1.1.2.4.4.2",
+  usbPortPath: "3-1.1.2.4.4.2",
   bridgeSerial: "123456789283",
   isUhdCapable: true,
   readOffsetSamples,
@@ -242,7 +242,7 @@ const loadWithOffset = async (
   await writeFile(
     path,
     JSON.stringify({
-      towerRootPortPath: "2-1.1.2",
+      towerRootPortPath: "3-1.1.2",
       drives: [driveEntry(readOffsetSamples)],
     }),
   )

@@ -42,14 +42,14 @@ cannot interact with a Chromium browser dialog.
 
 ## Evidence
 
-Owner, 2026-09-21, T3 Code chat `36527ea2`:
+Owner, 2026-09-21, in chat:
 
 > "Basement Rip Deck Kiosk needs a way to cancel a rip."
 
 The 480×320 browser verification measured every detail control at 46 px high;
 the narrowest was 73.8 px wide. Both confirmation controls measured 48 px high.
 The live-path check sent exactly
-`{"action":"cancel","drive_id":"usb-2-1-1-2-4-4-1"}`, closed the modal, and
+`{"action":"cancel","drive_id":"usb-3-1-1-2-4-4-1"}`, closed the modal, and
 rendered the daemon's success report. See the [detail
 view](../previews/kiosk-disc-details.png) and [confirmation
 view](../previews/kiosk-cancel-confirmation.png).
@@ -71,9 +71,9 @@ reported no error and every host healthy.
 
 TrueNAS `app.redeploy` job 3496 then restarted `castkit-remote-display` so its
 browser loaded the new Rip Deck bundle. The renderer logged
-`castkit-remote-display-v1 starting`, connected to firmware
-`2026-09-18 23:09:18 -0500`, and acknowledged new frames. A final production
+`castkit-remote-display-v1 starting`, connected to the current firmware build,
+and acknowledged new frames. A final production
 browser check at 480×320 found the disabled preview control with the stable
 identity
-`cancel:usb-2-1-1-2-4-4-2:fixture-job-2:ripping` and the complete visible effect
+`cancel:usb-3-1-1-2-4-4-2:fixture-job-2:ripping` and the complete visible effect
 text.

@@ -35,7 +35,7 @@ const buildBay = (input: {
     bay: input.bay,
     state: input.state,
     job_id: `story-job-${input.bay}`,
-    title: "Ivanhoe",
+    title: "Larkham",
     disctype: "bluray",
     progress_percent: input.percent ?? 0,
     eta_seconds: null,
@@ -115,7 +115,7 @@ export const EveryState: Story = {
  * tells apart. Bay 05 is a real rip — a CSS DVD that reached
  * `Backup done`, left a mountable 8 GB ISO and hit one bad
  * sector. It wore bay 08's colours until 2026-08-27
- * ([decision](https://mkdocs.octen.dev/workspace/rip-deck/docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure/)).
+ * ([decision](../../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
  */
 export const ThreeOutcomes: Story = {
   args: {

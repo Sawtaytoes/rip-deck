@@ -79,7 +79,7 @@ const FAILED_STATUSES = new Set(["fail", "failed", "error"])
  * the owner settled that a verified backup with a bad sector in
  * it is a WARNING, not a failure — the copy exists, and calling
  * it a failure says it does not
- * ([decision](https://mkdocs.octen.dev/workspace/rip-deck/docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure/)).
+ * ([decision](../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
  * So the guard stands and its COLOUR changed: amber, never
  * green. A rip that genuinely failed still reaches the danger
  * branch below on its status.

@@ -108,7 +108,7 @@ describe("proving a backup produced a disc", () => {
   })
 
   it("tolerates the real size disagreeing with sysfs", async () => {
-    // Measured on the first real rip: sysfs said 32.2 GB and the
+    // Measured on the first real rip: sysfs said 32.0 GB and the
     // finished backup was 33 GB. `du` counts ZFS allocation, and
     // the backup omits some structures while adding MakeMKV's
     // own AACS/CMAP data. A strict equality check would fail

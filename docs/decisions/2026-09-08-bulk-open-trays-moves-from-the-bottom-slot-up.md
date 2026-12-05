@@ -37,6 +37,6 @@ drive identity makes the fallback repeatable without guessing its position.
 
 ## Evidence
 
-- Owner, chat `t3code-7308e9f1`, 2026-09-08: *“And when it opens all drives for you to put discs in, it does it starting at the top, not the bottom, so if I wanna quickly pop in a disc, I now have an open drive right above me. I'd like it to open them in reverse order. It will help load them up quickly without bumping trays above that one.”*
+- Owner, chat, 2026-09-08: *“And when it opens all drives for you to put discs in, it does it starting at the top, not the bottom, so if I wanna quickly pop in a disc, I now have an open drive right above me. I'd like it to open them in reverse order. It will help load them up quickly without bumping trays above that one.”*
 - Regression tests assert the exact slot order, the unknown-slot fallback and a
   maximum of one tray command in flight.

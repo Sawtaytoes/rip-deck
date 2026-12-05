@@ -7,7 +7,6 @@ Each row is washed in its state's intent color (info while ripping and warning f
 The color treatment was chosen from three served candidates ([comparison](previews/2026-09-08-rip-deck-kiosk-colour.html), [render](previews/2026-09-08-rip-deck-kiosk-colour.png)); see the [decision](decisions/2026-09-08-a-kiosk-row-is-tinted-by-its-state-and-headlines-the-rip-name.md).
 
 ![Four active rips using the roomy layout](previews/2026-09-23-kiosk-active-rips-four.png)
-![One active rip using the focus layout](previews/2026-09-23-kiosk-active-rips-one.png)
 
 The kiosk uses the normal Rip Deck data source and command endpoints. Preview and disconnected states disable physical controls. Active rips disable tray and removal commands; the daemon independently refuses unsafe commands. Cancel uses the same `POST /api/bay-action` path as the main dashboard. The daemon stops only the selected rip, waits for its ripper to exit, and then opens that bay. Preview data and disconnected states disable Cancel with the other physical controls. `clear_loaded` accepts an optional `drive_id` or `slot` to dismiss exactly one disc. Omitting the target retains the existing whole-tower command. A malformed or unknown target never becomes a bulk clear. Dismissal preserves the bay latch so a drive that still reports the disc does not rip it again.
 

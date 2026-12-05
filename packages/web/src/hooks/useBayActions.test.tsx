@@ -13,7 +13,7 @@ import {
 import type { RipDeckDataSource } from "../types"
 import { useBayActions } from "./useBayActions"
 
-const DRIVE_ID = "usb-2-1-1-2-4-4-5"
+const DRIVE_ID = "usb-3-1-1-2-4-4-5"
 
 const buildDataSource = (
   runBayAction: RipDeckDataSource["runBayAction"],

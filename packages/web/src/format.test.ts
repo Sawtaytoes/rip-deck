@@ -80,7 +80,7 @@ describe("ripVisual", () => {
   // changed on 2026-08-27: never report a rip that had read
   // errors as a PLAIN success. It is not a failure either — the
   // backup exists — so it gets the third colour
-  // ([decision](https://mkdocs.octen.dev/workspace/rip-deck/docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure/)).
+  // ([decision](../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
   it("refuses to paint a read-error rip as plain done", () => {
     const visual = ripVisual(
       buildRip({
@@ -619,7 +619,7 @@ describe("trayReportToActionResult", () => {
     result: TrayCommandReport["bays"][number]["result"],
     detail: string,
   ) => ({
-    drive_id: "usb-2-1-1-2-4-4-7",
+    drive_id: "usb-3-1-1-2-4-4-7",
     bay: 7,
     label: "07 - Pioneer BDR-211M",
     result,
@@ -629,7 +629,7 @@ describe("trayReportToActionResult", () => {
   it("counts an opened tray as a success", () => {
     expect(
       trayReportToActionResult({
-        driveId: "usb-2-1-1-2-4-4-7",
+        driveId: "usb-3-1-1-2-4-4-7",
         report: buildReport([
           bayReport("opened", "the tray is open"),
         ]),
@@ -650,7 +650,7 @@ describe("trayReportToActionResult", () => {
 
     expect(
       trayReportToActionResult({
-        driveId: "usb-2-1-1-2-4-4-7",
+        driveId: "usb-3-1-1-2-4-4-7",
         report: buildReport([
           bayReport("refused_ripping", detail),
         ]),
@@ -661,7 +661,7 @@ describe("trayReportToActionResult", () => {
   it("keeps a skip's own words rather than the summary", () => {
     expect(
       trayReportToActionResult({
-        driveId: "usb-2-1-1-2-4-4-7",
+        driveId: "usb-3-1-1-2-4-4-7",
         report: buildReport([
           bayReport(
             "skipped_no_disc",
@@ -680,7 +680,7 @@ describe("trayReportToActionResult", () => {
     // so its one sentence is all there is to show.
     expect(
       trayReportToActionResult({
-        driveId: "usb-2-1-1-2-4-4-7",
+        driveId: "usb-3-1-1-2-4-4-7",
         report: {
           ...buildReport([]),
           is_accepted: false,
@@ -824,7 +824,7 @@ describe("an unmeasured completed rip", () => {
   })
 
   it("still names the disc when the daemon knows it", () => {
-    expect(discLabel(buildRip())).toBe("Ivanhoe")
+    expect(discLabel(buildRip())).toBe("Larkham")
     expect(discTypeText(buildRip())).toBe("Blu-ray")
   })
 
@@ -835,7 +835,7 @@ describe("an unmeasured completed rip", () => {
           kind: "uhd",
           disctype: "uhd",
           disctype_label: "4K",
-          path: "/media/Disc-Rips/[BACKUP] Eyes Wide Shut - 4K",
+          path: "/media/Disc-Rips/[BACKUP] Quiet Open Sea - 4K",
         }),
       ),
     ).toBeNull()
@@ -848,7 +848,7 @@ describe("an unmeasured completed rip", () => {
           kind: "uhd",
           disctype: "uhd",
           disctype_label: "4K",
-          path: "/media/Disc-Rips/EYES WIDE SHUT",
+          path: "/media/Disc-Rips/QUIET OPEN SEA",
         }),
       ),
     ).toBe("4K")

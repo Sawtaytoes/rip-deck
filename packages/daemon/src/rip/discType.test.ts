@@ -173,32 +173,33 @@ describe("reading media facts out of udev", () => {
 
 describe("the disc's own volume label", () => {
   // Every record below is copied from `/run/udev/data/b11:N` on
-  // the live tower, 2026-08-26, with eight TMNT DVDs loaded.
+  // the live tower, 2026-08-26, with eight HERO DVDs loaded.
 
   it("reads the label udev already recorded", () => {
     expect(
       readVolumeLabel(
         udev({
           ID_FS_LABEL:
-            "Teenage_Mutant_Ninja_Turtles_V7_Disc_2",
+            "Sample_Cartoon_Hero_Squadron_V7_Disc_2",
         }),
       ),
-    ).toBe("Teenage_Mutant_Ninja_Turtles_V7_Disc_2")
+    ).toBe("Sample_Cartoon_Hero_Squadron_V7_Disc_2")
   })
 
   it("⚠️ prefers ID_FS_LABEL over the TRUNCATED ID_FS_VOLUME_ID", () => {
     // `ID_FS_VOLUME_ID` is the ISO9660 field and is capped at 32
     // characters. On this very disc it truncates the name to
-    // `Teenage_Mutant_Ninja_Turtles_V`, losing the disc number —
+    // `Sample_Cartoon_Hero_Squadron_V7_` (synthetic values), losing
+    // the disc number —
     // which is the one part that distinguishes it from Disc 1.
     // `ID_FS_LABEL` comes from UDF and carries the whole string.
     const record = udev({
-      ID_FS_VOLUME_ID: "Teenage_Mutant_Ninja_Turtles_V",
-      ID_FS_LABEL: "Teenage_Mutant_Ninja_Turtles_V7_Disc_2",
+      ID_FS_VOLUME_ID: "Sample_Cartoon_Hero_Squadron_V7_",
+      ID_FS_LABEL: "Sample_Cartoon_Hero_Squadron_V7_Disc_2",
     })
 
     expect(readVolumeLabel(record)).toBe(
-      "Teenage_Mutant_Ninja_Turtles_V7_Disc_2",
+      "Sample_Cartoon_Hero_Squadron_V7_Disc_2",
     )
   })
 
@@ -226,14 +227,14 @@ describe("the disc's own volume label", () => {
         ID_CDROM_MEDIA_DVD: "1",
         ID_CDROM_MEDIA_STATE: "complete",
         ID_CDROM_MEDIA_TRACK_COUNT_DATA: "1",
-        ID_FS_LABEL: "TEENAGE_MUTANT_NINJA_TURTLES",
+        ID_FS_LABEL: "SAMPLE_CARTOON_HERO_SQUADRON",
       }),
     })
 
     expect(decision.kind).toBe("rip")
     expect(
       decision.kind === "rip" ? decision.volumeLabel : null,
-    ).toBe("TEENAGE_MUTANT_NINJA_TURTLES")
+    ).toBe("SAMPLE_CARTOON_HERO_SQUADRON")
   })
 
   it("has no label on the capacity-only path, and says so", () => {
@@ -309,7 +310,7 @@ describe("the disc-type fork", () => {
           ID_CDROM_MEDIA_CD: "1",
           ID_CDROM_MEDIA_STATE: "complete",
           ID_CDROM_MEDIA_TRACK_COUNT_DATA: "1",
-          ID_FS_LABEL: "PROTEUS_LIB_1",
+          ID_FS_LABEL: "SAMPLER_LIB_1",
         }),
       }),
     ).toEqual({
@@ -321,7 +322,7 @@ describe("the disc-type fork", () => {
       ripper: "ddrescue",
       capacityBytes: SECTORS.audioCd * 512,
       hasDataTracks: true,
-      volumeLabel: "PROTEUS_LIB_1",
+      volumeLabel: "SAMPLER_LIB_1",
     })
   })
 
@@ -678,7 +679,7 @@ function assertAttention(
 describe("a udev record that never described the medium", () => {
   /**
    * What `/run/udev/data/b11:8` actually held on 2026-08-27
-   * while a dual-layer DVD sat in bay 1.
+   * while a dual-layer DVD sat in a bay.
    *
    * Every key describes the DRIVE. There is not one
    * `ID_CDROM_MEDIA*` property and not one `ID_FS_*` property,
@@ -699,8 +700,8 @@ describe("a udev record that never described the medium", () => {
     ID_CDROM_RW_REMOVABLE: "1",
   })
 
-  /** The DVD-9 in bay 1, as sysfs sized it. */
-  const dualLayerDvdSectors = 16_011_328
+  /** A synthetic DVD-9 size, in sysfs sectors. */
+  const dualLayerDvdSectors = 16_000_000
 
   it("rips it rather than holding the bay", () => {
     // THE regression. This returned

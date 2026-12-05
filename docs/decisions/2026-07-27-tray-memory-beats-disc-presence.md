@@ -40,7 +40,7 @@ The tower disagrees.
 ## Evidence
 
 Measured against the live rack on 2026-07-27, immediately after deploying
-`rip-deck:0.7.0`, with the three Troy discs held in slots 7–9:
+`rip-deck:0.7.0`, with three finished discs held in slots 7–9:
 
 ```
 POST /api/tray {"command":"open_completed"}
@@ -74,7 +74,7 @@ close_open     → closed: 9              (slots 1-9, including 7, 8 and 9)
 ```
 
 Nothing re-ripped: no `.rip-deck-incomplete-*`, no rip container, and all three
-Troy folders byte-identical to the pre-deploy listing.
+Rip folders byte-identical to the pre-deploy listing.
 
 ## Why
 

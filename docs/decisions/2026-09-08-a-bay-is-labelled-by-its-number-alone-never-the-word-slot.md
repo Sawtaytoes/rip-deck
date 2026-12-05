@@ -33,6 +33,5 @@ decision records exist to prevent.
 
 > "Also, just like I told another agent, no "Slot" word. Just the number is fine."
 
-Owner, 2026-09-08, T3 Code chat on the kiosk colour pass (agentic worktree
-`t3code-5bd9f91d`, branch `t3code/5bd9f91d`). Prior application: PR #54,
+Owner, 2026-09-08, T3 Code chat on the kiosk colour pass. Prior application: PR #54,
 "Show bay numbers without Slot".

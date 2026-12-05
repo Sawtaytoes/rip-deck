@@ -29,7 +29,7 @@ The refusal logic stays in the daemon: `decideTrayBayAction` refuses a
 Stage 6 shipped a working dashboard with a per-bay "Open tray" button. Pressing
 it produced a red error box reading *"open tray failed: No REST endpoint for
 this, by design — tray commands go over MQTT. Publish
-`{"command":"open_bay","drive_id":"2-1.1.2.3"}` to `<base>/cmd/drive`…"*
+`{"command":"open_bay","drive_id":"3-1.1.2.3"}` to `<base>/cmd/drive`…"*
 
 The unit that wrote it was following the rule as previously written down, and
 was explicitly told the refusal was correct. The rule was the problem, not the
@@ -54,7 +54,7 @@ capability ban and shipped.** The pattern is identical each time:
    (no auto-eject in the rip cycle). Widened across three documents and one UI;
    the owner had never agreed to it and in fact wanted the opposite.
 2. *"`unknown` verdict"* — means *nothing measured this rip*. Read as *this rip
-   is suspect*, so three successful 225 GB backups rendered as a red alert with
+   is suspect*, so three successful UHD backups rendered as a red alert with
    a "Retry in another drive" button.
 3. **This one.** *"Services talk over MQTT"* — a rule about integration between
    services, read as a ban on the application's own UI reaching its own API.

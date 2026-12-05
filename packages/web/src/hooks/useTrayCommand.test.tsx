@@ -17,7 +17,7 @@ import type {
 } from "../types"
 import { useTrayCommand } from "./useTrayCommand"
 
-const DRIVE_ID = "usb-2-1-1-2-4-4-7"
+const DRIVE_ID = "usb-3-1-1-2-4-4-7"
 
 const buildReport = (
   overrides: Partial<TrayCommandReport> = {},

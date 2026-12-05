@@ -4,6 +4,9 @@ Status: Accepted
 Date: 2026-07-30
 Type: architecture / code
 Refines: [The dashboard can switch the tower off, and remembers what it trapped](2026-07-30-the-dashboard-can-switch-the-tower-off.md)
+Supersedes: —
+Superseded by: [Mark as taken out trusts the operator over the drive](2026-08-20-mark-as-taken-out-trusts-the-operator-over-the-drive.md),
+in part: the clause that a present drive still holding its disc is left alone
 
 ## Decision
 
@@ -22,7 +25,7 @@ Concretely:
   when no drive is on the bus, so a naive persist wrote an *empty* record set over
   the disk on every tower-off tick — erasing the memory of a disc left in a
   powered-off tower, so the next daemon re-ripped it (measured live: an
-  already-backed-up Soylent Green UHD would have re-ripped ~90 GB). The poll now
+  already-backed-up UHD disc would have re-ripped ~90 GB). The poll now
   passes `isBlind` and an empty result is persisted only when a drive is present
   to have gone empty; an operator clear/rip keeps writing (it changed a known
   bay). Without this, the reminder below and the ledger's own re-rip protection

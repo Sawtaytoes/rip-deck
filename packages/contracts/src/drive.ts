@@ -11,7 +11,7 @@
  * Three tiers, most-stable first:
  *
  *  1. `usbPortPath` — PRIMARY. The physical topology position
- *     (`2-1.1.2.4.4.2`). Stable across reboots and re-plugs;
+ *     (`3-1.1.2.4.4.2`). Stable across reboots and re-plugs;
  *     changes only if someone re-cables the tower. This is also
  *     what maps to a physical bay the owner can walk up to.
  *  2. `bridgeSerial` — SECONDARY. The USB-SATA bridge serial.
@@ -42,11 +42,11 @@ export type DriveAddress = {
 
 /** Stable identity plus descriptive hardware detail. */
 export type DriveIdentity = {
-  /** PRIMARY key. e.g. "2-1.1.2.4.4.2" */
+  /** PRIMARY key. e.g. "3-1.1.2.4.4.2" */
   usbPortPath: string
   /** SECONDARY key. e.g. "1234567892BB" */
   bridgeSerial: string | null
-  /** Parent hub port path, e.g. "2-1.1.2.4.4" */
+  /** Parent hub port path, e.g. "3-1.1.2.4.4" */
   hubPath: string
   /** Every ancestor hub, root-first. Used for correlation. */
   hubChain: string[]
@@ -183,7 +183,7 @@ export type DiscType =
    * kiosk row, the logo, the ARM `kind` — and a flag would be a
    * second thing each of them had to remember to check. The
    * first build of the ddrescue path did use `cd`, and the
-   * dashboard called a Proteus sound library "Audio CD".
+   * dashboard called a sound-library disc "Audio CD".
    */
   | "cd_rom"
   | "dvd"
@@ -267,8 +267,8 @@ export const hubPathOf = (
 /**
  * Every ancestor hub of a port path, root-first.
  *
- * `2-1.1.2.4.4.2` -> ["2-1", "2-1.1", "2-1.1.2",
- *                     "2-1.1.2.4", "2-1.1.2.4.4"]
+ * `3-1.1.2.4.4.2` -> ["3-1", "3-1.1", "3-1.1.2",
+ *                     "3-1.1.2.4", "3-1.1.2.4.4"]
  *
  * The tower is a daisy chain of 4-port hubs, so a fault in one
  * link takes out everything below it. Correlating on the whole

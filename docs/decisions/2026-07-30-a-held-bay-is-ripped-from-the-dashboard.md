@@ -3,6 +3,8 @@
 Status: Accepted
 Date: 2026-07-30
 Type: code / UX
+Supersedes: —
+Superseded by: —
 
 ## Decision
 
@@ -48,7 +50,7 @@ Three things were true at once, and each made the others worse:
    unchanged, still `needs_attention`. The one working un-hold was **physically
    pulling the disc out**.
 3. **The disc was usually rippable anyway.** The one that produced this
-   complaint had a perfectly readable label — `CINFO:2 "SOYLENT GREEN - UHD"`.
+   complaint had a perfectly readable label — `CINFO:2 "<label>"`.
    Its hold was a transient identify race, since fixed
    ([decision](2026-07-30-identify-retries-until-the-disc-is-read-not-until-a-drive-answers.md)).
    So the operator was told to hand-type a name the drive can read on its own.
@@ -124,4 +126,4 @@ cycle un-holds nothing here.
   as a name; the box prefills from the disc's own label; a started rip is not
   rendered as trouble.
 - Exercised in the browser against `?fake=held-at-startup`: type a name, press,
-  and the card answers `ripping as "Soylent Green - UHD"`.
+  and the card answers `ripping as "<label>"`.

@@ -229,7 +229,7 @@ const bayLabel = (bay: number): string =>
   `${pad(bay)} - Pioneer BDR-211M`
 
 const bayDriveId = (bay: number): string =>
-  `usb-2-1-1-2-4-4-${bay}`
+  `usb-3-1-1-2-4-4-${bay}`
 
 const devPathOf = (bay: number): string =>
   `/dev/sr${9 - bay}`
@@ -440,7 +440,7 @@ const projectBay = (
 
   const isActive = isActiveState(state)
   const discType = bay.job.discType ?? "bluray"
-  const title = bay.job.title ?? "Ivanhoe"
+  const title = bay.job.title ?? "Larkham"
   const verdictKind = bay.job.verdictKind ?? "ok"
 
   const verdict = makeVerdict(
@@ -788,7 +788,7 @@ const buildShowcase = (): RipDeckState =>
       {
         bay: 1,
         job: {
-          title: "Dune: Part Two",
+          title: "Saga: Part Two",
           discType: "uhd",
           totalFraction: 0.18,
           etaSeconds: 2_940,
@@ -797,7 +797,7 @@ const buildShowcase = (): RipDeckState =>
       {
         bay: 2,
         job: {
-          title: "The Iron Giant",
+          title: "The Tin Robot",
           discType: "bluray",
           totalFraction: 0.46,
           etaSeconds: 1_680,
@@ -806,7 +806,7 @@ const buildShowcase = (): RipDeckState =>
       {
         bay: 3,
         job: {
-          title: "Schoolhouse Rock!",
+          title: "Classroom Songs!",
           discType: "dvd",
           totalFraction: 0.73,
           etaSeconds: 540,
@@ -816,7 +816,7 @@ const buildShowcase = (): RipDeckState =>
         bay: 4,
         job: {
           state: "stalled",
-          title: "Mezzanine",
+          title: "Midfloor",
           discType: "cd",
           totalFraction: 0.64,
           etaSeconds: null,
@@ -828,7 +828,7 @@ const buildShowcase = (): RipDeckState =>
         bay: 5,
         job: {
           state: "completed",
-          title: "Blade Runner 2049",
+          title: "Neon Chase 2049",
           discType: "uhd",
           totalFraction: 1,
         },
@@ -837,7 +837,7 @@ const buildShowcase = (): RipDeckState =>
         bay: 6,
         job: {
           state: "completed",
-          title: "Spirited Away",
+          title: "Drifting Lanterns",
           discType: "bluray",
           totalFraction: 1,
         },
@@ -846,7 +846,7 @@ const buildShowcase = (): RipDeckState =>
         bay: 7,
         job: {
           state: "completed",
-          title: "The Muppet Movie",
+          title: "The Puppet Picture",
           discType: "dvd",
           totalFraction: 1,
           readErrorCount: 4,
@@ -860,7 +860,7 @@ const buildShowcase = (): RipDeckState =>
         bay: 8,
         job: {
           state: "failed",
-          title: "Kind of Blue",
+          title: "Shade of Teal",
           discType: "cd",
           verdictKind: "disc_scratched",
           confidence: "confirmed",
@@ -946,7 +946,7 @@ const buildHubFault = (): RipDeckState => {
               verdictKind: "hub_fault" as VerdictKind,
               confidence: "confirmed" as VerdictConfidence,
               evidence: [
-                "4 drives under hub 2-1.1.2.4 stopped " +
+                "4 drives under hub 3-1.1.2.4 stopped " +
                   "together within 60s",
               ],
               etaSeconds: null,
@@ -1028,7 +1028,7 @@ const buildConfidence = (): RipDeckState =>
       {
         bay: 2,
         job: {
-          title: "Ivanhoe",
+          title: "Larkham",
           verdictKind: "disc_dirty",
           confidence: "suspected",
           evidence: ["Errors scattered across 9 regions"],
@@ -1039,7 +1039,7 @@ const buildConfidence = (): RipDeckState =>
       {
         bay: 8,
         job: {
-          title: "Ivanhoe",
+          title: "Larkham",
           verdictKind: "disc_dirty",
           confidence: "confirmed",
           evidence: [
@@ -1070,7 +1070,7 @@ const buildRisingEta = (): RipDeckState =>
       {
         bay: 3,
         job: {
-          title: "Ivanhoe",
+          title: "Larkham",
           totalFraction: 0.11,
           etaSeconds: 5_400,
           etaTrend: "rising",
@@ -1111,7 +1111,7 @@ const buildQuarantined = (): RipDeckState =>
  * Three discs held at startup, and one that actually failed.
  *
  * ⚠️ Not a hypothetical: this is the owner's tower on
- * 2026-07-26. `rip-deck:0.4.0` came up with the three Troy discs
+ * 2026-07-26. `rip-deck:0.4.0` came up with the three Kite discs
  * still in bays 7–9, found no `bays.json`, and took
  * `adoptBayAtStartup`'s fail-closed branch on all three — held,
  * flagged, not ripped. That is the intended outcome and it is
@@ -1184,17 +1184,17 @@ const buildHeldAtStartup = (): RipDeckState =>
       ...idleBays([2, 3, 4, 5, 6]),
       buildHeldBay({
         bay: 7,
-        title: "TROY - BONUS DISC",
+        title: "KITE - BONUS DISC",
         discType: "bluray",
       }),
       buildHeldBay({
         bay: 8,
-        title: "TROY - DIRECTOR'S CUT",
+        title: "KITE - DIRECTOR'S CUT",
         discType: "uhd",
       }),
       buildHeldBay({
         bay: 9,
-        title: "TROY - THEATRICAL CUT",
+        title: "KITE - THEATRICAL CUT",
         discType: "uhd",
       }),
     ],
@@ -1203,8 +1203,8 @@ const buildHeldAtStartup = (): RipDeckState =>
 /**
  * Three rips that FINISHED, and that nothing measured.
  *
- * ⚠️ The live rack, 2026-07-26, `rip-deck:0.5.0`. The owner's
- * three Troy discs are 225 GB of successful, verified backups
+ * ⚠️ The live rack, 2026-07-26, `rip-deck:0.5.0`. Three
+ * finished discs were successful, verified backups
  * adopted from the bay ledger, and this dashboard presented them
  * as a fault: a full-width red banner, a yellow "needs
  * attention" heading, and a **Retry in another drive** button on
@@ -1276,7 +1276,7 @@ const buildDataDiscs = (): RipDeckState =>
         bay: 1,
         job: {
           state: "ripping",
-          title: "Proteus Sound Library Vol 1",
+          title: "Sampler Sound Library Vol 1",
           discType: "cd_rom",
           totalFraction: 0.61,
           // One raw image, so there is no `n of m` counter to
@@ -1292,7 +1292,7 @@ const buildDataDiscs = (): RipDeckState =>
         bay: 2,
         job: {
           state: "completed",
-          title: "Vintage Keys Sample Disc",
+          title: "Classic Tone Sample Disc",
           discType: "cd_rom",
           totalFraction: 1,
           // ⚠️ Both nulled deliberately. The defaults are
@@ -1378,7 +1378,7 @@ export const createFixtureState = (
 }
 
 const MOCK_LOG = `MSG:1005,0,1,"MakeMKV v1.18.1 started","%1 started","MakeMKV v1.18.1"
-DRV:0,2,999,12,"BD-RE PIONEER BD-RW BDR-211M 1.20","IVANHOE","/dev/sr0"
+DRV:0,2,999,12,"BD-RE PIONEER BD-RW BDR-211M 1.20","LARKHAM","/dev/sr0"
 PRGT:0,5018,"Scanning CD-ROM devices"
 PRGV:0,0,65536
 PRGT:0,5085,"Decrypting"
@@ -2248,8 +2248,8 @@ export const mockDataSource: RipDeckDataSource = {
  * operator makes first, so the mock has to answer it honestly.
  */
 const MOCK_LIBRARY_NAMES = [
-  "[BACKUP] Ivanhoe (1952) - Blu-ray",
-  "[BACKUP] Teenage Mutant Ninja Turtles - DVD.iso",
+  "[BACKUP] Larkham (1950) - Blu-ray",
+  "[BACKUP] Sample Cartoon Hero Squadron - DVD.iso",
 ]
 
 /**
@@ -2274,8 +2274,8 @@ const MOCK_LIBRARY_NAMES = [
  */
 let mockLeftovers: Leftover[] = [
   {
-    path: "/media/Disc-Rips/.rip-deck-incomplete-4d37d72e-7f72-4cee-a82b-7af82c10bfd3",
-    name: ".rip-deck-incomplete-4d37d72e-7f72-4cee-a82b-7af82c10bfd3",
+    path: "/media/Disc-Rips/.rip-deck-incomplete-40000007-0000-4000-8000-000000000007",
+    name: ".rip-deck-incomplete-40000007-0000-4000-8000-000000000007",
     kind: "incomplete",
     occupied_name: null,
     size_bytes: 31_900_000_000,
@@ -2283,18 +2283,18 @@ let mockLeftovers: Leftover[] = [
     modified_at_ms: 1_787_800_000_000,
     detail:
       "A rip is writing into this folder right now — job " +
-      "4d37d72e-7f72-4cee-a82b-7af82c10bfd3 is live. Wait for " +
+      "40000007-0000-4000-8000-000000000007 is live. Wait for " +
       "it to land, or cancel it from its bay.",
     is_safe_to_delete: false,
     is_locked: true,
     lock_reason:
       "a rip is writing into this folder right now — job " +
-      "4d37d72e-7f72-4cee-a82b-7af82c10bfd3 is live. Wait for " +
+      "40000007-0000-4000-8000-000000000007 is live. Wait for " +
       "it to land, or cancel it from its bay",
   },
   {
-    path: "/media/Disc-Rips/.rip-deck-incomplete-71f30886-ede6-4b11-9c60-995210bb0588",
-    name: ".rip-deck-incomplete-71f30886-ede6-4b11-9c60-995210bb0588",
+    path: "/media/Disc-Rips/.rip-deck-incomplete-70000009-0000-4000-8000-000000000009",
+    name: ".rip-deck-incomplete-70000009-0000-4000-8000-000000000009",
     kind: "incomplete",
     occupied_name: null,
     size_bytes: 0,
@@ -2308,16 +2308,16 @@ let mockLeftovers: Leftover[] = [
     lock_reason: null,
   },
   {
-    path: "/media/Disc-Rips/[BACKUP] Ivanhoe (1952) - Blu-ray (rip-deck-duplicate-01234567)",
-    name: "[BACKUP] Ivanhoe (1952) - Blu-ray (rip-deck-duplicate-01234567)",
+    path: "/media/Disc-Rips/[BACKUP] Larkham (1950) - Blu-ray (rip-deck-duplicate-01234567)",
+    name: "[BACKUP] Larkham (1950) - Blu-ray (rip-deck-duplicate-01234567)",
     kind: "duplicate",
-    occupied_name: "[BACKUP] Ivanhoe (1952) - Blu-ray",
+    occupied_name: "[BACKUP] Larkham (1950) - Blu-ray",
     size_bytes: 22_400_000_000,
     disc_structure: "BDMV",
     modified_at_ms: 1_787_600_000_000,
     detail:
-      'A FINISHED rip that landed beside "[BACKUP] Ivanhoe ' +
-      '(1952) - Blu-ray", which was already there. Rip Deck ' +
+      'A FINISHED rip that landed beside "[BACKUP] Larkham ' +
+      '(1950) - Blu-ray", which was already there. Rip Deck ' +
       "never overwrites, so both copies were kept. Delete " +
       "whichever one you do not want — this is a real rip, not " +
       "a leftover.",
@@ -2331,17 +2331,17 @@ let mockLeftovers: Leftover[] = [
     // rename control was built for: two discs in one box set
     // carry the same UDF volume label, so the second landed
     // marked, and neither name says which disc it is.
-    path: "/media/Disc-Rips/[BACKUP] Teenage Mutant Ninja Turtles - DVD (rip-deck-duplicate-68fa9004).iso",
-    name: "[BACKUP] Teenage Mutant Ninja Turtles - DVD (rip-deck-duplicate-68fa9004).iso",
+    path: "/media/Disc-Rips/[BACKUP] Sample Cartoon Hero Squadron - DVD (rip-deck-duplicate-60000008).iso",
+    name: "[BACKUP] Sample Cartoon Hero Squadron - DVD (rip-deck-duplicate-60000008).iso",
     kind: "duplicate",
     occupied_name:
-      "[BACKUP] Teenage Mutant Ninja Turtles - DVD.iso",
-    size_bytes: 8_203_894_784,
+      "[BACKUP] Sample Cartoon Hero Squadron - DVD.iso",
+    size_bytes: 8_200_000_000,
     disc_structure: "ISO",
     modified_at_ms: 1_787_500_000_000,
     detail:
-      'A FINISHED rip that landed beside "[BACKUP] Teenage ' +
-      'Mutant Ninja Turtles - DVD.iso", which was already ' +
+      'A FINISHED rip that landed beside "[BACKUP] Sample ' +
+      'Cartoon Hero Squadron - DVD.iso", which was already ' +
       "there. Rip Deck never overwrites, so both copies were " +
       "kept. Delete whichever one you do not want — this is a " +
       "real rip, not a leftover.",
@@ -2376,22 +2376,22 @@ const mockHistoryFinishedAt = (daysAgo: number): number =>
 
 const mockHistory: HistoryRip[] = [
   {
-    job_uuid: "a1659124-308c-4f16-be4f-e0be021fee87",
-    drive_id: "2-1.1.2.4.2",
+    job_uuid: "a0000013-0000-4000-8000-000000000013",
+    drive_id: "3-1.1.2.4.2",
     bay: 5,
     bay_name: "05 - Pioneer BDR-212U",
-    disc_name: "THE MUMMY",
+    disc_name: "THE ORBIT",
     is_named: true,
     disctype: "bluray",
     destination_path:
-      "/media/Disc-Rips/The Mummy - Blu-ray",
+      "/media/Disc-Rips/The Orbit - Blu-ray",
     size_bytes: 45_400_000_000,
     started_at_ms: mockHistoryFinishedAt(1) - 1_830_000,
     finished_at_ms: mockHistoryFinishedAt(1),
     duration_ms: 1_830_000,
     outcome_kind: "completed",
     outcome_detail:
-      "Backup at /media/Disc-Rips/The Mummy - Blu-ray.",
+      "Backup at /media/Disc-Rips/The Orbit - Blu-ray.",
     is_successful: true,
     failure_reason: null,
     verdict: "ok",
@@ -2402,15 +2402,15 @@ const mockHistory: HistoryRip[] = [
     source: "live",
   },
   {
-    job_uuid: "3d27e46a-2ecf-49c5-ba66-0acb4478633c",
-    drive_id: "2-1.1.2.4.1",
+    job_uuid: "30000006-0000-4000-8000-000000000006",
+    drive_id: "3-1.1.2.4.1",
     bay: 6,
     bay_name: "06 - Pioneer BDR-211M",
-    disc_name: "EYES WIDE SHUT - 4K",
+    disc_name: "QUIET OPEN SEA - 4K",
     is_named: true,
     disctype: "uhd",
     destination_path:
-      "/media/Disc-Rips/EYES WIDE SHUT - 4K",
+      "/media/Disc-Rips/QUIET OPEN SEA - 4K",
     size_bytes: 89_100_000_000,
     started_at_ms: mockHistoryFinishedAt(2) - 5_120_000,
     finished_at_ms: mockHistoryFinishedAt(2),
@@ -2420,7 +2420,7 @@ const mockHistory: HistoryRip[] = [
     // above, so the fixture agreed with the bug.
     outcome_kind: "completed_with_warnings",
     outcome_detail:
-      "Backup at /media/Disc-Rips/EYES WIDE SHUT - 4K.",
+      "Backup at /media/Disc-Rips/QUIET OPEN SEA - 4K.",
     // ⚠️ Successful AND dirty. `read_error_count` is the field
     // that must never be swallowed by the green chip beside it.
     is_successful: true,
@@ -2434,11 +2434,11 @@ const mockHistory: HistoryRip[] = [
     source: "live",
   },
   {
-    job_uuid: "68fa9004-1da7-4596-a29a-eea75eaa6465",
-    drive_id: "2-1.1.2.3",
+    job_uuid: "60000008-0000-4000-8000-000000000008",
+    drive_id: "3-1.1.2.3",
     bay: 7,
     bay_name: "07 - Pioneer BDR-211M",
-    disc_name: "Teenage_Mutant_Ninja_Turtle_V6",
+    disc_name: "Sample_Cartoon_Hero_Squad_V6",
     is_named: true,
     disctype: "dvd",
     destination_path: null,
@@ -2450,7 +2450,7 @@ const mockHistory: HistoryRip[] = [
     outcome_detail:
       "empty_output (makemkvcon exited 0 — the silent-success " +
       "case ARM reports as a completed rip). Partial output " +
-      "KEPT at /media/Disc-Rips/.rip-deck-incomplete-68fa9004.",
+      "KEPT at /media/Disc-Rips/.rip-deck-incomplete-60000008.",
     is_successful: false,
     failure_reason: "empty_output",
     verdict: "unknown",
@@ -2461,8 +2461,8 @@ const mockHistory: HistoryRip[] = [
     source: "live",
   },
   {
-    job_uuid: "947b817e-93b2-4e62-aede-5c8c7ecad073",
-    drive_id: "2-1.1.2.2",
+    job_uuid: "90000012-0000-4000-8000-000000000012",
+    drive_id: "3-1.1.2.2",
     bay: 8,
     bay_name: "08 - Pioneer BDR-211M",
     disc_name: null,
@@ -2487,7 +2487,7 @@ const mockHistory: HistoryRip[] = [
     source: "live",
   },
   {
-    job_uuid: "021d7450-0e7d-463a-a5bf-4662394e2785",
+    job_uuid: "00000001-0000-4000-8000-000000000001",
     drive_id: "2-2.3.4.2",
     bay: null,
     bay_name: "2-2.3.4.2",
@@ -2512,10 +2512,10 @@ const mockHistory: HistoryRip[] = [
     source: "backfill",
   },
   {
-    job_uuid: "2b2eca98-85f0-4c83-9c24-2cf38f9ba415",
-    drive_id: "2-1.3.1",
+    job_uuid: "20000004-0000-4000-8000-000000000004",
+    drive_id: "3-1.3.1",
     bay: null,
-    bay_name: "2-1.3.1",
+    bay_name: "3-1.3.1",
     disc_name: null,
     is_named: false,
     disctype: null,

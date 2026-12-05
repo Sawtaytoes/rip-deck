@@ -4,6 +4,8 @@ Status: Accepted
 Date: 2026-07-31
 Type: code / safety
 Refines: [The loaded-discs reminder is rebuilt from the on-disk ledger, not held in MQTT](2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)
+Supersedes: —
+Superseded by: —
 
 ## Decision
 
@@ -32,7 +34,7 @@ The [tower-off decision](2026-07-30-the-dashboard-can-switch-the-tower-off.md)
 and the [ledger-rebuild decision](2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)
 made rip-deck remember what was loaded across a restart. But powering the tower
 back **on** with a finished disc still loaded re-ripped it anyway — measured live
-on an already-backed-up **Soylent Green UHD** (the rip failed `empty_output` in
+on an already-backed-up **UHD disc** (the rip failed `empty_output` in
 seconds, so no data was lost, but it should never have started).
 
 The cause was timing, and it defeated every existing guard: on a cold power-on
@@ -46,8 +48,8 @@ adoption path.
 
 Owner, after watching it happen and then fixing the hardware behind it:
 
-> *"Yes, build those carefully with tests while I'm asleep. Next time I get a disc
-> (Desk Set BD), we can test."*
+The owner agreed to have this built carefully, with tests, overnight, and to test
+it with the next new Blu-ray.
 
 ## Why
 
@@ -74,7 +76,7 @@ Owner, after watching it happen and then fixing the hardware behind it:
   settles. Reproduced the bug first as a failing test, then fixed it.
 - 1020 daemon tests green; no regressions in the existing bay-memory / rip-start
   suites.
-- Live: an already-backed-up Soylent Green UHD re-ripped on power-on under 1.2.3;
+- Live: an already-backed-up UHD disc re-ripped on power-on under 1.2.3;
   this ships in 1.2.4.
 
 ## Note on the sibling bug

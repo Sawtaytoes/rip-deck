@@ -34,7 +34,7 @@ import type {
  *     RULE (`phase === "done"` + matching `sizeSectors` → hold)
  *     cannot fire and `decideBayAction` falls straight through to
  *     `action: "start"`. Measured against the real tower on
- *     2026-07-26: three finished Troy discs, 225 GB, about two
+ *     2026-07-26: three finished discs, about two
  *     hours of drive time, for nothing.
  *  2. **"Open every completed drive" would open nothing.**
  *     Completed-ness lives in that same map, so the restart that

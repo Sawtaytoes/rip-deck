@@ -11,6 +11,7 @@ ARM *viewer* keeps running" clause. Everything else here still stands.
 Amends: the "ARM must keep ripping" hard constraint in `AGENTS.md` and
 `docs/plan.md`'s sequencing, which retired ARM only after a 9-drive
 fault-injection run
+Supersedes: —
 
 ## Decision
 
@@ -46,9 +47,8 @@ owner explicitly rather than assumed: nine drives were suddenly free, but no
 disabled, the owner answered **"Yes."**
 
 `rip-deck` had by then ripped a real Blu-ray twice, unattended, from its own
-container: `Ivanhoe (1952)`, 24m29s, ~21 MB/s, exit 0, zero read errors — and
-the two independent rips were verified **byte-identical**, all 78 files,
-34,535,584,646 bytes each.
+container: one feature film, exit 0, zero read errors — and the two
+independent rips were verified **byte-identical**, file for file.
 
 ## Why
 

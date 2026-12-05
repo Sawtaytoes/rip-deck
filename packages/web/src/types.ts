@@ -130,7 +130,7 @@ export type Rip = {
    * The third state. A `completed` rip with a non-empty list
    * paints the warning chip and prints these sentences on the
    * card
-   * ([decision](https://mkdocs.octen.dev/workspace/rip-deck/docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure/)).
+   * ([decision](../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
    */
   warnings: string[]
   verdict: VerdictKind

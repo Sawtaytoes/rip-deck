@@ -51,7 +51,7 @@ const buildHeldBay = (
     state: {
       ...base.state,
       state: "needs_attention",
-      title: "TROY - DIRECTOR'S CUT",
+      title: "KITE - DIRECTOR'S CUT",
       progress_percent: 0,
       eta_seconds: null,
       eta_trend: null,
@@ -86,7 +86,7 @@ describe("HeldBayCard", () => {
       screen.queryByText(/07 - Pioneer/),
     ).not.toBeInTheDocument()
     expect(
-      screen.getByText(/TROY - DIRECTOR'S CUT/),
+      screen.getByText(/KITE - DIRECTOR'S CUT/),
     ).toHaveTextContent("held — not ripped")
   })
 
@@ -171,7 +171,7 @@ describe("HeldBayCard", () => {
 
     expect(runTrayCommand).toHaveBeenCalledWith({
       command: "open_bay",
-      driveId: "usb-2-1-1-2-4-4-7",
+      driveId: "usb-3-1-1-2-4-4-7",
     })
   })
 
@@ -260,7 +260,7 @@ describe("HeldBayCard", () => {
 
       await userEvent.type(
         screen.getByRole("textbox"),
-        "Soylent Green - UHD",
+        "Amber Harvest - UHD",
       )
       await userEvent.click(
         screen.getByRole("button", { name: "Rip as this" }),
@@ -268,8 +268,8 @@ describe("HeldBayCard", () => {
 
       expect(runTrayCommand).toHaveBeenCalledWith({
         command: "rip_bay",
-        driveId: "usb-2-1-1-2-4-4-7",
-        name: "Soylent Green - UHD",
+        driveId: "usb-3-1-1-2-4-4-7",
+        name: "Amber Harvest - UHD",
       })
     })
 
@@ -306,7 +306,7 @@ describe("HeldBayCard", () => {
 
       expect(runTrayCommand).toHaveBeenCalledWith({
         command: "rip_bay",
-        driveId: "usb-2-1-1-2-4-4-7",
+        driveId: "usb-3-1-1-2-4-4-7",
         name: "",
       })
     })
@@ -322,7 +322,7 @@ describe("HeldBayCard", () => {
       )
 
       expect(screen.getByRole("textbox")).toHaveValue(
-        "TROY - DIRECTOR'S CUT",
+        "KITE - DIRECTOR'S CUT",
       )
       expect(
         screen.getByRole("button", { name: "Rip as this" }),
@@ -365,7 +365,7 @@ describe("HeldBayCard", () => {
 
       expect(runTrayCommand).toHaveBeenCalledWith({
         command: "rip_bay",
-        driveId: "usb-2-1-1-2-4-4-7",
+        driveId: "usb-3-1-1-2-4-4-7",
         name: "",
       })
     })
@@ -423,7 +423,7 @@ describe("HeldBayCard", () => {
                   buildTrayBayReport({
                     result: "rip_started",
                     detail:
-                      'ripping as "TROY - DIRECTOR\'S CUT"',
+                      'ripping as "KITE - DIRECTOR\'S CUT"',
                   }),
                 ],
               }),

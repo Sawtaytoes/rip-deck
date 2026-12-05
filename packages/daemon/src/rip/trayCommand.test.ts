@@ -40,7 +40,7 @@ const NOW_MS = 1_780_000_000_000
 
 const bay = (input: Partial<BayState>): BayState => ({
   ...createBayState({
-    driveId: "usb-2-1.1.2.4.4.2",
+    driveId: "usb-3-1.1.2.4.4.2",
     atMs: NOW_MS,
   }),
   ...input,
@@ -50,7 +50,7 @@ const completedBay = (): BayState =>
   bay({
     phase: "done",
     sizeSectors: 23_000_000,
-    outcome: { kind: "completed", detail: "/dest/Troy" },
+    outcome: { kind: "completed", detail: "/dest/Kite" },
   })
 
 const loaded = (
@@ -65,7 +65,7 @@ const loaded = (
 const result = (
   input: Partial<TrayBayResult>,
 ): TrayBayResult => ({
-  driveId: "usb-2-1.1.2.4.4.2",
+  driveId: "usb-3-1.1.2.4.4.2",
   bay: 7,
   label: "07 - Pioneer BDR-211M",
   resultKind: "opened",
@@ -185,14 +185,14 @@ describe("parseTrayCommand", () => {
 
     expect(
       parseTrayCommand(
-        '{"command":"close_bay","drive_id":"usb-2-1.1"}',
+        '{"command":"close_bay","drive_id":"usb-3-1.1"}',
       ),
     ).toEqual({
       isValid: true,
       requestId: null,
       request: {
         kind: "close_bay",
-        target: { driveId: "usb-2-1.1" },
+        target: { driveId: "usb-3-1.1" },
       },
     })
   })
@@ -232,7 +232,7 @@ describe("parseTrayCommand — rip_bay", () => {
       JSON.stringify({
         command: "rip_bay",
         bay: 9,
-        name: "Soylent Green - UHD",
+        name: "Amber Harvest - UHD",
       }),
     )
 
@@ -242,7 +242,7 @@ describe("parseTrayCommand — rip_bay", () => {
       request: {
         kind: "rip_bay",
         target: { bay: 9 },
-        name: "Soylent Green - UHD",
+        name: "Amber Harvest - UHD",
       },
     })
   })
@@ -255,7 +255,7 @@ describe("parseTrayCommand — rip_bay", () => {
       const parsed = parseTrayCommand(
         JSON.stringify({
           command: "rip_bay",
-          drive_id: "2-1.3.1",
+          drive_id: "3-1.3.1",
           name,
         }),
       )
@@ -265,7 +265,7 @@ describe("parseTrayCommand — rip_bay", () => {
         requestId: null,
         request: {
           kind: "rip_bay",
-          target: { driveId: "2-1.3.1" },
+          target: { driveId: "3-1.3.1" },
           name: null,
         },
       })
@@ -277,7 +277,7 @@ describe("parseTrayCommand — rip_bay", () => {
       JSON.stringify({
         command: "rip_bay",
         bay: 9,
-        name: "  Soylent Green - UHD  ",
+        name: "  Amber Harvest - UHD  ",
       }),
     )
 
@@ -285,14 +285,14 @@ describe("parseTrayCommand — rip_bay", () => {
       parsed.isValid && parsed.request.kind === "rip_bay"
         ? parsed.request.name
         : "unparsed",
-    ).toBe("Soylent Green - UHD")
+    ).toBe("Amber Harvest - UHD")
   })
 
   it("refuses a rip with no bay named", () => {
     const parsed = parseTrayCommand(
       JSON.stringify({
         command: "rip_bay",
-        name: "Soylent Green - UHD",
+        name: "Amber Harvest - UHD",
       }),
     )
 
@@ -327,7 +327,7 @@ describe("decideTrayBayAction", () => {
         {
           kind: "rip_bay",
           target: { bay: 7 },
-          name: "Soylent Green - UHD",
+          name: "Amber Harvest - UHD",
         },
       ] as const) {
         const decision = decideTrayBayAction({
@@ -783,7 +783,7 @@ describe("isBayTargeted", () => {
     expect(
       isBayTargeted({
         target: { bay: 7 },
-        driveId: "usb-2-1.1",
+        driveId: "usb-3-1.1",
         bay: 7,
       }),
     ).toBe(true)
@@ -791,15 +791,15 @@ describe("isBayTargeted", () => {
     expect(
       isBayTargeted({
         target: { bay: 7 },
-        driveId: "usb-2-1.1",
+        driveId: "usb-3-1.1",
         bay: 8,
       }),
     ).toBe(false)
 
     expect(
       isBayTargeted({
-        target: { driveId: "usb-2-1.1" },
-        driveId: "usb-2-1.1",
+        target: { driveId: "usb-3-1.1" },
+        driveId: "usb-3-1.1",
         bay: null,
       }),
     ).toBe(true)
@@ -831,9 +831,9 @@ describe("formatBayList", () => {
   it("falls back to the label when there is no bay", () => {
     expect(
       formatBayList([
-        result({ bay: null, label: "usb-2-1.1" }),
+        result({ bay: null, label: "usb-3-1.1" }),
       ]),
-    ).toBe("bay usb-2-1.1")
+    ).toBe("bay usb-3-1.1")
   })
 })
 
@@ -1080,7 +1080,7 @@ describe("buildTrayCommandResponse", () => {
     })
     expect(payload.bays).toHaveLength(6)
     expect(payload.bays[0]).toEqual({
-      drive_id: "usb-2-1.1.2.4.4.2",
+      drive_id: "usb-3-1.1.2.4.4.2",
       bay: 7,
       label: "07 - Pioneer BDR-211M",
       result: "opened",

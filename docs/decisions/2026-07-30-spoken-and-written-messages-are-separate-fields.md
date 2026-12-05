@@ -3,6 +3,8 @@
 Status: Accepted
 Date: 2026-07-30
 Type: contract / UX
+Supersedes: —
+Superseded by: —
 
 ## Decision
 
@@ -57,8 +59,8 @@ Traced against the live broker and Home Assistant on 2026-07-30:
   (`not is_accepted`, or a refused or failed count). Its text is
   `buildTrayCommandMessage` — counts, colon lists, and on a failure the raw
   `eject` output. Computer-style, and never containing the CLI hint.
-- The line the owner most recently heard, from the automation trace at
-  2026-07-30 17:55:22Z, was **`"A rip failed on 09 - Pioneer BDR-211M. It may
+- The line the owner most recently heard, from the automation trace on
+  2026-07-30, was **`"A rip failed on 09 - Pioneer BDR-211M. It may
   need a look."`** — a drive model read aloud as a part number, *and* the word
   "failed" about a disc that never failed.
 
@@ -109,7 +111,7 @@ Measured, same day:
   `{"title":"Unknown disc","result":"fail","drive":"09 - Pioneer BDR-211M",
   "verdict_message":"Not enough information to judge this rip yet."}`
 - HA trace `automation.job_status_announcement` run
-  `1528ea1c663f1c3790c9137d1c1adc04`, 2026-07-30T17:55:22Z, spoken service data:
+  on 2026-07-30, spoken service data:
   `"message": "A rip failed on 09 - Pioneer BDR-211M. It may need a look."`
 - HA config `automation.control_optical_ripper_tower`, branch *"Speak a tray
   PROBLEM only"*: `"message": "{{ trigger.payload_json.message }}"`.

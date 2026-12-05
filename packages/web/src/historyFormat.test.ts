@@ -17,14 +17,14 @@ import type { HistoryRip } from "./types"
 const rip = (
   overrides: Partial<HistoryRip> = {},
 ): HistoryRip => ({
-  job_uuid: "a1659124-308c-4f16-be4f-e0be021fee87",
-  drive_id: "2-1.1.2.4.2",
+  job_uuid: "a0000013-0000-4000-8000-000000000013",
+  drive_id: "3-1.1.2.4.2",
   bay: 5,
   bay_name: "05 - Pioneer BDR-212U",
-  disc_name: "THE MUMMY",
+  disc_name: "THE ORBIT",
   is_named: true,
   disctype: "bluray",
-  destination_path: "/media/Disc-Rips/The Mummy - Blu-ray",
+  destination_path: "/media/Disc-Rips/The Orbit - Blu-ray",
   size_bytes: 45_400_000_000,
   started_at_ms: 0,
   finished_at_ms: 1_830_000,
@@ -44,7 +44,7 @@ const rip = (
 
 describe("what a finished rip is called", () => {
   it("uses the disc's own name when there is one", () => {
-    expect(historyTitle(rip())).toBe("THE MUMMY")
+    expect(historyTitle(rip())).toBe("THE ORBIT")
     expect(hasHistoryTitle(rip())).toBe(true)
   })
 

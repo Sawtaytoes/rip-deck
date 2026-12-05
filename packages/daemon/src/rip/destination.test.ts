@@ -34,23 +34,23 @@ describe("folder naming (B2)", () => {
   it("uses {title} ({year}) - {type}", () => {
     expect(
       buildFolderName({
-        title: "Blade Runner",
+        title: "Neon Chase",
         year: 1982,
         discType: "bluray",
         isDiscBackup: false,
       }),
-    ).toBe("Blade Runner (1982) - Blu-ray")
+    ).toBe("Neon Chase (1982) - Blu-ray")
   })
 
   it("labels UHD as 4K", () => {
     expect(
       buildFolderName({
-        title: "Dune",
+        title: "Saga",
         year: 2021,
         discType: "uhd",
         isDiscBackup: false,
       }),
-    ).toBe("Dune (2021) - 4K")
+    ).toBe("Saga (2021) - 4K")
   })
 
   it("omits the year when it is unknown", () => {
@@ -83,12 +83,12 @@ describe("folder naming (B2)", () => {
     // inside is the manual work this prefix removes.
     expect(
       buildFolderName({
-        title: "Ivanhoe",
-        year: 1952,
+        title: "Larkham",
+        year: 1950,
         discType: "bluray",
         isDiscBackup: true,
       }),
-    ).toBe("[BACKUP] Ivanhoe (1952) - Blu-ray")
+    ).toBe("[BACKUP] Larkham (1950) - Blu-ray")
   })
 
   it("does NOT mark an audio CD as a backup", () => {
@@ -97,12 +97,12 @@ describe("folder naming (B2)", () => {
     // would be a lie.
     expect(
       buildFolderName({
-        title: "Kind of Blue",
+        title: "Shade of Teal",
         year: 1959,
         discType: "cd",
         isDiscBackup: false,
       }),
-    ).toBe("Kind of Blue (1959)")
+    ).toBe("Shade of Teal (1959)")
   })
 
   it("keeps the marker when a hostile title is truncated", () => {
@@ -363,7 +363,7 @@ describe("finalising a rip", () => {
   it("chowns the whole tree before publishing it", async () => {
     const prepared = await prepare({
       jobUuid: "own-1",
-      folderName: "Ivanhoe (1952) - Blu-ray",
+      folderName: "Larkham (1950) - Blu-ray",
     })
 
     const finalised = await finaliseDestination(
@@ -614,9 +614,9 @@ describe("naming a data-disc image (A4)", () => {
     // media.
     expect(
       buildDataImageFolderName({
-        title: "PROTEUS SOUND LIBRARY 1",
+        title: "SAMPLER SOUND LIBRARY 1",
       }),
-    ).toBe("[DATA] PROTEUS SOUND LIBRARY 1")
+    ).toBe("[DATA] SAMPLER SOUND LIBRARY 1")
   })
 
   it("gives the image an .iso extension", () => {
@@ -626,8 +626,8 @@ describe("naming a data-disc image (A4)", () => {
     // optical image, and `.bin` would be actively misleading —
     // that means 2352-byte raw sectors with a cue sheet.
     expect(
-      buildDataImageFileName({ title: "EMU Vintage Keys" }),
-    ).toBe("EMU Vintage Keys.iso")
+      buildDataImageFileName({ title: "EMU Classic Tone" }),
+    ).toBe("EMU Classic Tone.iso")
   })
 
   it("strips what SMB would choke on, in both names", () => {
@@ -649,13 +649,13 @@ describe("naming a data-disc image (A4)", () => {
       buildDataImagePaths({
         incompletePath:
           "/media/Disc-Rips/.rip-deck-incomplete-a",
-        title: "Vintage Keys",
+        title: "Classic Tone",
       }),
     ).toEqual({
       imagePath:
-        "/media/Disc-Rips/.rip-deck-incomplete-a/Vintage Keys.iso",
+        "/media/Disc-Rips/.rip-deck-incomplete-a/Classic Tone.iso",
       mapfilePath:
-        "/media/Disc-Rips/.rip-deck-incomplete-a/Vintage Keys.iso.map",
+        "/media/Disc-Rips/.rip-deck-incomplete-a/Classic Tone.iso.map",
     })
   })
 })

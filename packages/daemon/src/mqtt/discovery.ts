@@ -59,7 +59,7 @@ export type DiscoveryDrive = {
  * Stable Home Assistant discovery object id for a bay.
  *
  * ⚠️ **Must not embed the USB port path.** The tower's root path has
- * already moved (`2-1.1.2` → `2-1.3` on 2026-07-30) and will move
+ * already moved (`3-1.1.2` → `3-1.3` on 2026-07-30) and will move
  * again on any re-cable. Discovery `unique_id` is how HA keys an
  * entity for life — when it was the path slug, every re-enumeration
  * minted a second set of bay sensors while the tablet-dash tiles

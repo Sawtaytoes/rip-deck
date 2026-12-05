@@ -31,8 +31,8 @@ DRV:14,256,999,0,"","",""
 DRV:15,256,999,0,"","",""
 PRGV:0,65536,65536
 PRGV:0,0,65536
-MSG:1011,0,1,"Using LibreDrive mode (v02.1 id=F134C6C2F351)","%1","Using LibreDrive mode (v02.1 id=F134C6C2F351)"
-MSG:5072,131072,1,"Backing up disc into folder \"file:///media/Disc-Rips/.rip-deck-incomplete-2af6cde4-9b79-4517-a96b-0c5e5c6e87f4\"","Backing up disc into folder \"%1\"","file:///media/Disc-Rips/.rip-deck-incomplete-2af6cde4-9b79-4517-a96b-0c5e5c6e87f4"
+MSG:1011,0,1,"Using LibreDrive mode (v02.1 id=000000000001)","%1","Using LibreDrive mode (v02.1 id=000000000001)"
+MSG:5072,131072,1,"Backing up disc into folder \"file:///media/Disc-Rips/.rip-deck-incomplete-20000003-0000-4000-8000-000000000003\"","Backing up disc into folder \"%1\"","file:///media/Disc-Rips/.rip-deck-incomplete-20000003-0000-4000-8000-000000000003"
 PRGT:3404,0,"Opening Blu-ray disc"
 PRGC:3400,0,"Processing AV clips"
 PRGV:0,0,65536

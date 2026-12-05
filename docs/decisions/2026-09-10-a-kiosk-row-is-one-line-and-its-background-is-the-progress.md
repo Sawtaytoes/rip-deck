@@ -49,4 +49,4 @@ R3's fill. Candidates: [comparison](../previews/2026-09-10-rip-deck-kiosk-rows.h
   same issue. Maybe we make the progress bars not as wide, and then that gives us more
   space for text to be larger." Then: "R2 formatting with R3's full-bar progress
   indicator."
-- T3 Code chat `0adde1d5-e233-4c59-bf0f-4fed81fba6d7`.
+- The owner's chat, 2026-09-10.

@@ -26,5 +26,5 @@ The `is_adopted` field stays intact for startup behaviour and API consumers. Thi
 
 ## Evidence
 
-- Owner, 2026-09-08, chat `t3code-7308e9f1`: “I dunno what "adopted after a restart — no health telemetry" means either.”
+- Owner, 2026-09-08, in chat: “I dunno what "adopted after a restart — no health telemetry" means either.”
 - A focused card test confirms that an adopted rip renders neither the restart statement nor the missing-telemetry claim.

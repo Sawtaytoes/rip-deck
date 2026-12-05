@@ -90,7 +90,7 @@ const features: JobFeatureVector = {
   jobId: "job-1",
   driveId: "bay-09",
   kernelName: "sr0",
-  discBytes: 34_535_584_646,
+  discBytes: 34_359_738_368,
   startedAtMs: 0,
   endedAtMs: 1_469_000,
   durationMs: 1_469_000,
@@ -142,7 +142,7 @@ const computed: ComputedJobVerdict = {
   ]),
   observation: {
     driveId: "bay-09",
-    hubChain: ["2-1", "2-1.1"],
+    hubChain: ["3-1", "3-1.1"],
     recentThroughput: [21_000_000],
     avgMsPerRead: 12,
     ioErrorDelta: 0,

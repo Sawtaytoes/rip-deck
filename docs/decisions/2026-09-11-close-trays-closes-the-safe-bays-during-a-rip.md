@@ -115,8 +115,8 @@ Result, with slots 4 and 7 ripping throughout:
 
 Four complete open-and-close cycles were run this way — **28 close commands to
 real motors while two rips were live**. Both rips survived, reaching 40.5
-percent. `dmesg` recorded **no USB reset and no disconnect** at any point after
-the tower powered on at 21:14:24; the last such events on the log predate the
+percent. `dmesg` recorded **no USB reset and no disconnect** at any point since
+power-on; the last such events on the log predate the
 test entirely.
 
 That is the specific failure this decision removed a guard against, exercised

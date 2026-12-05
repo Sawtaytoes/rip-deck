@@ -131,7 +131,7 @@ export const classifyLeftover = (
  * which is true of every Blu-ray duplicate and false of every DVD
  * one — so the panel that exists to resolve collisions could not
  * see the DVD collisions at all. The owner has one on the shelf
- * right now: two Ninja Turtles discs carry the same UDF volume
+ * right now: two discs of one box set carry the same UDF volume
  * label, so the second landed marked, and it is an `.iso`.
  *
  * Built from `DUPLICATE_MARKER` rather than spelled twice, so the
@@ -550,10 +550,10 @@ export const deleteLeftover = async (input: {
 /**
  * Why a rename was refused, or null when the NAME is allowed.
  *
- * The owner, 2026-08-27, looking at a Ninja Turtles box set whose
+ * The owner, 2026-08-27, looking at a DVD box set whose
  * discs carry wrong and inconsistent UDF volume labels — one disc
  * whose own menu reads *SEASON 4 / Disc Two* is labelled
- * `Teenage_Mutant_Ninja_Turtles_V7_Disc_2`, and two more share
+ * `Sample_Cartoon_Hero_Squadron_V7_Disc_2`, and two more share
  * one label outright so the second landed marked as a duplicate:
  *
  * > *"We need to be able to delete (which you added) AND also

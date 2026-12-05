@@ -30,9 +30,9 @@ const buildRip = (overrides: Partial<Rip> = {}): Rip => ({
   job_id: 3_141_592,
   status: "ripping",
   kind: "bluray",
-  label: "The Outfit",
+  label: "Example Feature",
   drive: "/dev/sr2",
-  path: "/data/Film/Disc-Rips/The Outfit",
+  path: "/media/Disc-Rips/Example Feature",
   percent: 19,
   stage: "Copying file",
   active: true,
@@ -43,8 +43,8 @@ const buildRip = (overrides: Partial<Rip> = {}): Rip => ({
   tray: "closed",
   start: "2026-07-26 12:00:00",
   stop: null,
-  job_uuid: "ace3f66f-a4a6-4847-be91-c5369e3119f3",
-  drive_id: "2-1.3.3",
+  job_uuid: "a0000014-0000-4000-8000-000000000014",
+  drive_id: "3-1.3.3",
   bay: 7,
   disctype: "bluray",
   disctype_label: "Blu-ray",
@@ -262,10 +262,15 @@ export const EveryDiscKind: Story = {
     <div className="flex flex-col gap-3">
       {(
         [
-          ["music", "cd", "Audio CD", "Kind of Blue"],
-          ["dvd", "dvd", "DVD", "Ivanhoe"],
-          ["bluray", "bluray", "Blu-ray", "The Outfit"],
-          ["uhd", "uhd", "4K", "Dune Part Two"],
+          ["music", "cd", "Audio CD", "Shade of Teal"],
+          ["dvd", "dvd", "DVD", "Larkham"],
+          [
+            "bluray",
+            "bluray",
+            "Blu-ray",
+            "Example Feature",
+          ],
+          ["uhd", "uhd", "4K", "Saga Part Two"],
           ["data", "unknown", null, "BACKUP_2019"],
         ] as const
       ).map(([kind, disctype, label, title], index) => (
@@ -278,7 +283,7 @@ export const EveryDiscKind: Story = {
             drive_name: `0${index + 1} - Pioneer BDR-211M`,
             kind,
             label: title,
-            path: `/data/Film/Disc-Rips/${title}`,
+            path: `/media/Disc-Rips/${title}`,
             bay: index + 1,
           })}
         />

@@ -51,8 +51,8 @@ import type { Leftover } from "../types"
  *
  * ## Why Rename is beside Delete, and not instead of it
  *
- * The owner, 2026-08-27, looking at a Teenage Mutant Ninja
- * Turtles box set:
+ * The owner, 2026-08-27, looking at a Sample Cartoon Hero
+ * Squadron box set:
  *
  * > *"We need to be able to delete (which you added) AND also
  * > rename the rip, so it doesn't conflict."*

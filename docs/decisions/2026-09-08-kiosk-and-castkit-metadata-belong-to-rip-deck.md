@@ -24,4 +24,4 @@ One application owns each view and operation. A versioned manifest makes the ren
 
 > “We should have a CastKit-compatible JSON metadata file for how to cache and handle things and which URLs to load as part of the images.”
 
-Maintainer, 2026-09-08 WT32 kiosk conversation; workspace session `t3code-fdde648d`.
+Maintainer, 2026-09-08 WT32 kiosk conversation.

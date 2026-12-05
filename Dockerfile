@@ -179,8 +179,8 @@ ENV PATH="/opt/makemkv/bin:${PATH}"
 # The cost was silent and total: **no DVD has ever ripped in this
 # image.** Blu-ray and UHD never touch `mmgplsrv` — AACS and BD+
 # are handled inside `makemkvcon` — so every rip the tower has
-# ever completed worked, and the first DVD batch (8 Teenage Mutant
-# Ninja Turtles discs, 2026-08-26) failed on every drive with
+# ever completed worked, and the first DVD batch (eight discs of one
+# box set, 2026-08-26) failed on every drive with
 #
 #     MSG:4041 "Failed to execute external program 'mmgplsrv'
 #               from location '/opt/makemkv/bin/mmgplsrv'"

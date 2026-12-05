@@ -11,7 +11,7 @@
 Rip Deck runs a `vrt` job on every non-docs pull request and on every push to `main`,
 through Charcuterie's shared `shared-vrt.yml@workflows-v1`. Reg-suit compares the
 shots against the baseline in the repo's own bucket and reports at
-`https://rip-deck.reg-suit.octen.dev`. Two sources feed one directory:
+the repo's private reg-suit report site. Two sources feed one directory:
 
 1. **`storybook/`** — every story in `packages/web` (VerdictBadge, RipCard,
    DriveRail), in the dark and light schemes, captured by Charcuterie's shared
@@ -79,5 +79,5 @@ on the tower, and the history, and none of them has a story.
   `TZ=America/Los_Angeles` was also identical, which shows that the context's time
   zone pin holds.
 - Found by the first capture: in the Narrow View, a history card with the wide UHD
-  logo squeezes its title to one letter per line (`EYES WIDE SHUT - 4K`). The
+  logo squeezes its title to one letter per line (`QUIET OPEN SEA - 4K`). The
   baseline records the page as it is. The fix belongs to its own change.

@@ -85,7 +85,7 @@ describe("QuarantinedBayCard", () => {
     )
 
     expect(onAction).toHaveBeenCalledWith({
-      driveId: "usb-2-1-1-2-4-4-7",
+      driveId: "usb-3-1-1-2-4-4-7",
       label: "07 - Pioneer BDR-211M",
       action: "clear_quarantine",
     })
@@ -113,7 +113,7 @@ describe("QuarantinedBayCard", () => {
 
     expect(runTrayCommand).toHaveBeenCalledWith({
       command: "open_bay",
-      driveId: "usb-2-1-1-2-4-4-7",
+      driveId: "usb-3-1-1-2-4-4-7",
     })
   })
 

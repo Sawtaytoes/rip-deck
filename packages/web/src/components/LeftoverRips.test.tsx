@@ -64,10 +64,10 @@ describe("LeftoverRips", () => {
           Promise.resolve([
             buildLeftover(),
             buildLeftover({
-              path: "/media/Disc-Rips/Ivanhoe (rip-deck-duplicate-01234567)",
-              name: "Ivanhoe (rip-deck-duplicate-01234567)",
+              path: "/media/Disc-Rips/Larkham (rip-deck-duplicate-01234567)",
+              name: "Larkham (rip-deck-duplicate-01234567)",
               kind: "duplicate",
-              occupied_name: "Ivanhoe",
+              occupied_name: "Larkham",
               size_bytes: 22_400_000_000,
               disc_structure: "BDMV",
               detail: "A FINISHED rip that landed beside…",
@@ -116,7 +116,7 @@ describe("LeftoverRips", () => {
             buildLeftover({
               detail:
                 "A rip is writing into this folder right now — " +
-                "job 4d37d72e is live.",
+                "job 40000007 is live.",
               is_locked: true,
               is_safe_to_delete: false,
               lock_reason:
@@ -260,11 +260,11 @@ describe("LeftoverRips", () => {
         fetchLeftovers: () =>
           Promise.resolve([
             buildLeftover({
-              path: "/media/Disc-Rips/TMNT - DVD (rip-deck-duplicate-68fa9004).iso",
-              name: "TMNT - DVD (rip-deck-duplicate-68fa9004).iso",
+              path: "/media/Disc-Rips/HERO - DVD (rip-deck-duplicate-60000008).iso",
+              name: "HERO - DVD (rip-deck-duplicate-60000008).iso",
               kind: "duplicate",
-              occupied_name: "TMNT - DVD.iso",
-              size_bytes: 8_203_894_784,
+              occupied_name: "HERO - DVD.iso",
+              size_bytes: 8_200_000_000,
               disc_structure: "ISO",
               detail: "A FINISHED rip that landed beside…",
               is_safe_to_delete: false,
@@ -279,14 +279,14 @@ describe("LeftoverRips", () => {
 
     expect(
       screen.getByRole("textbox", { name: /New name/ }),
-    ).toHaveValue("TMNT - DVD.iso")
+    ).toHaveValue("HERO - DVD.iso")
   })
 
   it("sends the daemon exactly the name that was typed", async () => {
     const renameLeftover = vi.fn(() =>
       Promise.resolve({
         ok: true,
-        msg: "Renamed to TMNT Season 4 Disc 2 - DVD.iso.",
+        msg: "Renamed to HERO Season 4 Disc 2 - DVD.iso.",
         leftovers: [],
       }),
     )
@@ -310,7 +310,7 @@ describe("LeftoverRips", () => {
     await userEvent.clear(field)
     await userEvent.type(
       field,
-      "TMNT Season 4 Disc 2 - DVD",
+      "HERO Season 4 Disc 2 - DVD",
     )
     await userEvent.click(
       screen.getByRole("button", { name: "Save name" }),
@@ -318,7 +318,7 @@ describe("LeftoverRips", () => {
 
     await waitFor(() => {
       expect(renameLeftover).toHaveBeenCalledWith({
-        newName: "TMNT Season 4 Disc 2 - DVD",
+        newName: "HERO Season 4 Disc 2 - DVD",
         path: "/media/Disc-Rips/.rip-deck-incomplete-abc-123",
       })
     })
@@ -336,7 +336,7 @@ describe("LeftoverRips", () => {
         renameLeftover: () =>
           Promise.resolve({
             ok: false,
-            msg: 'Refused to rename: "TMNT - DVD.iso" is already taken.',
+            msg: 'Refused to rename: "HERO - DVD.iso" is already taken.',
             leftovers: [buildLeftover()],
           }),
       }),
@@ -351,7 +351,7 @@ describe("LeftoverRips", () => {
 
     expect(
       await screen.findByText(
-        'Refused to rename: "TMNT - DVD.iso" is already taken.',
+        'Refused to rename: "HERO - DVD.iso" is already taken.',
       ),
     ).toBeInTheDocument()
 

@@ -86,7 +86,7 @@ const buildRouter = (
       createTowerSnapshot({
         bays: [
           createBaySnapshot({
-            driveId: "usb-2-1-1-2-4-4-2",
+            driveId: "usb-3-1-1-2-4-4-2",
             label: "02 - Pioneer BDR-211M",
             bay: 2,
             devPath: "/dev/sr7",
@@ -276,7 +276,7 @@ describe("POST /api/bay-action", () => {
         url: "/api/bay-action",
         readBody: () =>
           Promise.resolve(
-            '{"action":"cancel","drive_id":"usb-2-1-1-2-4-4-2"}',
+            '{"action":"cancel","drive_id":"usb-3-1-1-2-4-4-2"}',
           ),
       },
     )
@@ -284,7 +284,7 @@ describe("POST /api/bay-action", () => {
     expect(response.status).toBe(200)
     expect(runBayAction).toHaveBeenCalledWith({
       action: "cancel",
-      driveId: "usb-2-1-1-2-4-4-2",
+      driveId: "usb-3-1-1-2-4-4-2",
     })
   })
 })
@@ -773,7 +773,7 @@ describe("POST /api/tray", () => {
     await postTray({
       body: JSON.stringify({
         command: "close_bay",
-        drive_id: "2-1.1.2.3",
+        drive_id: "3-1.1.2.3",
       }),
       readTrayRunner: () => runTrayCommand,
     })
@@ -781,7 +781,7 @@ describe("POST /api/tray", () => {
     expect(runTrayCommand).toHaveBeenCalledWith({
       request: {
         kind: "close_bay",
-        target: { driveId: "2-1.1.2.3" },
+        target: { driveId: "3-1.1.2.3" },
       },
       requestId: null,
     })
@@ -823,7 +823,7 @@ describe("POST /api/tray", () => {
       },
       bays: [
         {
-          drive_id: "usb-2-1-1-2-4-4-2",
+          drive_id: "usb-3-1-1-2-4-4-2",
           bay: 4,
           label: "04 - Pioneer BDR-211M",
           result: "refused_ripping",

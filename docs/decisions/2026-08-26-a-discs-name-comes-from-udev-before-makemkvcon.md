@@ -6,6 +6,8 @@ Type: code / correctness
 Refines: [A `starting` bay does not refuse the Tower off press, and an identify timeout must resolve](2026-08-26-a-starting-bay-does-not-refuse-the-tower-off-press.md)
 — that decision bounded a wedged identify. This one stops most identifies from
 running at all.
+Supersedes: —
+Superseded by: —
 
 ## Decision
 
@@ -34,9 +36,8 @@ The owner loaded 8 DVDs on 2026-08-26. Every one of them came back nameless and
 asked him to type a title. His words: *"What's going on. Do I have to type a
 name?"*
 
-Their labels were sitting in `/run/udev/data` the whole time —
-`TEENAGE_MUTANT_NINJA_TURTLES`, `Teenage_Mutant_Ninja_Turtles_V7_Disc_1`, and so
-on. `blkid` printed them instantly on a wedged bus.
+Their labels were sitting in `/run/udev/data` the whole time. (The labels in
+this record are placeholders with the same shape as the real ones.) `blkid` printed them instantly on a wedged bus.
 
 ## Why
 
@@ -66,17 +67,17 @@ Read off the live tower, 2026-08-26, with the bus in the state that produced the
 eight nameless discs:
 
 ```
-sr0  type=udf  label=[Teenage_Mutant_Ninja_Turtles_V7_Disc_2]
-sr1  type=udf  label=[Teenage_Mutant_Ninja_Turtles_V7_Disc_1]
-sr3  type=udf  label=[Teenage_Mutant_Ninja_Turtle_V6]
-sr4  type=udf  label=[TEENAGE_MUTANT_NINJA_TURTLES]
-sr8  type=udf  label=[TEENAGE_MUTANT_NINJA_TURTLES]
+sr0  type=udf  label=[Sample_Cartoon_Hero_Squadron_V7_Disc_2]
+sr1  type=udf  label=[Sample_Cartoon_Hero_Squadron_V7_Disc_1]
+sr3  type=udf  label=[Sample_Cartoon_Hero_Squad_V6]
+sr4  type=udf  label=[SAMPLE_CARTOON_HERO_SQUADRON]
+sr8  type=udf  label=[SAMPLE_CARTOON_HERO_SQUADRON]
 ```
 
 ⚠️ **`ID_FS_LABEL`, never `ID_FS_VOLUME_ID`.** The latter is the ISO9660 field
 and is capped at 32 characters. On these very discs it truncates
-`Teenage_Mutant_Ninja_Turtles_V7_Disc_2` to
-`Teenage_Mutant_Ninja_Turtles_V` — losing the one part that separates Disc 2
+`Sample_Cartoon_Hero_Squadron_V7_Disc_2` to
+`Sample_Cartoon_Hero_Squadron_V7_` (synthetic values) — losing the one part that separates Disc 2
 from Disc 1. `ID_FS_LABEL` comes from UDF and carries the whole string. Not
 `ID_FS_LABEL_ENC` either: that is the escaped form, for building device paths.
 

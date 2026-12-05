@@ -47,7 +47,6 @@ paid for it.
 
 > "B is the way to go! I agree :)"
 
-Owner, 2026-09-08, T3 Code chat on the kiosk colour pass (agentic worktree
-`t3code-5bd9f91d`, branch `t3code/5bd9f91d`).
+Owner, 2026-09-08, chat on the kiosk colour pass.
 [Candidates](../previews/2026-09-08-rip-deck-kiosk-colour.html),
 [render](../previews/2026-09-08-rip-deck-kiosk-colour.png).

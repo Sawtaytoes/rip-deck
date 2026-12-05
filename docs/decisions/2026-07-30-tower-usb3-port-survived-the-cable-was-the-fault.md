@@ -4,6 +4,7 @@ Status: Accepted
 Date: 2026-07-30
 Type: hardware / diagnosis
 Supersedes: the "still open" question in `docs/2026-07-27-12v-into-5v-usb-incident.md`
+Superseded by: —
 Refines: `docs/decisions/2026-07-24-active-usb-extension-aux-power-explains-the-wedge.md`
 
 ## Decision
@@ -31,7 +32,7 @@ Consequently:
 - **The standing aux-power check is now a light, not a guess.** The extension's
   power LED is the at-a-glance version of "keep the aux power plugged in." If the
   wedge signature ever returns, look at that light first.
-- **The tower's USB port path changed** from `2-1.1.2` to **`2-1.3`** (a
+- **The tower's USB port path changed** from `3-1.1.2` to **`3-1.3`** (a
   different physical root-hub port). `config/drives.json` `towerRootPortPath` is
   updated to match; re-run `rip-deck probe` after any future re-cable and update
   it again. Identity is still the firmware serial, so slot mapping was unaffected.
@@ -79,4 +80,4 @@ all. We see neither failure mode — so the port is good.
   nine Mass Storage devices at 5000M, plus the internal 4-port cascade. No
   USB-2.1 fallback.
 - Live rip-deck `/json`, 2026-07-30: nine drives present, all resolved to slot,
-  drive IDs under `2-1.3` (was `2-1.1.2`).
+  drive IDs under `3-1.3` (was `3-1.1.2`).

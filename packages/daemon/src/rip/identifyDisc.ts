@@ -35,7 +35,7 @@ import type { MakemkvCommand } from "./ripCommand.ts"
  * hold: the disc latched `needs_attention` "could not read a name"
  * and sat in the drive until a human intervened, even though the
  * very next read seconds later returned the label cleanly (proven
- * live on 2026-07-28: attempt 1 empty, attempt 2 "SOYLENT GREEN").
+ * live on 2026-07-28: attempt 1 empty, attempt 2 read the label).
  *
  * So `identifyDisc` now retries — but ONLY the case that a retry
  * can fix. The discriminator is `wasDiscRead`: did makemkvcon
@@ -55,7 +55,7 @@ import type { MakemkvCommand } from "./ripCommand.ts"
  *    dropout above) OR the drive was listed but its disc had not
  *    finished opening — a UHD disc trailing its own DRV line while
  *    it clears LibreDrive + BD+ decrypt and loads its content-hash
- *    table (proven live on 2026-07-30: "SOYLENT GREEN - UHD" in
+ *    table (proven live on 2026-07-30: a UHD disc in
  *    bay 9, DRV line present at insert, CINFO seconds later). Both
  *    are transient; both are worth another look. Retried, up to
  *    `maxAttempts`, with a pause between to let the disc open and a
@@ -195,7 +195,7 @@ export type DiscIdentification = {
    * function swallowed it, returned no events, and the watcher
    * announced "could not read a name off this disc" for three
    * discs — including one whose label was plainly
-   * `CINFO:2,0,"TROY - BONUS DISC"`.
+   * `CINFO:2,0,"KITE - BONUS DISC"`.
    *
    * A disc that cannot be named is a disc problem the owner
    * solves with `--name`. A binary that cannot be spawned is a

@@ -24,7 +24,7 @@ The filled band and the large percentage communicate progress together while the
 
 ## Evidence
 
-Owner, thread `93858a0e-26d6-44f2-9424-9fdd94dbc85e`, 2026-09-23, after receiving both interactive fake-environment links:
+Owner, chat, 2026-09-23, after receiving both interactive fake-environment links:
 
 > B
 

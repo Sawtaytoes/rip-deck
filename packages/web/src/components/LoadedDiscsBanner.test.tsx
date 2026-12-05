@@ -21,7 +21,7 @@ const loaded = (
     {
       bay: 7,
       label: "07 - Pioneer BDR-211M",
-      title: "TROY - BONUS DISC",
+      title: "KITE - BONUS DISC",
       is_ripped: true,
     },
     {
@@ -59,7 +59,7 @@ describe("LoadedDiscsBanner", () => {
     render(<LoadedDiscsBanner loaded={loaded()} />)
 
     expect(
-      screen.getByText("TROY - BONUS DISC · bay 7"),
+      screen.getByText("KITE - BONUS DISC · bay 7"),
     ).toBeInTheDocument()
 
     // A bay whose disc was never named still earns its bay —

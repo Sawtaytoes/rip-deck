@@ -46,7 +46,7 @@ MSG:5070,128,0,"Backup done","Backup done"
 MSG:5081,260,0,"Backup done.","Backup done."
 ```
 
-The ISO is on the dataset at 8,070,922,240 bytes. Rip Deck recorded `fail`,
+The ISO is on the dataset at about 8 GB. Rip Deck recorded `fail`,
 reason `read_errors`, and the daemon printed:
 
 ```
@@ -165,7 +165,7 @@ match with the codes the first time a capture carries one.**
 ### Why `MSG:5069` / `MSG:5080` had to be wired at the same time
 
 `isRipSuccessful` has declared a `hasFailureMessage` input since it was
-written, and **nothing ever set it.** Four TMNT DVDs emitted the pair on
+written, and **nothing ever set it.** Four DVDs emitted the pair on
 2026-08-26 and exited 0; the only thing that failed them was the structural
 check. With the read-error gate removed, the message is the second half of the
 failure test and could not be left unread.
@@ -183,7 +183,7 @@ say which had happened. The sentence now travels with the failure.
 ## Evidence
 
 - Slot 1's capture, 2026-08-27: one `MSG:2003` at offset 1048576, before
-  `MSG:5072`; `MSG:5070` + `MSG:5081` at the end; 8,070,922,240-byte ISO on
+  `MSG:5072`; `MSG:5070` + `MSG:5081` at the end; ISO of about 8 GB on
   the dataset; recorded outcome `fail` / `read_errors`. A trimmed copy is the
   fixture `packages/daemon/src/makemkv/__fixtures__/real-dvd-backup-css-probe.robot.log`
   and `rip/cssProbeCapture.test.ts` replays it.

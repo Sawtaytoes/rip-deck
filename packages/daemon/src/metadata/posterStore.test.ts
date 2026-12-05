@@ -30,13 +30,13 @@ import {
 
 const NOW_MS = 1_800_000_000_000
 const CACHE_PATH = "/state/posters.json"
-const POSTER_URL = "https://example.invalid/troy.jpg"
+const POSTER_URL = "https://example.invalid/kite.jpg"
 
 const matched: OmdbResult = {
   kind: "matched",
   match: {
-    title: "Troy",
-    year: 2004,
+    title: "Kite",
+    year: 2001,
     posterUrl: POSTER_URL,
     imdbId: "tt0332452",
   },
@@ -109,10 +109,10 @@ const cachedRecord = (
   ...EMPTY_POSTER_CACHE,
   records: [
     {
-      rawLabel: "TROY - BONUS DISC",
-      query: "troy",
-      matchedTitle: "Troy",
-      matchedYear: 2004,
+      rawLabel: "KITE - BONUS DISC",
+      query: "kite",
+      matchedTitle: "Kite",
+      matchedYear: 2001,
       posterUrl: POSTER_URL,
       provider: "omdb",
       isMatched: true,
@@ -130,11 +130,11 @@ describe("createPosterStoreFromEnv", () => {
     // he does, the card renders without a thumbnail.
     const store = createPosterStoreFromEnv({})
 
-    store.request({ discName: "TROY - BONUS DISC" })
+    store.request({ discName: "KITE - BONUS DISC" })
     await settle()
 
     expect(
-      store.get({ discName: "TROY - BONUS DISC" }),
+      store.get({ discName: "KITE - BONUS DISC" }),
     ).toBeNull()
   })
 
@@ -144,7 +144,7 @@ describe("createPosterStoreFromEnv", () => {
     expect(
       createPosterStoreFromEnv({
         RIP_DECK_OMDB_API_KEY: "   ",
-      }).get({ discName: "TROY" }),
+      }).get({ discName: "KITE" }),
     ).toBeNull()
   })
 })
@@ -153,22 +153,22 @@ describe("createPosterStore", () => {
   it("returns null until the answer lands", async () => {
     const harness = createHarness()
 
-    harness.store.request({ discName: "TROY - BONUS DISC" })
+    harness.store.request({ discName: "KITE - BONUS DISC" })
 
     // The `/json` contract: reads are synchronous memory reads,
     // so the first poll after a disc is named shows no poster
     // and the next one shows it.
     expect(
-      harness.store.get({ discName: "TROY - BONUS DISC" }),
+      harness.store.get({ discName: "KITE - BONUS DISC" }),
     ).toBeNull()
 
     await settle()
 
     expect(
-      harness.store.get({ discName: "TROY - BONUS DISC" }),
+      harness.store.get({ discName: "KITE - BONUS DISC" }),
     ).toEqual({
-      title: "Troy",
-      year: 2004,
+      title: "Kite",
+      year: 2001,
       posterUrl: POSTER_URL,
       provider: "omdb",
     })
@@ -184,10 +184,10 @@ describe("createPosterStore", () => {
 
     const startedAt = Date.now()
 
-    harness.store.request({ discName: "TROY - BONUS DISC" })
+    harness.store.request({ discName: "KITE - BONUS DISC" })
 
     expect(
-      harness.store.get({ discName: "TROY - BONUS DISC" }),
+      harness.store.get({ discName: "KITE - BONUS DISC" }),
     ).toBeNull()
     expect(Date.now() - startedAt).toBeLessThan(100)
   })
@@ -195,10 +195,10 @@ describe("createPosterStore", () => {
   it("asks the normalised title, not the label", async () => {
     const harness = createHarness()
 
-    harness.store.request({ discName: "TROY - BONUS DISC" })
+    harness.store.request({ discName: "KITE - BONUS DISC" })
     await settle()
 
-    expect(harness.queries).toEqual(["troy"])
+    expect(harness.queries).toEqual(["kite"])
   })
 
   it("asks once, however often it is told", async () => {
@@ -208,16 +208,16 @@ describe("createPosterStore", () => {
 
     for (let index = 0; index < 20; index += 1) {
       harness.store.request({
-        discName: "TROY - BONUS DISC",
+        discName: "KITE - BONUS DISC",
       })
     }
 
     await settle()
 
-    harness.store.request({ discName: "TROY - BONUS DISC" })
+    harness.store.request({ discName: "KITE - BONUS DISC" })
     await settle()
 
-    expect(harness.queries).toEqual(["troy"])
+    expect(harness.queries).toEqual(["kite"])
   })
 
   it("does not re-query what the cache already answered", async () => {
@@ -226,12 +226,12 @@ describe("createPosterStore", () => {
     // every restart is one bad afternoon from a rate limit.
     const harness = createHarness({ cache: cachedRecord() })
 
-    harness.store.request({ discName: "TROY - BONUS DISC" })
+    harness.store.request({ discName: "KITE - BONUS DISC" })
     await settle()
 
     expect(harness.queries).toEqual([])
     expect(
-      harness.store.get({ discName: "TROY - BONUS DISC" }),
+      harness.store.get({ discName: "KITE - BONUS DISC" }),
     ).toMatchObject({ posterUrl: POSTER_URL })
   })
 
@@ -240,14 +240,14 @@ describe("createPosterStore", () => {
     // only way to see how the normaliser got there.
     const harness = createHarness()
 
-    harness.store.request({ discName: "TROY - BONUS DISC" })
+    harness.store.request({ discName: "KITE - BONUS DISC" })
     await settle()
 
     expect(harness.writes.at(-1)?.records[0]).toMatchObject(
       {
-        rawLabel: "TROY - BONUS DISC",
-        query: "troy",
-        matchedTitle: "Troy",
+        rawLabel: "KITE - BONUS DISC",
+        query: "kite",
+        matchedTitle: "Kite",
         provider: "omdb",
       },
     )
@@ -296,11 +296,11 @@ describe("createPosterStore", () => {
   it("never re-queries a hit, however old", async () => {
     const harness = createHarness({ cache: cachedRecord() })
 
-    harness.store.request({ discName: "TROY - BONUS DISC" })
+    harness.store.request({ discName: "KITE - BONUS DISC" })
     await settle()
 
     harness.advance(POSTER_STORE_TUNING.negativeTtlMs * 52)
-    harness.store.request({ discName: "TROY - BONUS DISC" })
+    harness.store.request({ discName: "KITE - BONUS DISC" })
     await settle()
 
     expect(harness.queries).toEqual([])
@@ -337,21 +337,21 @@ describe("createPosterStore", () => {
       answer: { kind: "unavailable", reason: "ENOTFOUND" },
     })
 
-    harness.store.request({ discName: "TROY" })
+    harness.store.request({ discName: "KITE" })
     await settle()
-    harness.store.request({ discName: "THE MATRIX" })
+    harness.store.request({ discName: "THE LATTICE" })
     await settle()
 
-    expect(harness.queries).toEqual(["troy"])
+    expect(harness.queries).toEqual(["kite"])
 
     harness.advance(
       POSTER_STORE_TUNING.unavailableCooldownMs + 1,
     )
 
-    harness.store.request({ discName: "THE MATRIX" })
+    harness.store.request({ discName: "THE LATTICE" })
     await settle()
 
-    expect(harness.queries).toEqual(["troy", "the matrix"])
+    expect(harness.queries).toEqual(["kite", "the lattice"])
   })
 
   it("does not remember an outage as an answer", async () => {
@@ -361,7 +361,7 @@ describe("createPosterStore", () => {
       answer: { kind: "unavailable", reason: "ENOTFOUND" },
     })
 
-    harness.store.request({ discName: "TROY" })
+    harness.store.request({ discName: "KITE" })
     await settle()
 
     expect(harness.writes).toEqual([])
@@ -373,11 +373,11 @@ describe("createPosterStore", () => {
     })
 
     for (const discName of [
-      "TROY",
-      "THE MATRIX",
-      "ALIENS",
-      "HEAT",
-      "JAWS",
+      "KITE",
+      "THE LATTICE",
+      "VISITORS",
+      "EMBER",
+      "TIDES",
     ]) {
       harness.store.request({ discName })
     }
@@ -395,11 +395,11 @@ describe("createPosterStore", () => {
     // never a rip and never a poster we already have.
     const harness = createHarness({ isWritable: false })
 
-    harness.store.request({ discName: "TROY - BONUS DISC" })
+    harness.store.request({ discName: "KITE - BONUS DISC" })
     await settle()
 
     expect(
-      harness.store.get({ discName: "TROY - BONUS DISC" }),
+      harness.store.get({ discName: "KITE - BONUS DISC" }),
     ).toMatchObject({ posterUrl: POSTER_URL })
   })
 

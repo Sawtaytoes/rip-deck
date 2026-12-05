@@ -328,7 +328,7 @@ describe("a quarantined drive", () => {
     ).toBe(true)
 
     const result = await mockDataSource.runBayAction({
-      driveId: "usb-2-1-1-2-4-4-5",
+      driveId: "usb-3-1-1-2-4-4-5",
       action: "clear_quarantine",
     })
 
@@ -349,7 +349,7 @@ describe("a quarantined drive", () => {
 
 describe("discs held at startup", () => {
   /**
-   * The state the owner's tower is in RIGHT NOW: three Troy
+   * The state the owner's tower is in RIGHT NOW: three Kite
    * discs in bays 7–9, held by `adoptBayAtStartup`'s
    * fail-closed branch because there was no `bays.json` yet.
    * Bay 1 is a genuinely failed rip in the same document,
@@ -363,7 +363,7 @@ describe("discs held at startup", () => {
       const bay = bayOf(state, bayNumber)
 
       expect(bay.state.state).toBe("needs_attention")
-      expect(bay.state.title).toContain("TROY")
+      expect(bay.state.title).toContain("KITE")
       expect(ripOf(state, bayNumber).active).toBe(false)
     }
 
@@ -440,7 +440,7 @@ describe("discs held at startup", () => {
     await mockDataSource.fetchState("held-at-startup")
 
     const result = await mockDataSource.runBayAction({
-      driveId: "usb-2-1-1-2-4-4-7",
+      driveId: "usb-3-1-1-2-4-4-7",
       action: "open_bay",
     })
 
@@ -480,7 +480,7 @@ describe("drift", () => {
 
   it("cancels a bay when the operator asks", async () => {
     await mockDataSource.runBayAction({
-      driveId: "usb-2-1-1-2-4-4-3",
+      driveId: "usb-3-1-1-2-4-4-3",
       action: "cancel",
     })
 
@@ -492,7 +492,7 @@ describe("drift", () => {
 })
 
 describe("tray commands", () => {
-  const HELD_BAY = "usb-2-1-1-2-4-4-7"
+  const HELD_BAY = "usb-3-1-1-2-4-4-7"
 
   /**
    * ⚠️ The behaviour the UI most has to render, and the one a
@@ -529,7 +529,7 @@ describe("tray commands", () => {
       command: "open_trays",
     })
 
-    // Three finished Troy discs; the other six are idle and have
+    // Three finished Kite discs; the other six are idle and have
     // nothing to take out.
     expect(report.counts.opened).toBe(3)
     expect(report.counts.skipped).toBe(6)

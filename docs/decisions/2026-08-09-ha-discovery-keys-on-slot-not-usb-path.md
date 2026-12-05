@@ -14,7 +14,7 @@ Home Assistant MQTT discovery for per-bay sensors keys on **slot**
 USB port-path slug.
 
 - **State topics** still use the runtime path slug
-  (`rip-deck/tower/drive/2_1_3_4_2`) - that is where the retained bay
+  (`rip-deck/tower/drive/3_1_3_4_2`) - that is where the retained bay
   payload is published.
 - **Discovery object id / unique_id** use `slot_NN` when the bay has a slot,
   so a re-cable only rewrites `state_topic` on the existing HA entity.
@@ -25,14 +25,14 @@ USB port-path slug.
 
 ## Context
 
-On 2026-07-30 the tower's USB root path moved `2-1.1.2` → `2-1.3` (cable
+On 2026-07-30 the tower's USB root path moved `3-1.1.2` → `3-1.3` (cable
 replacement, same mobo port). Discovery had been using the path slug as
 `unique_id`, so HA:
 
 1. Kept the original pretty entities
    (`sensor.rip_deck_05_pioneer_bdr_212u_status`) subscribed to the
-   **dead** `2_1_1_2_*` topics.
-2. Minted a second set on the live `2_1_3_*` path with raw path entity ids.
+   **dead** `3_1_1_2_*` topics.
+2. Minted a second set on the live `3_1_3_*` path with raw path entity ids.
 
 The tablet-dash **Rip Deck** view and the tray-button automation read the
 pretty names. Live check 2026-08-09 with *The People vs. Larry Flynt* ripping
@@ -52,13 +52,13 @@ time the hub re-enumerates under a new root.
 ## Evidence
 
 - Live 2026-08-09: discovery for
-  `homeassistant/sensor/rip-deck_tower/2_1_1_2_4_2_status` still pointed
+  `homeassistant/sensor/rip-deck_tower/3_1_1_2_4_2_status` still pointed
   `state_topic` at the dead path while
-  `rip-deck/tower/drive/2_1_3_4_2` carried
+  `rip-deck/tower/drive/3_1_3_4_2` carried
   `state: ripping`, `title: THE PEOPLE VS LARRY FLYNT`, `has_disc: true`.
 - HA entity registry: pretty names bound to
-  `rip-deck_tower_2_1_1_2_*` unique_ids; live path had a parallel
-  `2_1_3_*` set (and a third stale `2_2_*` topology).
+  `rip-deck_tower_3_1_1_2_*` unique_ids; live path had a parallel
+  `3_1_3_*` set (and a third stale `2_2_*` topology).
 - After re-point / slot migration:  
   `sensor.rip_deck_05_pioneer_bdr_212u_status` → `ripping`,
   title `THE PEOPLE VS LARRY FLYNT`, `has_disc: true`.
@@ -66,7 +66,7 @@ time the hub re-enumerates under a new root.
 ## Migration (one-time, done 2026-08-09)
 
 1. Publish slot-keyed discovery for slots 01-09 with current path state topics.
-2. Clear retained path-keyed bay discovery (`2_1_1_*`, `2_1_3_*`, `2_2_*`).
+2. Clear retained path-keyed bay discovery (`3_1_1_*`, `3_1_3_*`, `2_2_*`).
 3. Rename HA entity_ids off the `_2` suffix HA assigned during the dual-publish
    window so tablet-dash keeps
    `sensor.rip_deck_NN_<model>_status`.

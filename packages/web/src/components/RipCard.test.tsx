@@ -63,7 +63,7 @@ describe("RipCard", () => {
     )
 
     expect(screen.getByText("7")).toBeInTheDocument()
-    expect(screen.getByText("Ivanhoe")).toBeInTheDocument()
+    expect(screen.getByText("Larkham")).toBeInTheDocument()
 
     // The logo keeps its accessible name without repeating the type below.
     expect(screen.getAllByText("Blu-ray")).toHaveLength(1)
@@ -107,7 +107,7 @@ describe("RipCard", () => {
       />,
     )
 
-    const path = screen.getByText(/Disc-Rips\/Ivanhoe/)
+    const path = screen.getByText(/Disc-Rips\/Larkham/)
 
     expect(path).toBeInTheDocument()
     // The evidence list is a `<ul>` inside `VerdictBadge`. The
@@ -224,7 +224,7 @@ describe("RipCard", () => {
   // The third state on the card. The count is amber rather than
   // red on a rip that WORKED, and the sentence explaining it is
   // not behind the collapse
-  // ([decision](https://mkdocs.octen.dev/workspace/rip-deck/docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure/)).
+  // ([decision](../../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
   it("prints the warning sentence on a rip that still worked", () => {
     renderCard(
       <RipCard
@@ -513,7 +513,7 @@ describe("RipCard", () => {
       screen.getByRole("button", { name: "Cancel" }),
     )
     expect(onAction).toHaveBeenCalledWith({
-      driveId: "usb-2-1-1-2-4-4-7",
+      driveId: "usb-3-1-1-2-4-4-7",
       label: "07 - Pioneer BDR-211M",
       action: "cancel",
     })
@@ -578,7 +578,7 @@ describe("RipCard", () => {
     // inference. Next press opens it.
     expect(runTrayCommand).toHaveBeenCalledWith({
       command: "open_bay",
-      driveId: "usb-2-1-1-2-4-4-7",
+      driveId: "usb-3-1-1-2-4-4-7",
     })
   })
 
@@ -745,7 +745,7 @@ describe("RipCard", () => {
     const { container } = renderCard(
       <RipCard
         rip={buildRip({
-          poster: "/posters/ivanhoe.jpg",
+          poster: "/posters/larkham.jpg",
         })}
         onShowLog={noop}
         onAction={noop}
@@ -755,14 +755,14 @@ describe("RipCard", () => {
 
     expect(container.querySelector("img")).toHaveAttribute(
       "src",
-      "/posters/ivanhoe.jpg",
+      "/posters/larkham.jpg",
     )
   })
 
   it("puts the bay above the thumbnail when artwork exists", () => {
     const { container } = renderCard(
       <RipCard
-        rip={buildRip({ poster: "/posters/ivanhoe.jpg" })}
+        rip={buildRip({ poster: "/posters/larkham.jpg" })}
         onShowLog={noop}
         onAction={noop}
         now={NOW}

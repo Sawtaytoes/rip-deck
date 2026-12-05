@@ -306,7 +306,7 @@ export type PreparedDestination = {
  *
  * and then exits **0** having written nothing, so the only
  * symptom upstream is an `empty_output` summary that names no
- * cause. Four TMNT DVDs failed exactly that way on 2026-08-26.
+ * cause. Four DVDs failed exactly that way on 2026-08-26.
  *
  * Proven by A/B on the live tower that day, same disc, same
  * drive, one isolated container each — the only difference being
@@ -371,7 +371,7 @@ export type OutputOwnership = {
  * `rip-deck` runs as root, so without this the output lands
  * `root:root` and Plex — which runs as the TrueNAS `apps`
  * account — cannot read a single byte of it. That is not
- * hypothetical: the Ivanhoe rip landed unreadable and was fixed
+ * hypothetical: a Blu-ray rip landed unreadable and was fixed
  * by hand with `chown -R apps:apps`.
  *
  * The numbers are not guessed. Measured read-only on Tower

@@ -43,14 +43,14 @@ const NOW_MS = 1_780_000_000_000
 
 const bay = (input: Partial<BayState>): BayState => ({
   ...createBayState({
-    driveId: input.driveId ?? "usb-2-1.1.2.4.4.2",
+    driveId: input.driveId ?? "usb-3-1.1.2.4.4.2",
     atMs: NOW_MS,
   }),
   ...input,
 })
 
 /**
- * A held disc, exactly as bays 7-9 held one for days.
+ * A held disc, as a bay can hold one for days.
  *
  * Latched `completed` by a daemon that is no longer running,
  * adopted from the ledger at startup, and still physically in
@@ -61,7 +61,7 @@ const heldDiscBay = (driveId: string, name: string) =>
   bay({
     driveId,
     phase: "done",
-    sizeSectors: 22_468_608,
+    sizeSectors: 22_500_000,
     discName: name,
     destinationPath: `/media/Disc-Rips/${name}`,
     outcome: {
@@ -175,7 +175,7 @@ const createFakeMqtt = (
  * speakers: the fixture was the only place a bare name existed.
  */
 const registry: DriveRegistry = {
-  towerRootPortPath: "usb-2-1.1",
+  towerRootPortPath: "usb-3-1.1",
   entries: [
     {
       bay: 7,
@@ -183,7 +183,7 @@ const registry: DriveRegistry = {
       firmwareSerial: "SERIAL7",
       trueModel: "BDR-211M",
       reportedModel: "BDR-211M",
-      usbPortPath: "usb-2-1.1.2.4.4.2",
+      usbPortPath: "usb-3-1.1.2.4.4.2",
       bridgeSerial: "BRIDGE7",
       isUhdCapable: true,
       // Nobody has measured an offset on this tower yet.
@@ -299,7 +299,7 @@ describe("buildBayJob", () => {
     bay: 7,
     name: "07 - Pioneer BDR-211M",
     identity: {
-      title: "TROY",
+      title: "KITE",
       discType: "bluray" as const,
     },
     progress: null,
@@ -314,7 +314,7 @@ describe("buildBayJob", () => {
     // trust trail, so the wrong word here is a small lie a card
     // then repeats.
     const job = buildBayJob({
-      bay: heldDiscBay("usb-2-1.1.2.4.4.2", "TROY"),
+      bay: heldDiscBay("usb-3-1.1.2.4.4.2", "KITE"),
       view,
       state: "completed",
     })
@@ -324,13 +324,13 @@ describe("buildBayJob", () => {
 
   it("takes the folder off the bay, not out of a sentence", () => {
     const job = buildBayJob({
-      bay: heldDiscBay("usb-2-1.1.2.4.4.2", "TROY"),
+      bay: heldDiscBay("usb-3-1.1.2.4.4.2", "KITE"),
       view,
       state: "completed",
     })
 
     expect(job.destinationPath).toBe(
-      "/media/Disc-Rips/TROY",
+      "/media/Disc-Rips/KITE",
     )
     expect(job.isAdopted).toBe(true)
   })
@@ -373,7 +373,7 @@ describe("driveStateFingerprint", () => {
     const shared = {
       state: "ripping" as const,
       jobId: "job-1",
-      title: "Ivanhoe",
+      title: "Larkham",
       progressPercent: 42,
       verdictKind: "ok",
       disc: emptyTray,
@@ -410,7 +410,7 @@ describe("driveStateFingerprint", () => {
       driveStateFingerprint({
         ...shared,
         disc: buildDriveDiscState({
-          bay: heldDiscBay("usb-2-1.1.2.4.4.2", "TROY"),
+          bay: heldDiscBay("usb-3-1.1.2.4.4.2", "KITE"),
           isDrivePresent: true,
         }),
       }),
@@ -488,12 +488,12 @@ describe("createWatchMqtt", () => {
     })
 
     wrapped.handlers?.onBayOutcome?.({
-      driveId: "usb-2-1.1.2.4.4.2",
+      driveId: "usb-3-1.1.2.4.4.2",
       bay: 7,
       name: "07 - Pioneer BDR-211M",
       outcome: {
         kind: "completed",
-        detail: "/dest/Ivanhoe",
+        detail: "/dest/Larkham",
       },
     })
 
@@ -515,19 +515,19 @@ describe("createWatchMqtt", () => {
     })
 
     wrapped.handlers?.onBayIdentified?.({
-      driveId: "usb-2-1.1.2.4.4.2",
+      driveId: "usb-3-1.1.2.4.4.2",
       bay: 7,
       name: "07 - Pioneer BDR-211M",
-      identity: { title: "Ivanhoe", discType: "bluray" },
+      identity: { title: "Larkham", discType: "bluray" },
     })
 
     wrapped.handlers?.onBayOutcome?.({
-      driveId: "usb-2-1.1.2.4.4.2",
+      driveId: "usb-3-1.1.2.4.4.2",
       bay: 7,
       name: "07 - Pioneer BDR-211M",
       outcome: {
         kind: "completed",
-        detail: "/dest/Ivanhoe",
+        detail: "/dest/Larkham",
       },
       jobUuid: "job-uuid-1",
     })
@@ -544,7 +544,7 @@ describe("createWatchMqtt", () => {
       job: {
         id: "job-uuid-1",
         state: "completed",
-        identity: { title: "Ivanhoe" },
+        identity: { title: "Larkham" },
       },
     })
   })
@@ -564,7 +564,7 @@ describe("createWatchMqtt", () => {
     })
 
     wrapped.handlers?.onBayOutcome?.({
-      driveId: "usb-2-1.1.2.4.4.2",
+      driveId: "usb-3-1.1.2.4.4.2",
       bay: 7,
       name: "07 - Pioneer BDR-211M",
       outcome: {
@@ -595,7 +595,7 @@ describe("createWatchMqtt", () => {
 
     expect(() =>
       wrapped.handlers?.onBayOutcome?.({
-        driveId: "usb-2-1.1.2.4.4.2",
+        driveId: "usb-3-1.1.2.4.4.2",
         bay: 7,
         name: "Pioneer BDR-211M",
         outcome: { kind: "failed", detail: "read_errors" },
@@ -625,7 +625,7 @@ describe("createWatchMqtt", () => {
       clearObjectIds: [],
       drives: [
         {
-          driveId: "usb-2-1.1.2.4.4.2",
+          driveId: "usb-3-1.1.2.4.4.2",
           label: "07 - Pioneer BDR-211M",
           bay: 7,
         },
@@ -652,10 +652,10 @@ describe("createWatchMqtt", () => {
     })
 
     wrapped.handlers?.onBayOutcome?.({
-      driveId: "usb-2-1.1.2.4.4.2",
+      driveId: "usb-3-1.1.2.4.4.2",
       bay: 7,
       name: "07 - Pioneer BDR-211M",
-      outcome: { kind: "completed", detail: "/dest/Troy" },
+      outcome: { kind: "completed", detail: "/dest/Kite" },
     })
 
     await vi.waitFor(() => {
@@ -716,7 +716,7 @@ describe("createWatchMqtt", () => {
     await watchMqtt.start({
       watcher: createFakeWatcher([
         bay({
-          driveId: "usb-2-1.1.2.4.4.2",
+          driveId: "usb-3-1.1.2.4.4.2",
           phase: "ripping",
         }),
       ]),
@@ -766,7 +766,7 @@ describe("createWatchMqtt", () => {
 
   it("tells a held disc apart from an empty bay", async () => {
     // THE defect: all nine bays published `idle` while three
-    // Troy discs sat latched `completed` in bays 7-9, so Home
+    // discs sat latched `completed` in their bays, so Home
     // Assistant's list of loaded bays rendered `[]` and the
     // trapped-disc warning could never fire.
     const fake = createFakeMqtt()
@@ -780,9 +780,9 @@ describe("createWatchMqtt", () => {
     watchMqtt.withPublishing(watcherInput())
     await watchMqtt.start({
       watcher: createFakeWatcher([
-        heldDiscBay("usb-2-1.1.2.4.4.2", "TROY"),
+        heldDiscBay("usb-3-1.1.2.4.4.2", "KITE"),
         bay({
-          driveId: "usb-2-1.1.2.4.4.3",
+          driveId: "usb-3-1.1.2.4.4.3",
           phase: "idle",
         }),
       ]),
@@ -799,7 +799,7 @@ describe("createWatchMqtt", () => {
     expect(held?.has_disc).toBe(true)
     expect(held?.is_holding_finished_disc).toBe(true)
     expect(held?.is_present).toBe(true)
-    expect(held?.disc_size_sectors).toBe(22_468_608)
+    expect(held?.disc_size_sectors).toBe(22_500_000)
 
     expect(empty?.has_disc).toBe(false)
     expect(empty?.is_holding_finished_disc).toBe(false)
@@ -822,15 +822,15 @@ describe("createWatchMqtt", () => {
     watchMqtt.withPublishing(watcherInput())
     await watchMqtt.start({
       watcher: createFakeWatcher([
-        heldDiscBay("usb-2-1.1.2.4.4.2", "TROY"),
+        heldDiscBay("usb-3-1.1.2.4.4.2", "KITE"),
       ]),
     })
 
     expect(fake.recorded.drivePayloads[0]).toMatchObject({
       title: null,
-      disc_name: "TROY",
+      disc_name: "KITE",
       is_adopted: true,
-      destination_path: "/media/Disc-Rips/TROY",
+      destination_path: "/media/Disc-Rips/KITE",
     })
   })
 
@@ -849,9 +849,9 @@ describe("createWatchMqtt", () => {
     watchMqtt.withPublishing(watcherInput())
     await watchMqtt.start({
       watcher: createFakeWatcher(
-        [heldDiscBay("usb-2-1.1.2.4.4.2", "TROY")],
+        [heldDiscBay("usb-3-1.1.2.4.4.2", "KITE")],
         undefined,
-        [sighting("usb-2-1.1.2.4.4.2", false)],
+        [sighting("usb-3-1.1.2.4.4.2", false)],
       ),
     })
 
@@ -869,7 +869,7 @@ describe("createWatchMqtt", () => {
     vi.useFakeTimers()
 
     const fake = createFakeMqtt()
-    const bays = [heldDiscBay("usb-2-1.1.2.4.4.2", "TROY")]
+    const bays = [heldDiscBay("usb-3-1.1.2.4.4.2", "KITE")]
 
     const watchMqtt = createWatchMqtt({
       createMqtt: async () => fake.mqtt,
@@ -885,7 +885,7 @@ describe("createWatchMqtt", () => {
 
     // The human took it out; the watcher re-armed the bay.
     bays[0] = bay({
-      driveId: "usb-2-1.1.2.4.4.2",
+      driveId: "usb-3-1.1.2.4.4.2",
       phase: "idle",
     })
 

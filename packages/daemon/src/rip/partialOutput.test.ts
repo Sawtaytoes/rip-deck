@@ -29,7 +29,7 @@ import { describeRipOutcome } from "./watcher.ts"
  * that the report is true in each.
  */
 
-const JOB_UUID = "e7874a8b-cbf6-473d-a1c5-a6a8466b6d0f"
+const JOB_UUID = "e0000016-0000-4000-8000-000000000016"
 
 const tmpDirs: string[] = []
 
@@ -412,7 +412,7 @@ describe("finding the claim in a stored sentence", () => {
     ).toBeNull()
     expect(
       findPartialOutputClaim(
-        "/media/Disc-Rips/The Mummy - Blu-ray",
+        "/media/Disc-Rips/The Orbit - Blu-ray",
       ),
     ).toBeNull()
   })

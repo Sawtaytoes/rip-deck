@@ -23,11 +23,11 @@ describe("telling a leftover from a finished rip", () => {
   it("reads an unfinished rip's job uuid out of its name", () => {
     expect(
       classifyLeftover(
-        ".rip-deck-incomplete-71f30886-ede6-4b11-9c60-995210bb0588",
+        ".rip-deck-incomplete-70000009-0000-4000-8000-000000000009",
       ),
     ).toEqual({
       kind: "incomplete",
-      jobUuid: "71f30886-ede6-4b11-9c60-995210bb0588",
+      jobUuid: "70000009-0000-4000-8000-000000000009",
     })
   })
 
@@ -36,11 +36,11 @@ describe("telling a leftover from a finished rip", () => {
     // beside the old one under this marker.
     expect(
       classifyLeftover(
-        "[BACKUP] Ivanhoe (1952) - Blu-ray (rip-deck-duplicate-01234567)",
+        "[BACKUP] Larkham (1950) - Blu-ray (rip-deck-duplicate-01234567)",
       ),
     ).toEqual({
       kind: "duplicate",
-      occupiedName: "[BACKUP] Ivanhoe (1952) - Blu-ray",
+      occupiedName: "[BACKUP] Larkham (1950) - Blu-ray",
     })
   })
 
@@ -52,14 +52,14 @@ describe("telling a leftover from a finished rip", () => {
     // which hid the exact folder the rename control exists for.
     expect(
       classifyLeftover(
-        "Teenage Mutant Ninja Turtles - DVD (rip-deck-duplicate-68fa9004).iso",
+        "Sample Cartoon Hero Squadron - DVD (rip-deck-duplicate-60000008).iso",
       ),
     ).toEqual({
       kind: "duplicate",
       // The name it collided with keeps the extension, because
       // the occupied file is an ISO too.
       occupiedName:
-        "Teenage Mutant Ninja Turtles - DVD.iso",
+        "Sample Cartoon Hero Squadron - DVD.iso",
     })
   })
 
@@ -68,9 +68,9 @@ describe("telling a leftover from a finished rip", () => {
     // destination dataset holds 700+ finished rips beside the
     // leftovers, and a false positive here is a deletable one.
     for (const name of [
-      "[BACKUP] Ivanhoe (1952) - Blu-ray",
-      "Soylent Green (1973) - UHD",
-      "Teenage Mutant Ninja Turtles (1987) - DVD",
+      "[BACKUP] Larkham (1950) - Blu-ray",
+      "Amber Harvest (1973) - UHD",
+      "Sample Cartoon Hero Squadron (1987) - DVD",
       "rip-deck-duplicate-01234567",
       ".rip-deck-incomplete-",
       "some folder (rip-deck-duplicate-01234567",
@@ -124,7 +124,7 @@ describe("saying whether a rip finished", () => {
       lockReason: null,
       kind: "incomplete",
       occupiedName: null,
-      sizeBytes: 8_203_894_784,
+      sizeBytes: 8_200_000_000,
       discStructure: "ISO",
     })
 
@@ -156,7 +156,7 @@ describe("saying whether a rip finished", () => {
     const described = describeLeftover({
       lockReason: null,
       kind: "duplicate",
-      occupiedName: "Ivanhoe (1952) - Blu-ray",
+      occupiedName: "Larkham (1950) - Blu-ray",
       sizeBytes: 22_000_000_000,
       discStructure: "BDMV",
     })
@@ -164,7 +164,7 @@ describe("saying whether a rip finished", () => {
     expect(described.isSafeToDelete).toBe(false)
     expect(described.detail).toContain("FINISHED")
     expect(described.detail).toContain(
-      "Ivanhoe (1952) - Blu-ray",
+      "Larkham (1950) - Blu-ray",
     )
   })
 })
@@ -189,7 +189,7 @@ describe("refusing a dangerous delete", () => {
       refusalToDeleteLeftover({
         liveRips: NO_LIVE_RIPS,
         rootPath: root,
-        path: `${root}/[BACKUP] Ivanhoe (1952) - Blu-ray`,
+        path: `${root}/[BACKUP] Larkham (1950) - Blu-ray`,
       }),
     ).toContain("not a Rip Deck leftover")
   })
@@ -244,7 +244,7 @@ describe("refusing a dangerous delete", () => {
  */
 describe("refusing to touch a rip that is RUNNING", () => {
   const root = "/media/Disc-Rips"
-  const jobUuid = "4d37d72e-7f72-4cee-a82b-7af82c10bfd3"
+  const jobUuid = "40000007-0000-4000-8000-000000000007"
   const path = `${root}/.rip-deck-incomplete-${jobUuid}`
 
   const live: LiveRips = {
@@ -334,7 +334,7 @@ describe("refusing to touch a rip that is RUNNING", () => {
     expect(
       refusalToDeleteLeftover({
         liveRips: live,
-        path: `${root}/[BACKUP] Ivanhoe (1952) - Blu-ray (rip-deck-duplicate-${jobUuid.slice(0, 8)})`,
+        path: `${root}/[BACKUP] Larkham (1950) - Blu-ray (rip-deck-duplicate-${jobUuid.slice(0, 8)})`,
         rootPath: root,
       }),
     ).toBeNull()
@@ -356,7 +356,7 @@ describe("refusing to touch a rip that is RUNNING", () => {
 
 /**
  * ⚠️ **Every one of these is a way to lose 8 GB.** The rename
- * control exists because a Ninja Turtles box set carries wrong
+ * control exists because a Hero Squadron box set carries wrong
  * and inconsistent UDF volume labels, and two discs share one
  * label outright — so the operator retypes a name by hand, into
  * a directory holding 700-odd finished rips. Each refusal below
@@ -364,13 +364,13 @@ describe("refusing to touch a rip that is RUNNING", () => {
  */
 describe("refusing a rename", () => {
   const root = "/media/Disc-Rips"
-  const leftover = `${root}/[BACKUP] TMNT - DVD (rip-deck-duplicate-68fa9004).iso`
+  const leftover = `${root}/[BACKUP] HERO - DVD (rip-deck-duplicate-60000008).iso`
 
   it("allows a plain new name for a leftover in the root", () => {
     expect(
       refusalToRenameLeftover({
         liveRips: NO_LIVE_RIPS,
-        newName: "[BACKUP] TMNT Season 4 Disc 2 - DVD.iso",
+        newName: "[BACKUP] HERO Season 4 Disc 2 - DVD.iso",
         path: leftover,
         rootPath: root,
       }),
@@ -384,7 +384,7 @@ describe("refusing a rename", () => {
     expect(
       refusalToRenameLeftover({
         liveRips: NO_LIVE_RIPS,
-        newName: "[BACKUP] TMNT Season 4 Disc 2 - DVD",
+        newName: "[BACKUP] HERO Season 4 Disc 2 - DVD",
         path: leftover,
         rootPath: root,
       }),
@@ -465,7 +465,7 @@ describe("refusing a rename", () => {
     expect(
       refusalToRenameLeftover({
         liveRips: NO_LIVE_RIPS,
-        newName: "TMNT\u0000Disc 2",
+        newName: "HERO\u0000Disc 2",
         path: leftover,
         rootPath: root,
       }),
@@ -500,8 +500,8 @@ describe("refusing a rename", () => {
     expect(
       refusalToRenameLeftover({
         liveRips: NO_LIVE_RIPS,
-        newName: "Ivanhoe (1952)",
-        path: `${root}/[BACKUP] Ivanhoe (1952) - Blu-ray`,
+        newName: "Larkham (1950)",
+        path: `${root}/[BACKUP] Larkham (1950) - Blu-ray`,
         rootPath: root,
       }),
     ).toContain("not a Rip Deck leftover")
@@ -526,7 +526,7 @@ describe("refusing a rename", () => {
       refusalToRenameLeftover({
         liveRips: NO_LIVE_RIPS,
         newName: "x",
-        path: `${root}/[BACKUP] Ivanhoe (1952) - Blu-ray`,
+        path: `${root}/[BACKUP] Larkham (1950) - Blu-ray`,
         rootPath: root,
       }),
     ).toContain("not renamable from here")
@@ -541,45 +541,45 @@ describe("keeping the .iso suffix on a renamed DVD", () => {
     expect(
       renamedLeftoverName({
         isFile: true,
-        newName: "[BACKUP] TMNT Season 4 Disc 2 - DVD",
+        newName: "[BACKUP] HERO Season 4 Disc 2 - DVD",
       }),
-    ).toBe("[BACKUP] TMNT Season 4 Disc 2 - DVD.iso")
+    ).toBe("[BACKUP] HERO Season 4 Disc 2 - DVD.iso")
   })
 
   it("does not double the suffix when the name already has it", () => {
     expect(
       renamedLeftoverName({
         isFile: true,
-        newName: "[BACKUP] TMNT - DVD.iso",
+        newName: "[BACKUP] HERO - DVD.iso",
       }),
-    ).toBe("[BACKUP] TMNT - DVD.iso")
+    ).toBe("[BACKUP] HERO - DVD.iso")
   })
 
   it("accepts an upper-case .ISO as already suffixed", () => {
     expect(
       renamedLeftoverName({
         isFile: true,
-        newName: "[BACKUP] TMNT - DVD.ISO",
+        newName: "[BACKUP] HERO - DVD.ISO",
       }),
-    ).toBe("[BACKUP] TMNT - DVD.ISO")
+    ).toBe("[BACKUP] HERO - DVD.ISO")
   })
 
   it("⚠️ leaves a DIRECTORY alone — a Blu-ray takes no suffix", () => {
     expect(
       renamedLeftoverName({
         isFile: false,
-        newName: "[BACKUP] Ivanhoe (1952) - Blu-ray",
+        newName: "[BACKUP] Larkham (1950) - Blu-ray",
       }),
-    ).toBe("[BACKUP] Ivanhoe (1952) - Blu-ray")
+    ).toBe("[BACKUP] Larkham (1950) - Blu-ray")
   })
 
   it("trims the operator's stray spaces", () => {
     expect(
       renamedLeftoverName({
         isFile: false,
-        newName: "  Ivanhoe  ",
+        newName: "  Larkham  ",
       }),
-    ).toBe("Ivanhoe")
+    ).toBe("Larkham")
   })
 })
 
@@ -711,7 +711,7 @@ describe("a live rip, on a real filesystem", () => {
     tmpdir(),
     `rip-deck-live-${process.pid}`,
   )
-  const jobUuid = "4d37d72e-7f72-4cee-a82b-7af82c10bfd3"
+  const jobUuid = "40000007-0000-4000-8000-000000000007"
   const name = `.rip-deck-incomplete-${jobUuid}`
   const path = join(tmpRoot, name)
 
@@ -832,7 +832,7 @@ describe("renaming, on a real filesystem", () => {
   it("renames a duplicate landing out of its marker", async () => {
     const marked = join(
       tmpRoot,
-      "[BACKUP] TMNT - DVD (rip-deck-duplicate-68fa9004)",
+      "[BACKUP] HERO - DVD (rip-deck-duplicate-60000008)",
     )
     await mkdir(join(marked, "VIDEO_TS"), {
       recursive: true,
@@ -840,14 +840,14 @@ describe("renaming, on a real filesystem", () => {
 
     const renamed = await renameLeftover({
       liveRips: NO_LIVE_RIPS,
-      newName: "[BACKUP] TMNT Season 4 Disc 2 - DVD",
+      newName: "[BACKUP] HERO Season 4 Disc 2 - DVD",
       path: marked,
       rootPath: tmpRoot,
     })
 
     expect(renamed.isRenamed).toBe(true)
     expect(renamed.path).toBe(
-      join(tmpRoot, "[BACKUP] TMNT Season 4 Disc 2 - DVD"),
+      join(tmpRoot, "[BACKUP] HERO Season 4 Disc 2 - DVD"),
     )
 
     // It is out of the panel now, because the new name is not a
@@ -913,7 +913,7 @@ describe("renaming, on a real filesystem", () => {
 
     const renamed = await renameLeftover({
       liveRips: NO_LIVE_RIPS,
-      newName: "[BACKUP] TMNT Season 4 Disc 1 - DVD",
+      newName: "[BACKUP] HERO Season 4 Disc 1 - DVD",
       path: image,
       rootPath: tmpRoot,
     })
@@ -922,7 +922,7 @@ describe("renaming, on a real filesystem", () => {
     expect(renamed.path).toBe(
       join(
         tmpRoot,
-        "[BACKUP] TMNT Season 4 Disc 1 - DVD.iso",
+        "[BACKUP] HERO Season 4 Disc 1 - DVD.iso",
       ),
     )
 

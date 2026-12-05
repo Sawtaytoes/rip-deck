@@ -14,7 +14,7 @@ const NOW_MS = 1_780_000_000_000
 
 const bay = (overrides: Partial<BayState>): BayState => ({
   ...createBayState({
-    driveId: "usb-2-1-1-2-3",
+    driveId: "usb-3-1-1-2-3",
     atMs: NOW_MS,
   }),
   ...overrides,
@@ -22,17 +22,17 @@ const bay = (overrides: Partial<BayState>): BayState => ({
 
 const job = (overrides: Partial<Job> = {}): Job => ({
   id: "job-1",
-  driveId: "usb-2-1-1-2-3",
+  driveId: "usb-3-1-1-2-3",
   state: "ripping",
   startedAt: 0,
   finishedAt: null,
   identity: {
-    title: "The Prestige",
+    title: "The Showpiece",
     year: 2006,
     discType: "bluray",
     source: "tmdb",
     posterUrl: null,
-    volumeLabel: "THE_PRESTIGE",
+    volumeLabel: "THE_SHOWPIECE",
     discNumber: null,
     discTotal: null,
   },
@@ -160,9 +160,9 @@ describe("buildDriveStatePayload — the tray", () => {
     const payload = payloadFor({
       bay: bay({
         phase: "done",
-        sizeSectors: 22_468_608,
-        discName: "TROY",
-        destinationPath: "/Disc-Rips/TROY",
+        sizeSectors: 22_500_000,
+        discName: "KITE",
+        destinationPath: "/Disc-Rips/KITE",
         outcome: { kind: "completed", detail: "backed up" },
         isAdopted: true,
       }),
@@ -171,9 +171,9 @@ describe("buildDriveStatePayload — the tray", () => {
     expect(payload.state).toBe("idle")
     expect(payload.has_disc).toBe(true)
     expect(payload.is_holding_finished_disc).toBe(true)
-    expect(payload.disc_size_sectors).toBe(22_468_608)
-    expect(payload.disc_name).toBe("TROY")
-    expect(payload.destination_path).toBe("/Disc-Rips/TROY")
+    expect(payload.disc_size_sectors).toBe(22_500_000)
+    expect(payload.disc_name).toBe("KITE")
+    expect(payload.destination_path).toBe("/Disc-Rips/KITE")
     expect(payload.is_adopted).toBe(true)
   })
 
@@ -193,7 +193,7 @@ describe("buildDriveStatePayload — the tray", () => {
     const payload = payloadFor({
       bay: bay({
         phase: "ripping",
-        sizeSectors: 22_468_608,
+        sizeSectors: 22_500_000,
       }),
     })
 
@@ -208,7 +208,7 @@ describe("buildDriveStatePayload — the tray", () => {
     const payload = payloadFor({
       bay: bay({
         phase: "quarantined",
-        sizeSectors: 22_468_608,
+        sizeSectors: 22_500_000,
         outcome: {
           kind: "needs_attention",
           detail:
@@ -226,8 +226,8 @@ describe("buildDriveStatePayload — the tray", () => {
     const payload = payloadFor({
       bay: bay({
         phase: "done",
-        sizeSectors: 22_468_608,
-        discName: "TROY",
+        sizeSectors: 22_500_000,
+        discName: "KITE",
         outcome: { kind: "completed", detail: "backed up" },
       }),
       isDrivePresent: false,

@@ -3,8 +3,8 @@
  *
  * `identifyDisc` reads whatever the pressing plant wrote into
  * the media's volume descriptor, and that is a filesystem name
- * with a filesystem's constraints: `TROY - BONUS DISC`,
- * `THE_MATRIX_D1`, `DEADPOOL_2_2018`. Handing one of those to a
+ * with a filesystem's constraints: `KITE - BONUS DISC`,
+ * `THE_LATTICE_D1`, `SEQUEL_2_2018`. Handing one of those to a
  * title lookup gets nothing back, so this module turns a label
  * into the query we would actually ask.
  *
@@ -45,7 +45,7 @@ export type DiscQuery = {
  *
  * Stripped only from the end, and only as whole phrases, so a
  * title that happens to contain one of these words keeps it —
- * `Extended` is noise at the end of `TROY EXTENDED` and part of
+ * `Extended` is noise at the end of `KITE EXTENDED` and part of
  * the name in `THE EXTENDED FAMILY`.
  *
  * `VOL`/`VOLUME` and `PART` are deliberately absent: *Kill Bill
@@ -252,7 +252,7 @@ export const parseDiscLabel = (
   let discTotal: number | null = null
 
   // Peel from the end until nothing more comes off. Order is
-  // not fixed on purpose: `TROY D1 BONUS` and `TROY BONUS D1`
+  // not fixed on purpose: `KITE D1 BONUS` and `KITE BONUS D1`
   // are both real shapes.
   for (;;) {
     const marker = stripDiscMarker(words)
@@ -314,7 +314,7 @@ export const parseDiscLabel = (
  * anything short of equality is refused.
  *
  * **Deliberately strict, and it will say no to matches a human
- * would accept** — `TROY DIRECTORS CUT` against `Troy` only
+ * would accept** — `KITE DIRECTORS CUT` against `Kite` only
  * passes because the noise table removed the suffix first, and
  * a title the table has never heard of simply gets no poster.
  * That is the intended direction of the error: a card with no

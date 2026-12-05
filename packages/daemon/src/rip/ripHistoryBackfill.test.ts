@@ -31,7 +31,7 @@ const writeVector = async (input: {
     JSON.stringify({
       schemaVersion: 1,
       jobId: input.jobUuid,
-      driveId: input.driveId ?? "2-1.1.2.4.2",
+      driveId: input.driveId ?? "3-1.1.2.4.2",
       kernelName: "sr4",
       discBytes: input.discBytes ?? 45_000_000_000,
       startedAtMs: input.startedAtMs ?? 1_000,
@@ -50,7 +50,7 @@ const writeVector = async (input: {
 }
 
 const registry = {
-  towerRootPortPath: "2-1.1",
+  towerRootPortPath: "3-1.1",
   entries: [
     {
       bay: 5,
@@ -58,7 +58,7 @@ const registry = {
       firmwareSerial: "SERIAL",
       trueModel: "BDR-212U",
       reportedModel: "BDR-212U",
-      usbPortPath: "2-1.1.2.4.2",
+      usbPortPath: "3-1.1.2.4.2",
       bridgeSerial: "",
       isUhdCapable: true,
       readOffsetSamples: null,
@@ -116,12 +116,12 @@ describe("rebuilding history from the job files", () => {
       record: {
         v: RIP_HISTORY_VERSION,
         jobUuid: "job-a",
-        driveId: "2-1.1.2.4.2",
+        driveId: "3-1.1.2.4.2",
         bay: 5,
         bayName: "05 - Pioneer BDR-212U",
-        discName: "THE MUMMY",
+        discName: "THE ORBIT",
         discType: "bluray",
-        destinationPath: "/media/Disc-Rips/The Mummy",
+        destinationPath: "/media/Disc-Rips/The Orbit",
         sizeSectors: 1,
         startedAtMs: 1,
         finishedAtMs: 2,
@@ -143,7 +143,7 @@ describe("rebuilding history from the job files", () => {
     })
 
     expect(rows).toHaveLength(1)
-    expect(rows[0].discName).toBe("THE MUMMY")
+    expect(rows[0].discName).toBe("THE ORBIT")
     expect(rows[0].source).toBe("live")
   })
 
@@ -187,7 +187,7 @@ describe("rebuilding history from the job files", () => {
 
   it("⚠️ leaves the bay null for a port path the tower has moved off", async () => {
     // Not hypothetical: the July rips sit on `2-2.3.4.x` and
-    // this tower is on `2-1.1.2.x` because it was re-cabled.
+    // this tower is on `3-1.1.2.x` because it was re-cabled.
     // Claiming a bay from a port path that now belongs to a
     // different bay would be an invented fact.
     await writeVector({

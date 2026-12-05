@@ -28,8 +28,8 @@ import type { BayState } from "../rip/watcher.ts"
  * `"idle"`, so **an empty bay and a bay holding a finished disc
  * were the same word on the wire**. They are opposite physical
  * situations: one needs nothing, the other has a disc a human
- * must take out. Three Troy discs sat latched `completed` in
- * bays 7-9 across restarts while Home Assistant's list of
+ * must take out. Three discs sat latched `completed` in
+ * their bays across restarts while Home Assistant's list of
  * loaded bays rendered `[]`.
  *
  * The fix is the PHYSICAL half below, added alongside `state`

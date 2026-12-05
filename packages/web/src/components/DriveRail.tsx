@@ -154,7 +154,7 @@ function bayStatus(bay: BayView): {
     // lie ARM tells; "failed" on it is the lie this repo told
     // until 2026-08-27. Neither is true, so there is a third
     // word
-    // ([decision](https://mkdocs.octen.dev/workspace/rip-deck/docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure/)).
+    // ([decision](../../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
     return bay.state.has_warnings === true
       ? { state: "warning", detail: "warning" }
       : { state: "done", detail: "done" }

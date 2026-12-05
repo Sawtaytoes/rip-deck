@@ -3,6 +3,8 @@
 Status: Accepted
 Date: 2026-08-26
 Type: build / correctness
+Supersedes: —
+Superseded by: —
 
 ## Decision
 
@@ -34,7 +36,7 @@ One binary, three files, one search path.
 
 ## Context
 
-The owner loaded 8 Teenage Mutant Ninja Turtles DVDs on 2026-08-26 — the first
+The owner loaded eight DVDs from one box set on 2026-08-26 — the first
 DVDs the tower had ever been given. Every drive failed. His question, which
 turned out to be the whole answer: *"Is it something to do with DVDs vs BDs and
 UHD BDs that I typically rip?"*

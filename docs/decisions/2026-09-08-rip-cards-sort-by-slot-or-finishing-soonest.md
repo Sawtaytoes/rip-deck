@@ -50,7 +50,7 @@ top. The page already has a persisted column control in the same header.
 
 ## Evidence
 
-Owner request in chat `t3code-7308e9f1` on 2026-09-08:
+Owner request in chat on 2026-09-08:
 
 > “I wanna keep drives in-order. I would like a sort mode toggle that shifts between slot number order ascending or "finishing soonest" mode where the soonest one is at the top.”
 

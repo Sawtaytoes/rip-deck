@@ -29,17 +29,17 @@ const NOW_MS = 1_800_000_000_000
 
 const buildJob = (overrides: Partial<Job> = {}): Job => ({
   id: "6f1b2c3d-0000-4000-8000-000000000001",
-  driveId: "usb-2-1-1-2-4-4-2",
+  driveId: "usb-3-1-1-2-4-4-2",
   state: "ripping",
   startedAt: NOW_MS - 600_000,
   finishedAt: null,
   identity: {
-    title: "Ivanhoe",
-    year: 1952,
+    title: "Larkham",
+    year: 1950,
     discType: "bluray",
     source: "tmdb",
-    posterUrl: "https://example.invalid/ivanhoe.jpg",
-    volumeLabel: "IVANHOE",
+    posterUrl: "https://example.invalid/larkham.jpg",
+    volumeLabel: "LARKHAM",
     discNumber: null,
     discTotal: null,
   },
@@ -53,7 +53,7 @@ const buildJob = (overrides: Partial<Job> = {}): Job => ({
   },
   verdict: makeVerdict("ok", "suspected", []),
   failureReason: null,
-  destinationPath: "/media/Disc-Rips/Ivanhoe",
+  destinationPath: "/media/Disc-Rips/Larkham",
   readErrorCount: 0,
   warnings: [],
   isAdopted: false,
@@ -66,7 +66,7 @@ const buildBay = (input: {
   job?: Job | null
 }) =>
   createBaySnapshot({
-    driveId: `usb-2-1-1-2-4-4-${input.bay}`,
+    driveId: `usb-3-1-1-2-4-4-${input.bay}`,
     label: `0${input.bay} - Pioneer BDR-211M`,
     bay: input.bay,
     devPath: `/dev/sr${9 - input.bay}`,
@@ -93,15 +93,15 @@ describe("the ARM-viewer projection", () => {
 
     expect(rip.status).toBe("ripping")
     expect(rip.kind).toBe("bluray")
-    expect(rip.label).toBe("Ivanhoe")
+    expect(rip.label).toBe("Larkham")
     expect(rip.drive).toBe("/dev/sr7")
     expect(rip.drive_name).toBe("02 - Pioneer BDR-211M")
-    expect(rip.path).toBe("/media/Disc-Rips/Ivanhoe")
+    expect(rip.path).toBe("/media/Disc-Rips/Larkham")
     expect(rip.percent).toBe(43.1)
     expect(rip.stage).toBe("Saving file 3 of 78")
     expect(rip.active).toBe(true)
     expect(rip.poster).toBe(
-      "https://example.invalid/ivanhoe.jpg",
+      "https://example.invalid/larkham.jpg",
     )
   })
 
@@ -116,7 +116,7 @@ describe("the ARM-viewer projection", () => {
     expect(rip.job_id).toBeGreaterThan(0)
     expect(Number.isInteger(rip.job_id)).toBe(true)
     expect(rip.job_uuid).toBe(job.id)
-    expect(rip.drive_id).toBe("usb-2-1-1-2-4-4-2")
+    expect(rip.drive_id).toBe("usb-3-1-1-2-4-4-2")
   })
 
   it("keeps the surrogate stable across calls", () => {
@@ -293,7 +293,7 @@ describe("the log capture", () => {
       buildBay({
         bay: 2,
         job: buildJob({
-          id: "usb-2-1-1-2-4-4-2@1800000000000",
+          id: "usb-3-1-1-2-4-4-2@1800000000000",
         }),
       }),
     ]).hosts[0].rips[0]
@@ -378,12 +378,12 @@ describe("media kind", () => {
         bay: 2,
         job: buildJob({
           identity: {
-            title: "Dune",
+            title: "Saga",
             year: 2021,
             discType: "uhd",
             source: "tmdb",
             posterUrl: null,
-            volumeLabel: "DUNE",
+            volumeLabel: "SAGA",
             discNumber: null,
             discTotal: null,
           },

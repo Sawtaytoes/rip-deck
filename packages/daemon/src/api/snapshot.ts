@@ -35,7 +35,7 @@ import {
 
 /** One physical bay and whatever it is doing right now. */
 export type BaySnapshot = {
-  /** Stable drive id — `usb-2-1-1-2-4-4-2`. The real key. */
+  /** Stable drive id — `usb-3-1-1-2-4-4-2`. The real key. */
   driveId: string
   /** House display name, e.g. "07 - Pioneer BDR-211M". */
   label: string

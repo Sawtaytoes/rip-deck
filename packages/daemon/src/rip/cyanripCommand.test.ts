@@ -318,10 +318,10 @@ describe("finding what cyanrip produced", () => {
     // directory would nest the album one level too deep.
     expect(
       resolveCyanripAlbumDir([
-        { name: "Kind of Blue [flac]", isDirectory: true },
-        { name: "Kind of Blue.log", isDirectory: false },
+        { name: "Shade of Teal [flac]", isDirectory: true },
+        { name: "Shade of Teal.log", isDirectory: false },
       ]),
-    ).toBe("Kind of Blue [flac]")
+    ).toBe("Shade of Teal [flac]")
   })
 
   it("fails closed when nothing was written", () => {
