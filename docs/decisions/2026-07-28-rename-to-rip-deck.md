@@ -5,8 +5,8 @@ Date: 2026-07-28
 Type: naming / branding
 Supersedes: the former "identifiers stay lowercase single-token `ripdeck`, the
 MQTT base is a published contract" rule that lived in `README.md`
-Superseded by (prose/display/HA-name row only):
-[2026-08-14-the-display-name-is-rip-deck-not-two-words.md](2026-08-14-the-display-name-is-rip-deck-not-two-words.md)
+Superseded by: [2026-08-14-the-display-name-is-rip-deck-not-two-words.md](2026-08-14-the-display-name-is-rip-deck-not-two-words.md),
+for the prose, display, and HA-name row only
 
 ## Decision
 
