@@ -154,21 +154,34 @@ export const withKeyFirstVolumeKeyMessage = (
  * An outcome sentence with MakeMKV's key first, for a rip whose
  * sealed verdict learned that a peer's key expired after the
  * sentence was written (a cancel can return before the seal).
- * Each Reset bay instruction takes its key-first form. Safe to
- * apply twice.
+ * Only the recovery instruction takes its key-first form. The
+ * partial-output clause, which closes the sentence, is kept as
+ * written, because its path is the operator's and may contain
+ * any text. Safe to apply twice.
  */
 export const withKeyFirstInstructions = (
   text: string,
-): string =>
-  text
-    .replaceAll(
-      KEY_DATABASE_RESET_INSTRUCTION,
-      KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION,
-    )
-    .replaceAll(
-      RESET_BAY_INSTRUCTION,
-      KEY_FIRST_RESET_INSTRUCTION,
-    )
+): string => {
+  const partialOutputAt = text.search(
+    /Partial output|Rip Deck could not check whether partial output/,
+  )
+  const recovery =
+    partialOutputAt === -1
+      ? text
+      : text.slice(0, partialOutputAt)
+
+  return (
+    recovery
+      .replace(
+        KEY_DATABASE_RESET_INSTRUCTION,
+        KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION,
+      )
+      .replace(
+        RESET_BAY_INSTRUCTION,
+        KEY_FIRST_RESET_INSTRUCTION,
+      ) + text.slice(recovery.length)
+  )
+}
 
 /**
  * The verdict message every screen shows, given the outcome
