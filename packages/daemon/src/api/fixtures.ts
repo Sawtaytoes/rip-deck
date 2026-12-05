@@ -259,6 +259,7 @@ const buildVerdicts = (nowMs: number): TowerSnapshot => {
     "enumeration_flap",
     "drive_disappeared",
     "key_expired",
+    "volume_key_unknown",
     "hub_fault",
     "unknown",
   ]

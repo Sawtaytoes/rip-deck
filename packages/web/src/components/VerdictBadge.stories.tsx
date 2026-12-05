@@ -105,6 +105,23 @@ export const ExpiredKeyInSharedEvent: Story = {
 }
 
 /**
+ * A disc MakeMKV could not decrypt: its key database has no key
+ * for it. Not the disc, and not MakeMKV's own key.
+ */
+export const DiscKeyUnknown: Story = {
+  args: {
+    verdict: "volume_key_unknown",
+    confidence: "confirmed",
+    message:
+      "MakeMKV does not have this disc's decryption key, so it could not decrypt the video. The disc is not at fault. Update the key database, then press Reset bay.",
+    evidence: [
+      'MakeMKV reported "The volume key is unknown for this disc" (MSG:3303).',
+      "No disc evidence was collected: nothing was decrypted.",
+    ],
+  },
+}
+
+/**
  * The same bay with the publish gate shut. It points at the banner
  * and keeps its own outcome sentence, as the rip writes it: the
  * drive left, and the way back names the key first.

@@ -1,3 +1,4 @@
+import { VERDICT_TEMPLATES } from "@rip-deck/contracts"
 import {
   screen,
   waitFor,
@@ -135,6 +136,41 @@ describe("History", () => {
     expect(
       inList().getByText("Finished"),
     ).toBeInTheDocument()
+  })
+
+  it("says a missing decryption key once, with the reason that won", async () => {
+    const message =
+      VERDICT_TEMPLATES.volume_key_unknown.message
+    const sentence = message.replace(/\.$/, "")
+
+    renderWithProviders(
+      <History />,
+      createStubDataSource({
+        fetchHistory: () =>
+          Promise.resolve(
+            buildPage([
+              buildRip({
+                outcome_kind: "failed",
+                is_successful: false,
+                failure_reason: "stall_timeout",
+                destination_path: null,
+                outcome_detail:
+                  `stall_timeout (exit 143). ${sentence}. ` +
+                  "Partial output KEPT at /made-up/incomplete",
+                verdict: "volume_key_unknown",
+                verdict_message: message,
+              }),
+            ]),
+          ),
+      }),
+    )
+
+    expect(
+      await screen.findByText(/stall_timeout \(exit 143\)/),
+    ).toHaveTextContent("/made-up/incomplete")
+    expect(
+      inList().getAllByText(/decryption key/),
+    ).toHaveLength(1)
   })
 
   it("⚠️ shows read errors on a rip that FINISHED", async () => {

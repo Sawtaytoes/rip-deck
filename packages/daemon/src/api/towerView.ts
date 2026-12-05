@@ -1,7 +1,11 @@
 import {
   isAnnounceable,
   isJobActive,
+  type Job,
+  KEY_DATABASE_RESET_INSTRUCTION,
+  KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION,
   KEY_FIRST_RESET_INSTRUCTION,
+  keyFirstVerdictMessage,
   RESET_BAY_INSTRUCTION,
   VERDICT_TEMPLATES,
   type Verdict,
@@ -9,9 +13,12 @@ import {
   type VerdictConfidence,
   type VerdictKind,
   type VerdictSubject,
+  withKeyFirstVolumeKeyMessage,
 } from "@rip-deck/contracts"
 import {
+  HUB_DISCONNECT_BOTH_KEYS_MESSAGE,
   HUB_DISCONNECT_KEY_MESSAGE,
+  HUB_DISCONNECT_KEY_UNKNOWN_MESSAGE,
   HUB_DISCONNECT_MESSAGE,
 } from "../health/engine.ts"
 import {
@@ -281,25 +288,58 @@ const buildBayActions = (bay: BaySnapshot): BayAction[] => {
 }
 
 /**
- * A key-blocked bay's lines, with one recovery instruction: the
- * key-first one. Kept when the rip already gave it, put in place
- * of "Press Reset bay", or added when no line gave one.
+ * MakeMKV had no decryption key for this rip's disc, even when a
+ * stall timeout or a prompt won its reason. An older record
+ * without the fact has only its reason.
  */
-const withKeyFirst = (evidence: string[]): string[] =>
-  evidence.some((line) =>
-    line.includes(KEY_FIRST_RESET_INSTRUCTION),
+const isKeyUnknownJob = (job: Job): boolean =>
+  job.hasVolumeKeyUnknown === true ||
+  job.failureReason === "volume_key_unknown"
+
+/**
+ * A key-blocked bay's lines, with one recovery instruction: the
+ * key-first one. For a disc with no decryption key it is one
+ * ordered sequence: MakeMKV's key, the key database, then Reset
+ * bay. It is kept when the rip already gave it, put in place of
+ * a shorter instruction, or added when no line gave one.
+ */
+const withKeyFirst = (
+  evidence: string[],
+  isKeyUnknown: boolean,
+): string[] => {
+  const instruction =
+    isKeyUnknown ||
+    evidence.some((line) =>
+      line.includes(KEY_DATABASE_RESET_INSTRUCTION),
+    )
+      ? KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION
+      : KEY_FIRST_RESET_INSTRUCTION
+
+  if (evidence.some((line) => line.includes(instruction))) {
+    return evidence
+  }
+
+  const replaced = evidence.map((line) =>
+    [
+      KEY_DATABASE_RESET_INSTRUCTION,
+      KEY_FIRST_RESET_INSTRUCTION,
+      RESET_BAY_INSTRUCTION,
+    ].reduce(
+      (text, shorter) => text.replace(shorter, instruction),
+      line,
+    ),
   )
-    ? evidence
-    : evidence.some((line) =>
-          line.includes(RESET_BAY_INSTRUCTION),
-        )
-      ? evidence.map((line) =>
-          line.replace(
-            RESET_BAY_INSTRUCTION,
-            KEY_FIRST_RESET_INSTRUCTION,
-          ),
-        )
-      : [...evidence, `${KEY_FIRST_RESET_INSTRUCTION}.`]
+
+  // A disc with no key gives its own instruction once its rip
+  // ends, with or without a lost drive. Until then, nothing is
+  // added: the alert already says what comes first.
+  return replaced.some((line) => line.includes(instruction))
+    ? replaced
+    : instruction ===
+        KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION
+      ? evidence
+      : [...evidence, `${instruction}.`]
+}
 
 const buildBayView = (input: {
   bay: BaySnapshot
@@ -307,6 +347,8 @@ const buildBayView = (input: {
   nowMs: number
   /** Bays whose disconnect event also has an expired key. */
   keyBlockedDriveIds: ReadonlySet<string>
+  /** Bays whose event entry says the disc has no key. */
+  keyUnknownDriveIds: ReadonlySet<string>
 }): BayView => {
   const { bay, topics, nowMs } = input
   const slug = driveSlug(bay.driveId)
@@ -317,12 +359,30 @@ const buildBayView = (input: {
   // The event knows, so the card gives the alert's one
   // instruction instead, and keeps the rest of its lines: what
   // happened, and where a partial copy was kept.
-  const verdict: Verdict | null =
+  const keyFirstEvidence =
     ownVerdict !== null &&
     input.keyBlockedDriveIds.has(bay.driveId)
+      ? withKeyFirst(
+          ownVerdict.evidence,
+          ownVerdict.kind === "volume_key_unknown" ||
+            input.keyUnknownDriveIds.has(bay.driveId) ||
+            (bay.job !== null && isKeyUnknownJob(bay.job)),
+        )
+      : null
+  const verdict: Verdict | null =
+    ownVerdict !== null && keyFirstEvidence !== null
       ? {
           ...ownVerdict,
-          evidence: withKeyFirst(ownVerdict.evidence),
+          // The message gives the evidence's instruction: the
+          // key first, and the key database too for a disc with
+          // no key.
+          message: keyFirstVerdictMessage({
+            message: withKeyFirstVolumeKeyMessage(
+              ownVerdict.message,
+            ),
+            outcomeDetail: keyFirstEvidence.join(" "),
+          }),
+          evidence: keyFirstEvidence,
         }
       : ownVerdict
 
@@ -417,7 +477,7 @@ const buildDisconnectAlerts = (
   snapshot: TowerSnapshot,
 ): TowerAlert[] =>
   (snapshot.disconnectEvents ?? []).flatMap((event) => {
-    const bays = event.drives.flatMap((drive) => {
+    const shown = event.drives.flatMap((drive) => {
       const bay = snapshot.bays.find(
         (candidate) => candidate.driveId === drive.driveId,
       )
@@ -425,9 +485,10 @@ const buildDisconnectAlerts = (
       return bay !== undefined &&
         drive.jobId !== null &&
         bay.job?.id === drive.jobId
-        ? [bay]
+        ? [{ bay, drive }]
         : []
     })
+    const bays = shown.map(({ bay }) => bay)
 
     if (bays.length === 0) return []
 
@@ -442,6 +503,24 @@ const buildDisconnectAlerts = (
       bays.some(
         (bay) => bay.job?.verdict.kind === "key_expired",
       )
+    // A disc with no decryption key fails again after Reset bay
+    // alone, so the alert sends the owner to each bay's own
+    // instruction instead. Read from the event, which the rip
+    // tells the moment MakeMKV says it, while the rip still
+    // settles, and from the finished rip. Neither is hidden by
+    // the publish gate.
+    const hasKeyUnknown = shown.some(
+      ({ bay, drive }) =>
+        drive.hasVolumeKeyUnknown === true ||
+        (bay.job !== null && isKeyUnknownJob(bay.job)),
+    )
+    const message = isKeyBlocked
+      ? hasKeyUnknown
+        ? HUB_DISCONNECT_BOTH_KEYS_MESSAGE
+        : HUB_DISCONNECT_KEY_MESSAGE
+      : hasKeyUnknown
+        ? HUB_DISCONNECT_KEY_UNKNOWN_MESSAGE
+        : HUB_DISCONNECT_MESSAGE
 
     return [
       {
@@ -450,9 +529,7 @@ const buildDisconnectAlerts = (
         verdict: "hub_fault",
         subject: "hub",
         action: "check_hub",
-        message: isKeyBlocked
-          ? HUB_DISCONNECT_KEY_MESSAGE
-          : HUB_DISCONNECT_MESSAGE,
+        message,
         confidence: "confirmed",
         is_announceable: false,
         drive_ids: bays.map((bay) => bay.driveId),
@@ -487,7 +564,12 @@ const buildTowerAlerts = (
     if (!verdict || verdict.kind === "ok") continue
     if (eventDriveIds.has(bay.driveId)) continue
 
-    const key = verdictAlertId(verdict)
+    // A disc with no decryption key is that bay's own trouble:
+    // two such discs share nothing, so each stays on its card.
+    const key =
+      verdict.kind === "volume_key_unknown"
+        ? `${verdictAlertId(verdict)}:${bay.driveId}`
+        : verdictAlertId(verdict)
     const existing = alertsByKey.get(key)
 
     if (!existing) {
@@ -595,9 +677,29 @@ export const buildTowerView = (input: {
       .filter(
         (alert) =>
           alert.is_shared_event &&
-          alert.message === HUB_DISCONNECT_KEY_MESSAGE,
+          (alert.message === HUB_DISCONNECT_KEY_MESSAGE ||
+            alert.message ===
+              HUB_DISCONNECT_BOTH_KEYS_MESSAGE),
       )
       .flatMap((alert) => alert.drive_ids),
+  )
+  // Known from the event while a rip still settles, before its
+  // outcome says it.
+  const keyUnknownDriveIds = new Set(
+    (snapshot.disconnectEvents ?? []).flatMap((event) =>
+      event.drives
+        .filter(
+          (drive) =>
+            drive.hasVolumeKeyUnknown === true &&
+            drive.jobId !== null &&
+            snapshot.bays.some(
+              (bay) =>
+                bay.driveId === drive.driveId &&
+                bay.job?.id === drive.jobId,
+            ),
+        )
+        .map((drive) => drive.driveId),
+    ),
   )
 
   return {
@@ -621,6 +723,7 @@ export const buildTowerView = (input: {
         topics,
         nowMs,
         keyBlockedDriveIds,
+        keyUnknownDriveIds,
       }),
     ),
     alerts,

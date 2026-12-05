@@ -193,9 +193,17 @@ export function HistoryCard({
           under twenty-five cards, which is how a real verdict
           stops being noticed. The gate is the daemon's
           (`historyEndpoint.ts`); this is the card refusing to
-          draw a box around nothing. */}
+          draw a box around nothing.
+
+          Nor when the sentence above already says the verdict's
+          message, as a disc with no decryption key does: the card
+          says it once, with the reason that won and the kept
+          copy. */}
       {rip.verdict !== "unknown" &&
-        rip.verdict_message !== null && (
+        rip.verdict_message !== null &&
+        !rip.outcome_detail.includes(
+          rip.verdict_message.replace(/\.$/, ""),
+        ) && (
           <VerdictBadge
             confidence={null}
             message={rip.verdict_message}

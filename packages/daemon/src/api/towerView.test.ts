@@ -1,6 +1,9 @@
 import {
+  describeVolumeKeyUnknown,
   EMPTY_PROGRESS,
   type Job,
+  KEY_DATABASE_RESET_INSTRUCTION,
+  KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION,
   KEY_FIRST_RESET_INSTRUCTION,
   makeVerdict,
   RESET_BAY_INSTRUCTION,
@@ -14,8 +17,11 @@ import {
   type DisconnectEvent,
 } from "../health/disconnectWindow.ts"
 import {
+  HUB_DISCONNECT_BOTH_KEYS_MESSAGE,
   HUB_DISCONNECT_KEY_MESSAGE,
+  HUB_DISCONNECT_KEY_UNKNOWN_MESSAGE,
   HUB_DISCONNECT_MESSAGE,
+  HUB_DISCONNECT_VERDICT_MESSAGE,
 } from "../health/engine.ts"
 import type { DriveAlertPayload } from "../mqtt/announcement.ts"
 import { createRipDeckMqtt } from "../mqtt/bridge.ts"
@@ -540,7 +546,7 @@ describe("the tower view", () => {
       ...makeVerdict("hub_fault", "suspected", [
         "2 drives under 6-3.1.2 left the USB bus during their rips.",
       ]),
-      message: HUB_DISCONNECT_MESSAGE,
+      message: HUB_DISCONNECT_VERDICT_MESSAGE,
     }
 
     it("names both bays when a late sibling alone got the hub verdict", () => {
@@ -697,6 +703,7 @@ describe("the tower view", () => {
               readErrorCount: 0,
               hasDriveDisappeared: true,
               hasKeyExpired: bay === 1,
+              hasVolumeKeyUnknown: false,
               warnings: [],
               termination: "exited",
               exitCode: 0,
@@ -789,6 +796,451 @@ describe("the tower view", () => {
       },
     )
 
+    // The outcome sentence of bay 1, whose disc had no decryption
+    // key, as the rip writes it: its own reason, or a stall
+    // timeout that won the reason.
+    const keyUnknownOutcome = (
+      failureReason:
+        | "volume_key_unknown"
+        | "stall_timeout"
+        | "key_expired",
+    ) =>
+      describeRipOutcome({
+        result: {
+          isSuccessful: false,
+          failureReason,
+          titlesSaved: null,
+          readErrorCount: 0,
+          hasDriveDisappeared: true,
+          // Its own MakeMKV reported both codes.
+          hasKeyExpired: failureReason === "key_expired",
+          hasVolumeKeyUnknown: true,
+          warnings: [],
+          termination:
+            failureReason === "stall_timeout"
+              ? "stall_timeout"
+              : "exited",
+          exitCode: 0,
+          observations: createRipObservations(),
+          kernelIoErrorCount: 0,
+          progress: EMPTY_PROGRESS,
+          destinationPath: null,
+          incompletePath: null,
+          hasCollision: false,
+          wrongDriveDevPath: null,
+          verificationFailure: null,
+          stderr: "",
+        },
+        destinationPath: "/made-up",
+      })
+
+    const keyUnknownBay = (input: {
+      failureReason:
+        | "volume_key_unknown"
+        | "stall_timeout"
+        | "key_expired"
+      gate: "open" | "shut"
+      /** An older record stored only the reason. */
+      isFactSaved?: boolean
+    }) => {
+      const outcome = keyUnknownOutcome(input.failureReason)
+
+      return buildBay({
+        bay: 1,
+        job: buildJob({
+          id: "job-1-1000000",
+          driveId: driveIdOf(1),
+          state: "failed",
+          failureReason: input.failureReason,
+          ...(input.isFactSaved === false
+            ? {}
+            : {
+                hasVolumeKeyUnknown:
+                  outcome.hasVolumeKeyUnknown === true,
+              }),
+          verdict:
+            input.gate === "shut"
+              ? makeVerdict("unknown", "suspected", [
+                  outcome.detail,
+                ])
+              : input.failureReason === "key_expired"
+                ? makeVerdict("key_expired", "suspected", [
+                    "MakeMKV reported an expired or invalid key.",
+                    outcome.detail,
+                  ])
+                : {
+                    ...hubVerdict,
+                    evidence: [
+                      ...hubVerdict.evidence,
+                      outcome.detail,
+                    ],
+                  },
+        }),
+      })
+    }
+
+    it.each([
+      ["volume_key_unknown", "open", false],
+      ["volume_key_unknown", "shut", false],
+      ["volume_key_unknown", "open", true],
+      ["volume_key_unknown", "shut", true],
+      ["stall_timeout", "open", false],
+      ["stall_timeout", "shut", false],
+      ["stall_timeout", "open", true],
+      ["stall_timeout", "shut", true],
+    ] as const)(
+      "sends the owner to each bay's own instruction when a disc has no key (reason %s, gate %s, expired key %s)",
+      (failureReason, gate, hasKeyExpired) => {
+        // Bay 1's disc had no decryption key; bay 2's drive just
+        // left. Reset bay alone fails again on bay 1, so the
+        // banner must not tell the owner to press it on each,
+        // even when a stall timeout won bay 1's reason.
+        const towerView = view({
+          bays: [
+            keyUnknownBay({ failureReason, gate }),
+            failedBay(
+              2,
+              gate === "shut"
+                ? makeVerdict("unknown", "suspected", [])
+                : hubVerdict,
+            ),
+          ],
+          disconnectEvents: [
+            { ...event([1, 2]), hasKeyExpired },
+          ],
+        })
+
+        expect(towerView.alerts).toHaveLength(1)
+        expect(towerView.alerts[0].message).toBe(
+          hasKeyExpired
+            ? HUB_DISCONNECT_BOTH_KEYS_MESSAGE
+            : HUB_DISCONNECT_KEY_UNKNOWN_MESSAGE,
+        )
+
+        // The card says what its bay needs, in one ordered
+        // instruction: MakeMKV's key first when it expired too.
+        const evidence = (
+          towerView.bays.find(
+            (bay) => bay.drive_id === driveIdOf(1),
+          )?.alert?.evidence ?? []
+        ).join(" ")
+
+        expect(evidence).toContain(
+          "MakeMKV does not have this disc's decryption key, " +
+            "so it could not decrypt the video, and the drive " +
+            "left the USB bus. The disc is not at fault. " +
+            (hasKeyExpired
+              ? "MakeMKV's key has expired: refresh it first, " +
+                "then update the key database, then press Reset " +
+                "bay"
+              : "Update the key database, then press Reset bay") +
+            " when the drive is back",
+        )
+        expect(evidence.split("Reset bay").length - 1).toBe(
+          1,
+        )
+        expect(evidence).not.toContain(
+          KEY_FIRST_RESET_INSTRUCTION,
+        )
+      },
+    )
+
+    it("puts MakeMKV's key first in a sealed lone verdict when a peer's key expired later", () => {
+      // Bay 1 sealed as a lone disconnect, so its saved verdict
+      // says to update the key database. Bay 2 then joined the
+      // event with an expired key. The card gives one ordered
+      // instruction, not the saved shorter one beside it.
+      const towerView = view({
+        bays: [
+          buildBay({
+            bay: 1,
+            job: buildJob({
+              id: "job-1-1000000",
+              driveId: driveIdOf(1),
+              state: "failed",
+              failureReason: "volume_key_unknown",
+              hasVolumeKeyUnknown: true,
+              verdict: {
+                ...makeVerdict(
+                  "volume_key_unknown",
+                  "suspected",
+                  [],
+                ),
+                message: `${describeVolumeKeyUnknown({
+                  isDriveLost: true,
+                  isKeyExpired: false,
+                })}.`,
+              },
+            }),
+          }),
+          failedBay(2, hubVerdict),
+        ],
+        disconnectEvents: [
+          { ...event([1, 2]), hasKeyExpired: true },
+        ],
+      })
+      const alert = towerView.bays.find(
+        (bay) => bay.drive_id === driveIdOf(1),
+      )?.alert
+      const card = [
+        alert?.message ?? "",
+        ...(alert?.evidence ?? []),
+      ].join(" ")
+
+      expect(card).toContain(
+        `${KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION} when the drive is back`,
+      )
+      expect(card).not.toContain(
+        KEY_DATABASE_RESET_INSTRUCTION,
+      )
+      expect(card.split("Reset bay").length - 1).toBe(1)
+    })
+
+    it.each(["open", "shut"] as const)(
+      "gives one ordered instruction to a bay that reported both keys (gate %s)",
+      (gate) => {
+        // Bay 1's own MakeMKV reported an expired key and no
+        // decryption key for the disc. The expired key wins the
+        // reason; the card still names the key database.
+        const window = createDisconnectWindow()
+
+        window.record({
+          driveId: driveIdOf(1),
+          usbPortPath: "6-3.1.2.1",
+          atMs: 1_000_000,
+          atMonoMs: 1_000_000,
+          jobId: "job-1-1000000",
+          hasKeyExpired: true,
+          hasVolumeKeyUnknown: true,
+        })
+        window.record({
+          driveId: driveIdOf(2),
+          usbPortPath: "6-3.1.2.2",
+          atMs: 1_000_000,
+          atMonoMs: 1_000_000,
+          jobId: "job-2-1000000",
+        })
+
+        const towerView = view({
+          bays: [
+            keyUnknownBay({
+              failureReason: "key_expired",
+              gate,
+            }),
+            failedBay(
+              2,
+              gate === "shut"
+                ? makeVerdict("unknown", "suspected", [])
+                : hubVerdict,
+            ),
+          ],
+          disconnectEvents: window.listEvents(),
+        })
+
+        expect(towerView.alerts[0].message).toBe(
+          HUB_DISCONNECT_BOTH_KEYS_MESSAGE,
+        )
+
+        const evidence = (
+          towerView.bays.find(
+            (bay) => bay.drive_id === driveIdOf(1),
+          )?.alert?.evidence ?? []
+        ).join(" ")
+
+        expect(evidence).toContain(
+          "MakeMKV also does not have this disc's decryption " +
+            "key. MakeMKV's key has expired: refresh it first, " +
+            "then update the key database, then press Reset bay",
+        )
+        expect(evidence.split("Reset bay").length - 1).toBe(
+          1,
+        )
+      },
+    )
+
+    it.each([false, true])(
+      "tells the owner about a missing key before the rip is sealed (expired key %s)",
+      (hasKeyExpired) => {
+        // Bay 1's MakeMKV has said MSG:3303 and its drive left,
+        // and maybe that MakeMKV's key expired too, but the rip is
+        // still settling: no outcome yet. The rip put the facts on
+        // its disconnect entry the moment it knew them.
+        const window = createDisconnectWindow()
+
+        window.record({
+          driveId: driveIdOf(1),
+          usbPortPath: "6-3.1.2.1",
+          atMs: 1_000_000,
+          atMonoMs: 1_000_000,
+          jobId: "job-1-1000000",
+          hasKeyExpired,
+          hasVolumeKeyUnknown: true,
+        })
+        window.record({
+          driveId: driveIdOf(2),
+          usbPortPath: "6-3.1.2.2",
+          atMs: 1_000_000,
+          atMonoMs: 1_000_000,
+          jobId: "job-2-1000000",
+        })
+
+        // A settling rip's card: no outcome, so no lines yet.
+        const settling = (bay: number) =>
+          buildBay({
+            bay,
+            job: buildJob({
+              id: `job-${String(bay)}-1000000`,
+              driveId: driveIdOf(bay),
+              state: "ripping",
+              verdict: makeVerdict(
+                "unknown",
+                "suspected",
+                [],
+              ),
+            }),
+          })
+
+        const towerView = view({
+          bays: [settling(1), settling(2)],
+          disconnectEvents: window.listEvents(),
+        })
+        const evidenceOf = (bay: number) =>
+          (
+            towerView.bays.find(
+              (one) => one.drive_id === driveIdOf(bay),
+            )?.alert?.evidence ?? []
+          ).join(" ")
+
+        expect(towerView.alerts).toHaveLength(1)
+        expect(towerView.alerts[0].message).toBe(
+          hasKeyExpired
+            ? HUB_DISCONNECT_BOTH_KEYS_MESSAGE
+            : HUB_DISCONNECT_KEY_UNKNOWN_MESSAGE,
+        )
+        // Bay 1's card never tells it to skip the key database.
+        expect(evidenceOf(1)).not.toContain("Reset bay")
+        // Bay 2 can rip once MakeMKV's key is refreshed.
+        expect(evidenceOf(2)).toBe(
+          hasKeyExpired
+            ? `${KEY_FIRST_RESET_INSTRUCTION}.`
+            : "",
+        )
+      },
+    )
+
+    it("keeps the key first on a restored bay after a peer's key expired, with the gate shut", () => {
+      // The daemon restarted: no live event. Bay 1's disc had no
+      // key, and another drive of its event had reported MakeMKV's
+      // key expired when the rip was sealed.
+      const outcome = describeRipOutcome({
+        result: {
+          isSuccessful: false,
+          failureReason: "volume_key_unknown",
+          titlesSaved: null,
+          readErrorCount: 0,
+          hasDriveDisappeared: true,
+          hasKeyExpired: false,
+          hasPeerKeyExpired: true,
+          hasVolumeKeyUnknown: true,
+          warnings: [],
+          termination: "exited",
+          exitCode: 0,
+          observations: createRipObservations(),
+          kernelIoErrorCount: 0,
+          progress: EMPTY_PROGRESS,
+          destinationPath: null,
+          incompletePath: null,
+          hasCollision: false,
+          wrongDriveDevPath: null,
+          verificationFailure: null,
+          stderr: "",
+        },
+        destinationPath: "/made-up",
+      })
+      const towerView = view({
+        bays: [
+          buildBay({
+            bay: 1,
+            job: buildJob({
+              id: "job-1-1000000",
+              driveId: driveIdOf(1),
+              state: "failed",
+              failureReason: "volume_key_unknown",
+              hasVolumeKeyUnknown: true,
+              verdict: makeVerdict("unknown", "suspected", [
+                outcome.detail,
+              ]),
+            }),
+          }),
+        ],
+      })
+
+      const evidence = (
+        towerView.bays[0]?.alert?.evidence ?? []
+      ).join(" ")
+
+      expect(evidence).toContain(
+        "MakeMKV's key has expired: refresh it first, then " +
+          "update the key database, then press Reset bay when " +
+          "the drive is back",
+      )
+      expect(evidence.split("Reset bay").length - 1).toBe(1)
+    })
+
+    it("reads a missing key from the reason of an older record", () => {
+      const towerView = view({
+        bays: [
+          keyUnknownBay({
+            failureReason: "volume_key_unknown",
+            gate: "shut",
+            isFactSaved: false,
+          }),
+          failedBay(
+            2,
+            makeVerdict("unknown", "suspected", []),
+          ),
+        ],
+        disconnectEvents: [event([1, 2])],
+      })
+
+      expect(towerView.alerts[0].message).toBe(
+        HUB_DISCONNECT_KEY_UNKNOWN_MESSAGE,
+      )
+    })
+
+    it("tells no bay to reset every bay from saved verdicts after a restart", () => {
+      // The daemon restarted, so the event is gone and only the
+      // saved verdicts are left. Bay 1's disc had no key; bay 2
+      // only lost its drive.
+      const towerView = view({
+        bays: [
+          keyUnknownBay({
+            failureReason: "volume_key_unknown",
+            gate: "open",
+          }),
+          failedBay(2, hubVerdict),
+        ],
+      })
+
+      for (const alert of towerView.alerts) {
+        expect(alert.message).toBe(
+          HUB_DISCONNECT_VERDICT_MESSAGE,
+        )
+        expect(alert.message).not.toContain("Reset bay")
+      }
+
+      expect(
+        towerView.bays
+          .find((bay) => bay.drive_id === driveIdOf(1))
+          ?.alert?.evidence.join(" "),
+      ).toContain(
+        describeVolumeKeyUnknown({
+          isDriveLost: true,
+          isKeyExpired: false,
+        }),
+      )
+    })
+
     it("keeps two separate events apart", () => {
       const towerView = view({
         bays: [
@@ -874,10 +1326,38 @@ describe("the tower view", () => {
       expect(
         towerView.alerts.find(
           (alert) =>
-            alert.message === HUB_DISCONNECT_MESSAGE,
+            alert.message ===
+            HUB_DISCONNECT_VERDICT_MESSAGE,
         )?.drive_ids,
       ).toHaveLength(2)
     })
+  })
+
+  it("keeps two discs with no decryption key on their own cards", () => {
+    // Two unrelated discs, the same verdict. Grouping them would
+    // put one banner over both bays that says "this disc".
+    const towerView = view({
+      bays: [1, 2].map((bay) =>
+        buildBay({
+          bay,
+          job: buildJob({
+            id: `job-key-${String(bay)}`,
+            verdict: makeVerdict(
+              "volume_key_unknown",
+              "confirmed",
+              [],
+            ),
+          }),
+        }),
+      ),
+    })
+
+    expect(towerView.alerts).toHaveLength(2)
+    expect(
+      towerView.alerts.map(
+        (alert) => alert.drive_ids.length,
+      ),
+    ).toEqual([1, 1])
   })
 
   it("keeps a dirty disc and a scratched one apart", () => {

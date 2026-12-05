@@ -155,6 +155,43 @@ describe("the ARM-viewer projection", () => {
     expect(state.hosts[0].drives[0].previous).not.toBeNull()
   })
 
+  it.each([
+    [
+      "the fact, when a timeout won the reason",
+      "stall_timeout",
+      true,
+      true,
+    ],
+    [
+      "the reason, on an older record",
+      "volume_key_unknown",
+      undefined,
+      true,
+    ],
+    ["neither", "drive_disappeared", undefined, false],
+  ] as const)(
+    "says a disc had no decryption key from %s",
+    (_, failureReason, hasVolumeKeyUnknown, expected) => {
+      const state = armState([
+        buildBay({
+          bay: 2,
+          job: buildJob({
+            state: "failed",
+            finishedAt: NOW_MS,
+            failureReason,
+            ...(hasVolumeKeyUnknown === undefined
+              ? {}
+              : { hasVolumeKeyUnknown }),
+          }),
+        }),
+      ])
+
+      expect(
+        state.hosts[0].rips[0].has_volume_key_unknown,
+      ).toBe(expected)
+    },
+  )
+
   it("treats an empty rack as OK, not as a collector failure", () => {
     const state = armState([])
 

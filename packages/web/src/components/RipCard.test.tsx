@@ -1,4 +1,7 @@
-import { VERDICT_TEMPLATES } from "@rip-deck/contracts"
+import {
+  describeVolumeKeyUnknown,
+  VERDICT_TEMPLATES,
+} from "@rip-deck/contracts"
 import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactElement } from "react"
@@ -388,6 +391,72 @@ describe("RipCard", () => {
     expect(
       screen.getByText(/retry in another drive to confirm/),
     ).toBeInTheDocument()
+  })
+
+  it("keeps the flap verdict but asks for no second drive when the disc has no key", () => {
+    // A USB flap wins the verdict, and MakeMKV also had no
+    // decryption key for this disc, which fails in every drive.
+    renderCard(
+      <RipCard
+        rip={buildRip({
+          verdict: "enumeration_flap",
+          verdict_message: "The drive keeps reconnecting.",
+          verdict_confidence: "suspected",
+          has_volume_key_unknown: true,
+        })}
+        onShowLog={noop}
+        onAction={noop}
+        now={NOW}
+      />,
+    )
+
+    expect(
+      screen.getByText(/The drive keeps reconnecting/),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText(/retry in another drive/),
+    ).not.toBeInTheDocument()
+  })
+
+  it("gives the bay alert's key-first instruction, not the rip's older one", () => {
+    // Another bay's key expired after this rip ended. The rip
+    // payload still has the sealed message; the bay alert has
+    // the daemon's corrected one.
+    const sealed = `${describeVolumeKeyUnknown({ isDriveLost: true, isKeyExpired: false })}.`
+    const keyFirst = `${describeVolumeKeyUnknown({ isDriveLost: true, isKeyExpired: true })}.`
+    renderCard(
+      <RipCard
+        rip={buildRip({
+          verdict: "volume_key_unknown",
+          verdict_message: sealed,
+          verdict_confidence: "suspected",
+          has_volume_key_unknown: true,
+        })}
+        bay={buildBayView({
+          alert: {
+            drive: "Bay 7",
+            bay: 7,
+            verdict: "volume_key_unknown",
+            action: "update_key_database",
+            message: keyFirst,
+            evidence: [],
+            is_keep_trying_sensible: false,
+          },
+        })}
+        onShowLog={noop}
+        onAction={noop}
+        now={NOW}
+      />,
+    )
+
+    expect(
+      screen.getByText(/refresh it first/),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText(
+        /Update the key database, then press Reset bay/,
+      ),
+    ).not.toBeInTheDocument()
   })
 
   it("says nothing at all for the ok verdict", () => {

@@ -319,6 +319,9 @@ describe("verdictTone", () => {
     expect(verdictTone("hub_fault")).toBe("hardware")
     expect(verdictTone("drive_failing")).toBe("hardware")
     expect(verdictTone("key_expired")).toBe("hardware")
+    expect(verdictTone("volume_key_unknown")).toBe(
+      "hardware",
+    )
     expect(verdictTone("ok")).toBe("ok")
   })
 })
@@ -767,6 +770,7 @@ describe("isVerdictActionable", () => {
       "drive_failing",
       "enumeration_flap",
       "key_expired",
+      "volume_key_unknown",
       "hub_fault",
     ] as const) {
       expect(isVerdictActionable(kind)).toBe(true)

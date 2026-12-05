@@ -874,3 +874,127 @@ describe("a drive that left the USB bus is not a disc fault", () => {
     )
   })
 })
+
+/**
+ * A 4K disc whose key MakeMKV did not have. The codes, flags,
+ * and strings are MakeMKV's own; the paths are made up.
+ */
+const AACS_DUMP_SAVED =
+  'MSG:3332,16908288,2,"Saved AACS dump file as ' +
+  '/made-up/dumps/EXAMPLE_DISC.aacs","Saved %1 dump file as %2",' +
+  '"AACS","/made-up/dumps/EXAMPLE_DISC.aacs"'
+
+const VOLUME_KEY_UNKNOWN =
+  'MSG:3303,0,0,"The volume key is unknown for this disc - ' +
+  'video can\'t be decrypted","The volume key is unknown ' +
+  "for this disc - video can't be decrypted\""
+
+describe("a disc MakeMKV could not decrypt is not a disc fault", () => {
+  it("was read as an empty output without the code", () => {
+    // The regression, kept visible: the card said nothing was
+    // written, and the verdict blamed the disc.
+    expect(
+      summariseRip({
+        observations: fold([
+          BACKUP_STARTED,
+          AACS_DUMP_SAVED,
+          BACKUP_FAILED,
+        ]),
+        exitCode: 0,
+        termination: "exited",
+      }).failureReason,
+    ).toBe("empty_output")
+  })
+
+  it("fails as volume_key_unknown, with no read errors", () => {
+    const observations = fold([
+      BACKUP_STARTED,
+      AACS_DUMP_SAVED,
+      VOLUME_KEY_UNKNOWN,
+      BACKUP_FAILED,
+    ])
+
+    expect(observations.hasVolumeKeyUnknown).toBe(true)
+    expect(observations.hasKeyExpired).toBe(false)
+
+    const summary = summariseRip({
+      observations,
+      exitCode: 0,
+      termination: "exited",
+    })
+
+    expect(summary.isSuccessful).toBe(false)
+    expect(summary.failureReason).toBe("volume_key_unknown")
+    expect(summary.hasVolumeKeyUnknown).toBe(true)
+    expect(summary.readErrorCount).toBe(0)
+    expect(summary.warnings).toEqual([])
+  })
+
+  it("fails even when MakeMKV says the backup was done", () => {
+    expect(
+      summariseRip({
+        observations: fold([
+          BACKUP_STARTED,
+          VOLUME_KEY_UNKNOWN,
+          BACKUP_DONE,
+        ]),
+        exitCode: 0,
+        termination: "exited",
+      }).failureReason,
+    ).toBe("volume_key_unknown")
+  })
+
+  it("outranks read errors and a lost drive", () => {
+    const summary = summariseRip({
+      observations: fold([
+        BACKUP_STARTED,
+        VOLUME_KEY_UNKNOWN,
+        readErrorLine({
+          flags: 16777216,
+          error: "Posix error - Input/output error",
+          source: "/BDMV/STREAM/00001.m2ts",
+          offset: "6144",
+        }),
+        LOST_TAIL_LOST_AT_ZERO,
+        BACKUP_FAILED,
+      ]),
+      exitCode: 0,
+      termination: "exited",
+    })
+
+    expect(summary.failureReason).toBe("volume_key_unknown")
+    // Both facts stay on the summary for the verdict.
+    expect(summary.hasDriveDisappeared).toBe(true)
+    expect(summary.hasVolumeKeyUnknown).toBe(true)
+  })
+
+  it("lets MakeMKV's expired key outrank it", () => {
+    expect(
+      summariseRip({
+        observations: fold([
+          'MSG:5021,0,0,"The MakeMKV trial period has expired.",' +
+            '"%1","expired"',
+          VOLUME_KEY_UNKNOWN,
+        ]),
+        exitCode: 0,
+        termination: "exited",
+      }).failureReason,
+    ).toBe("key_expired")
+  })
+
+  it("lets a termination we caused keep its own reason", () => {
+    const summary = summariseRip({
+      observations: fold([
+        BACKUP_STARTED,
+        VOLUME_KEY_UNKNOWN,
+      ]),
+      exitCode: null,
+      termination: "cancelled_by_operator",
+    })
+
+    expect(summary.failureReason).toBe(
+      "cancelled_by_operator",
+    )
+    expect(summary.hasVolumeKeyUnknown).toBe(true)
+  })
+})
