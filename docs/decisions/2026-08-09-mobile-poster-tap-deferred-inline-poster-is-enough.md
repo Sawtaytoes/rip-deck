@@ -38,6 +38,11 @@ devshared. Owner:
 > that in your PR, so I didn't know it was there. Document that we might wanna
 > look at this again in the future, but it's good for now.
 
+## Evidence
+
+- The owner's words above, in chat.
+- The mock fixtures leave `poster: null`, so the PR after-shots had no art.
+
 ## Why
 
 - Identity on phone is "title + cover when we have one" — that already ships.

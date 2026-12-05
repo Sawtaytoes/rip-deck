@@ -3,6 +3,8 @@
 Status: Accepted
 Date: 2026-07-26
 Type: safety / integration contract
+Supersedes: —
+Superseded by: —
 Amends: the standing "turn it off when you finish" rule in
 `HANDOFF.md` §0, which is a human remembering
 Reasoning corrected by:

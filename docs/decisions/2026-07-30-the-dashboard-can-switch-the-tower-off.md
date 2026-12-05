@@ -3,6 +3,8 @@
 Status: Accepted
 Date: 2026-07-30
 Type: code / UX
+Supersedes: —
+Superseded by: —
 Refined by: [The loaded-discs reminder is rebuilt from the on-disk ledger, not held in MQTT](2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md) — the loaded-discs half below (answered from the bay/sighting tables, retained-MQTT as the cross-restart memory) is superseded by rebuilding the reminder from the on-disk ledger; the retained topic becomes a downstream mirror. The `power_off` half stands.
 
 ## Decision

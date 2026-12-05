@@ -3,6 +3,8 @@
 Status: Accepted
 Date: 2026-07-24
 Type: architecture
+Supersedes: an earlier private plan to rewrite ARM in place
+Superseded by: —
 
 ## Decision
 

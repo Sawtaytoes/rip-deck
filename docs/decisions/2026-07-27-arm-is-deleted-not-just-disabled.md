@@ -7,6 +7,7 @@ Supersedes: [ARM stays disabled — `rip-deck` is the ripper
 now](2026-07-26-arm-stays-disabled.md) — **only** its "the ARM *viewer* keeps
 running" clause. Everything else there still stands, and this is its
 continuation rather than a reversal.
+Superseded by: —
 
 ## Decision
 
