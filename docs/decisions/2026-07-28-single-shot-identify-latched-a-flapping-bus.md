@@ -76,8 +76,7 @@ flapping bus runs straight past it.
 
 ## Notes
 
-Not yet verified on the live tower — the owner ditched the tower for the night
-and the replacement cable was on order. Detection, retry and banner are
+End-to-end hardware verification was pending. Detection, retry and banner are
 covered by unit tests (`usbStability.test.ts`, `identifyDisc.test.ts`,
 `towerView.test.ts`, `UsbAlertBanner.test.tsx`) and a `?fake=usb-flap` fixture
-previews the banner without hardware. Confirm end-to-end once the cable is in.
+previews the banner without hardware.

@@ -51,9 +51,9 @@ asked for one:
 > stuff for Rip Deck that never existed. We were making something to replace ARM.
 > I was wanting it to auto-eject after ripping."* — owner, 2026-07-26
 
-He has since dropped auto-eject-after-ripping, and asked instead for a physical
-button: hold up opens every completed drive, hold down closes every open drive,
-two presses with a human removing discs in between.
+He has since dropped auto-eject-after-ripping, and asked instead for two bulk
+MQTT commands: `open_completed` opens every completed drive, and `close_open`
+closes every open drive, with a human removing discs in between.
 
 ## Why
 

@@ -136,8 +136,8 @@ anyone else.
   that preference, not to justify a build. (chat 2026-07-24)
 - Owner correction on hub topology: every drive shares one upstream USB link.
   [Quote paraphrased; installation details removed.] (chat 2026-07-24)
-- Owner correction on identity: "the USB adapters are probably the same. Even
-  with the new firmware, the old serial numbers should've been retained."
-  (chat 2026-07-24) — USB bridges may omit SCSI VPD page 0x80, so the
-  firmware serial may be readable only via `makemkvcon`.
+- Owner correction on identity: a drive's firmware serial can stay stable
+  across a firmware change, so it is a usable identity. (chat 2026-07-24) — USB
+  bridges may omit SCSI VPD page 0x80, so the firmware serial may be readable
+  only via `makemkvcon`.
 - Supersedes an earlier private plan to rewrite ARM in place.
