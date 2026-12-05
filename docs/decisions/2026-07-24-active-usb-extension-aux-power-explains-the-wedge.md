@@ -34,9 +34,8 @@ described the power-supply fix as only "partial".
 The owner's lived experience since is the better evidence: **since the cable's power
 supply was connected, the wedge has not recurred.**
 
-The rack's actual topology was also clarified by the owner: every drive shares
-**one upstream hub or cable**. The extra hub tiers that sysfs shows are not
-separate physical hubs.
+The owner also clarified the topology: every drive shares **one upstream hub or
+cable**.
 
 ## Why
 

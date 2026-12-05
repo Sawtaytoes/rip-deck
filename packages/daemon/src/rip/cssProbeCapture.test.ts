@@ -20,8 +20,9 @@ import {
  *
  * ## Why this capture is TRIMMED and the Blu-ray one is not
  *
- * The Blu-ray fixture beside it is tens of thousands of complete
- * lines because the claims made about it are about the whole
+ * The Blu-ray fixture beside it is a synthetic replay derived
+ * from a capture, tens of thousands of lines long, because the
+ * claims made about it are about the whole
  * stream — "no line is malformed", "no read error anywhere". The
  * claim here is about the SHAPE at the two ends: what arrives
  * before the backup starts, and what arrives after it finishes.

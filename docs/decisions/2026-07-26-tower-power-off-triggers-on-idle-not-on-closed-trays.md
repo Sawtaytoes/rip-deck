@@ -73,7 +73,7 @@ Owner, 2026-07-26: *"If no rips or drive changes in X time, or all drives closed
 now, then shut off tower."*
 
 Tower state at the time of writing, reported by the session lead:
-all nine trays closed and several rips in flight, with more than an hour left.
+all trays closed and several rips still in flight.
 
 `AGENTS.md` hard constraint: *"Fail closed on ambiguity. An unidentified disc
 stays in the drive and is marked needs-attention. **Never eject-loop** — that is

@@ -553,7 +553,7 @@ export const deleteLeftover = async (input: {
  * The owner, looking at a DVD box set whose discs carry wrong
  * and inconsistent UDF volume labels (labels made up here) — one disc
  * whose own menu reads *SEASON 2 / Disc Two* is labelled
- * `Sample_Cartoon_Hero_Squadron_V3_Disc_2`, and two more share
+ * `Sample_Cartoon_Hero_Squadron_V2_Disc_2`, and two more share
  * one label outright so the second landed marked as a duplicate:
  *
  * > *"We need to be able to delete (which you added) AND also

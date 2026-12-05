@@ -36,7 +36,7 @@ natural Stage 6 shape now that `rip-deck` owns its own image
 Measured on real hardware, during the first rip attempt against a real
 disc. Two facts, neither documented by MakeMKV:
 
-1. **`backup` rejects a device source.** `backup --decrypt dev:/dev/sr0` exits
+1. **`backup` rejects a device source.** `backup --decrypt dev:/dev/srN` exits
    **10** with `Backup source must start with "disc:"` on stderr. `info`
    accepts `dev:`. `mkv` accepts `dev:`. The usage text lists the four source
    forms once, globally, and does not mention that `backup` takes exactly one
@@ -59,7 +59,7 @@ slot nor the kernel's `srN` (illustrative values):
 
 - **The requirement catalogue is now partly aspirational on rip paths, and
   saying so is better than quietly shipping the gap.** E3 names `--noscan` as
-  the direct fix for the long "Scanning CD-ROM devices" hang at 0% CPU.
+  the direct fix for the long "Scanning CD-ROM devices" hang with the CPU idle.
   That fix holds for `info` and does not hold for `backup`. A wedged sibling can
   therefore still delay the *start* of an unrelated rip. It cannot corrupt one:
   the scan completes before any read of our disc begins.
@@ -76,15 +76,17 @@ slot nor the kernel's `srN` (illustrative values):
 
 ## Evidence
 
+Illustrative excerpt: the disc index, serial, and device node are made up.
+
 ```
-$ makemkvcon -r --noscan ... backup --decrypt dev:/dev/sr0 <out>
+$ makemkvcon -r --noscan ... backup --decrypt dev:/dev/sr2 <out>
 Backup source must start with "disc:"
 exit=10
 
-$ makemkvcon -r --noscan ... backup --decrypt disc:5 <out>
+$ makemkvcon -r --noscan ... backup --decrypt disc:3 <out>
 PRGT:5018,0,"Scanning CD-ROM devices"
 PRGV:0,0,65536 ... PRGV:65536,65536,65536
-DRV:5,0,999,0,"BD-RE EXAMPLE BD-RW   BD-X300 1.00 EXAMPLE00009","","/dev/sr0"
+DRV:3,0,999,0,"BD-RE EXAMPLE BD-RW   BD-X300 1.00 EXAMPLE00042","","/dev/sr2"
 ```
 
 Covered by `discIndex.test.ts`, whose fixture has the shape of a real DRV

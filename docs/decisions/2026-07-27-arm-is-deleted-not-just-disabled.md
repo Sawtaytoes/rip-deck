@@ -17,7 +17,7 @@ The owner approved deleting it outright. Removed 2026-07-27:
 | What | Identity confirmed before deletion |
 | --- | --- |
 | The ARM app | custom-compose app, `STOPPED`, image `automaticrippingmachine/automatic-ripping-machine:latest`, with its web UI published on a host port |
-| The ARM viewer's app | `STOPPED`, held every optical device passthrough, ran the `arm_mqtt.py` bridge under its own MQTT account |
+| The ARM viewer's app | `STOPPED`, held every optical device passthrough, ran its MQTT bridge script under its own MQTT account |
 | A reverse-proxy host | the ARM web UI |
 | A second reverse-proxy host | the ARM viewer |
 
@@ -32,7 +32,7 @@ was never trusted on its own. Both apps were deleted with a dry run first.
   deleted by hand either. `db/arm.db` is the historical record of every rip ARM
   ever made, and `config/arm.yaml` plus the seven `patches/*.sh` are the evidence
   behind several decisions in this directory.
-- **The viewer's git repository**, which is where `arm_mqtt.py` actually lives.
+- **The viewer's git repository**, which is where its MQTT bridge script actually lives.
   The *running* bridge died with the app it ran inside. Deleting a git repo is a
   different and larger act than deleting a deployment, and `packages/web` was
   harvested from that repo — its history is the provenance.
@@ -61,7 +61,7 @@ tower's only ripper with a working dashboard, MQTT publishing and a bay ledger.
 ## Evidence
 
 Owner's approval is recorded in a private handoff note:
-*"Retire ARM. The app, its `arm_mqtt.py` bridge, and [its two] proxy hosts
+*"Retire ARM. The app, its [MQTT bridge], and [its two] proxy hosts
 … Both already return **502**; the [monitor name removed] tiles are already replaced by one
 **Rip Deck** tile. … Disable before deleting."*
 

@@ -67,8 +67,8 @@ describe("resolveRipConcurrency", () => {
   it("clamps to one when rips are not device-isolated", () => {
     // AGENTS.md: per-rip device isolation "is not optional before
     // nine-way operation", because `backup` re-scans the whole bus
-    // and concurrent scans are what produced a long hang at
-    // 0% CPU.
+    // and concurrent scans are what produced a long hang with
+    // the CPU idle.
     const resolved = resolveRipConcurrency({})
 
     expect(resolved.maxConcurrentRips).toBe(1)

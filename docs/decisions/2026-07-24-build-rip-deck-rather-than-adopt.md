@@ -134,8 +134,8 @@ anyone else.
 
 - Owner: strong preference for off-the-shelf; the audit above was run to test
   that preference, not to justify a build. (chat 2026-07-24)
-- Owner correction on hub topology: "It's a [length removed] USB cable into a single
-  [port count removed] USB hub into those SATA to USB adapters." (chat 2026-07-24)
+- Owner correction on hub topology: every drive shares one upstream USB hub.
+  [Quote paraphrased; installation details removed.] (chat 2026-07-24)
 - Owner correction on identity: "the USB adapters are probably the same. Even
   with the new firmware, the old serial numbers should've been retained."
   (chat 2026-07-24) — verified: the USB bridges expose no SCSI VPD page

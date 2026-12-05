@@ -46,7 +46,7 @@ that carries cgroup rules.
 TrueNAS shows an app icon from `metadata.icon` (a data-URI SVG). `app.create`
 for a custom app has **no icon field**, so the icon
 ([`../../deploy/icon.svg`](../../deploy/icon.svg) — a purple disc + eject mark) is
-written into `/mnt/.ix-apps/app_configs/rip-deck/metadata.yaml` after create, the
+written into `/mnt/.ix-apps/app_configs/<app-name>/metadata.yaml` after create, the
 same place any custom app's hand-authored icon lives. The middleware serves
 metadata from an in-memory cache and only reloads it from disk on a
 **`middlewared` restart**, so a staged icon appears on the next restart/reboot

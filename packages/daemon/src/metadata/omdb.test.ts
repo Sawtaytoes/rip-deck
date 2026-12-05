@@ -24,7 +24,7 @@ const KITE = {
   Title: "Kite",
   Year: "2001",
   Poster: "https://m.media-amazon.com/images/kite.jpg",
-  imdbID: "tt0000001",
+  imdbID: "tt0000000",
   Response: "True",
 }
 
@@ -86,7 +86,7 @@ describe("parseOmdbPayload", () => {
         title: "Kite",
         year: 2001,
         posterUrl: KITE.Poster,
-        imdbId: "tt0000001",
+        imdbId: "tt0000000",
       },
     })
   })

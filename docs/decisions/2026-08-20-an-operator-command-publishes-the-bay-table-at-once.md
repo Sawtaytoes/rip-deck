@@ -35,12 +35,12 @@ dashboard, meanwhile, invalidates its `/json` query in the `finally` of the
 tray POST — so the refetch that exists *specifically* to re-aim the toggle was
 guaranteed to land before the daemon had published the thing it was fetching.
 
-Reproduced on real hardware, through the deployed dashboard:
+Reproduced on real hardware, through the deployed dashboard (illustrative excerpt):
 
 ```
 POST → {"command":"open_trays"}
-POST ← Opened 1 drive: slot 2.
-+4s   /json still: last_tray_command = "close_bay"   toggle label: "Open tray"
+POST ← Opened 1 drive: bay <n>.
+seconds later, /json still: last_tray_command = "close_bay"   toggle label: "Open tray"
 ```
 
 Press ⏏ inside that window and it sends `open_bay` at an already-open drawer —

@@ -47,7 +47,7 @@ daemon waited for them to settle, and `makemkv` started during spin-up):
 
 1. **The daemon never restarted.** Only the tower's USB power cycled, so
    `adoptBayAtStartup` — the whole of the cold-power-on fix — never ran. It runs at
-   process start, and the process had been up for hours.
+   process start, and the process had been up for a long time.
 2. **The in-memory `ledger` is a startup snapshot.** It is read once, lazily, on
    the first tick and never refreshed as rips complete. That disc finished *during*
    the long uptime, so it was simply not in that snapshot — and a disk re-read

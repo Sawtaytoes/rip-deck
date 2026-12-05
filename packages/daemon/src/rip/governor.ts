@@ -31,7 +31,7 @@ import { resolveRipIsolation } from "./ripCommand.ts"
  * hardware). Nine concurrent unisolated rips are therefore
  * eighty-one device probes contending over the shared upstream
  * link — the setup that produced the original long
- * "Scanning CD-ROM devices" hang at 0% CPU.
+ * "Scanning CD-ROM devices" hang with the CPU idle.
  *
  * `AGENTS.md` states the consequence as a hard constraint: per-rip
  * device isolation "is the prerequisite that closes that, and it
@@ -144,7 +144,7 @@ export const resolveRipConcurrency = (
           `${requestedMaxConcurrentRips}. Every unisolated rip ` +
           `re-scans the whole USB bus before it reads a byte, ` +
           `and concurrent scans are what produced a long ` +
-          `hang at 0% CPU. Set the isolation ` +
+          `hang with the CPU idle. Set the isolation ` +
           `image to get the full cap back.`,
   }
 }

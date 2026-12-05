@@ -42,7 +42,7 @@ The tower names a rip from the disc's own UDF volume label
 ([decision](2026-08-26-a-discs-name-comes-from-udev-before-makemkvcon.md)). On
 that box set the labels are wrong and inconsistent. Some carry a volume
 number and some do not. One disc whose on-screen menu reads *SEASON 2 / Disc
-Two* is labelled `Sample_Cartoon_Hero_Squadron_V3_Disc_2`. Two more share the
+Two* is labelled `Sample_Cartoon_Hero_Squadron_V2_Disc_2`. Two more share the
 label `SAMPLE_CARTOON_HERO_SQUADRON` outright, so the second landed marked as
 a duplicate. (The labels and names in this record are placeholders with the same
 shape as the real ones.)

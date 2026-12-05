@@ -81,19 +81,19 @@ backup, and both discs had to start again from zero.
 
 Owner, 2026-08-27, after the two rips were destroyed:
 
-> "Also 5 and 6 failing because you canceled the rip, and they're not
+> "Also [two bays] failing because you canceled the rip, and they're not
 > re-ripping anything now."
 
 Daemon log from the restart that followed:
 
 ```
-[slot 5 · 05 - <drive model>] held on startup — cancelled_by_operator (exit 143).
+[slot <n> · <bay> - <drive model>] held on startup — cancelled_by_operator (exit 143).
   Partial output KEPT at /media/Disc-Rips/.rip-deck-incomplete-50000001-…
-[slot 6 · 06 - <drive model>] held on startup — cancelled_by_operator (exit 143).
+[slot <m> · <bay> - <drive model>] held on startup — cancelled_by_operator (exit 143).
   Partial output KEPT at /media/Disc-Rips/.rip-deck-incomplete-50000002-…
 ```
 
-(The drive models are redacted, and the job ids are placeholders.)
+(The bays and drive models are redacted, and the job ids are placeholders.)
 
 Exit 143 is `SIGTERM`. The daemon recorded the cause correctly:
 `cancelled_by_operator`.

@@ -465,7 +465,7 @@ const runRip = async (flags: string[]) => {
   // see one drive always numbers it `disc:0`, so an index
   // resolved against the whole bus describes a bus the rip will
   // never see. Harmful because `info disc:9999` IS the full bus
-  // scan that can hang for many minutes at 0% CPU on a wedged
+  // scan that can hang for many minutes with the CPU idle on a wedged
   // sibling — so leaving it here would isolate the rip itself
   // while keeping the wedged-sibling delay on the START of every
   // rip, which is the half of the wedged-sibling problem that

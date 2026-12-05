@@ -26,7 +26,7 @@ sends `SIGKILL`, and it now also answers with the events collected so far and
 ## Context
 
 The owner loaded a batch of DVDs and nothing ripped. Several bays sat in
-`starting` for over an hour. He pressed Tower off and the dashboard refused. His
+`starting` for a long time. He pressed Tower off and the dashboard refused. His
 words: *"It won't let me turn off the tower."*
 
 The tower's USB bus was wedged — the documented signature from
@@ -50,7 +50,7 @@ SCSI error recovery sits in uninterruptible sleep. A signal sent to a process in
 that state is queued, not delivered. So `SIGKILL` did nothing, the child did not
 die, `close` never fired, the promise never settled, and the bay stayed
 `starting` for as long as the bus stayed down. Several `makemkvcon` children
-were still unreaped over an hour later.
+were still unreaped long afterward.
 
 The file's own header claimed *"a wedged drive costs at most `maxAttempts x
 timeoutMs`"*. That claim was false in the one case the timeout was written for.
@@ -71,7 +71,7 @@ the bus is already down. The exception is about mains, and only mains.
 
 - Owner, 2026-08-26: *"Rip Deck has [count removed] DVDs in and isn't ripping."* and *"It
   won't let me turn off the tower."*
-- On real hardware: several bays `starting` for hours,
+- On real hardware: several bays `starting` for a long time,
   `active_count: 0`, no rip container running, no new folder under
   `/media/Disc-Rips`.
 - `ps` inside the daemon's container: several `[makemkvcon] <defunct>` and one

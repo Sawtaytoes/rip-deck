@@ -341,12 +341,12 @@ describe("retrying a read the drive never answered", () => {
     // permanently; it is a transient, and the next read lands the
     // name.
     const drivePresentDiscNotOpen: MakemkvEvent[] = events([
-      'DRV:5,0,999,0,"BD-RE EXAMPLE BD-X300 1.00 ' +
-        'EXAMPLE00009","","/dev/sr0"',
+      'DRV:3,0,999,0,"BD-RE EXAMPLE BD-X300 1.00 ' +
+        'EXAMPLE00042","","/dev/sr2"',
     ])
     const opened: MakemkvEvent[] = events([
-      'DRV:5,0,999,0,"BD-RE EXAMPLE BD-X300 1.00 ' +
-        'EXAMPLE00009","","/dev/sr0"',
+      'DRV:3,0,999,0,"BD-RE EXAMPLE BD-X300 1.00 ' +
+        'EXAMPLE00042","","/dev/sr2"',
       'CINFO:2,0,"AMBER HARVEST - UHD"',
     ])
     const reads = [
@@ -442,11 +442,11 @@ describe("where a disc's name comes from", () => {
       chooseDiscNameSource({
         explicitName: null,
         volumeLabel:
-          "Sample_Cartoon_Hero_Squadron_V3_Disc_2",
+          "Sample_Cartoon_Hero_Squadron_V2_Disc_2",
       }),
     ).toEqual({
       kind: "volume_label",
-      discName: "Sample_Cartoon_Hero_Squadron_V3_Disc_2",
+      discName: "Sample_Cartoon_Hero_Squadron_V2_Disc_2",
     })
   })
 

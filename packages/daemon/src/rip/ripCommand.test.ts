@@ -21,7 +21,7 @@ describe("the rip command", () => {
 
   it("passes --noscan", () => {
     // Kept for the info paths, where it IS the fix for the
-    // long "Scanning CD-ROM devices" hang at 0% CPU. Measured on
+    // long "Scanning CD-ROM devices" hang with the CPU idle. Measured on
     // real hardware: `backup` ignores it and scans anyway.
     expect(args).toContain("--noscan")
   })

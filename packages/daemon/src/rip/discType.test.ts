@@ -180,26 +180,26 @@ describe("the disc's own volume label", () => {
       readVolumeLabel(
         udev({
           ID_FS_LABEL:
-            "Sample_Cartoon_Hero_Squadron_V3_Disc_2",
+            "Sample_Cartoon_Hero_Squadron_V2_Disc_2",
         }),
       ),
-    ).toBe("Sample_Cartoon_Hero_Squadron_V3_Disc_2")
+    ).toBe("Sample_Cartoon_Hero_Squadron_V2_Disc_2")
   })
 
   it("⚠️ prefers ID_FS_LABEL over the TRUNCATED ID_FS_VOLUME_ID", () => {
     // `ID_FS_VOLUME_ID` is the ISO9660 field and is capped at 32
     // characters. On this example disc it truncates the name to
-    // `Sample_Cartoon_Hero_Squadron_V3_` (synthetic values), losing
+    // `Sample_Cartoon_Hero_Squadron_V2_` (synthetic values), losing
     // the disc number —
     // which is the one part that distinguishes it from Disc 1.
     // `ID_FS_LABEL` comes from UDF and carries the whole string.
     const record = udev({
-      ID_FS_VOLUME_ID: "Sample_Cartoon_Hero_Squadron_V3_",
-      ID_FS_LABEL: "Sample_Cartoon_Hero_Squadron_V3_Disc_2",
+      ID_FS_VOLUME_ID: "Sample_Cartoon_Hero_Squadron_V2_",
+      ID_FS_LABEL: "Sample_Cartoon_Hero_Squadron_V2_Disc_2",
     })
 
     expect(readVolumeLabel(record)).toBe(
-      "Sample_Cartoon_Hero_Squadron_V3_Disc_2",
+      "Sample_Cartoon_Hero_Squadron_V2_Disc_2",
     )
   })
 

@@ -49,7 +49,7 @@ That is correct while the disc is in the tray. It has **no stopping condition
 when the disc is simply taken out**, because an empty bay is quiet. No next
 event ever comes, so the card stays forever.
 
-**Slots 5–7 are the proof, not the exception.** They cleared correctly, and they
+**The bays that cleared are the proof, not the exception.** They cleared correctly, and they
 are exactly the bays whose last outcome came from startup **adoption**. Adoption
 emits a note and deliberately never an outcome, so no record was ever created to
 go stale. Every bay that latched a real outcome event in this process stuck;

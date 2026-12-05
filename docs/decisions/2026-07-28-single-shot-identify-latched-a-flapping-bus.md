@@ -39,9 +39,9 @@ disc was physically moved to another slot and the first slot *stayed* held — t
 the drive off the bus and kept its last-known state, so one disc showed as two
 held bays.
 
-The bus was flapping because the owner was running a temporary passive cable
-setup (a proper cable was on order). This is the tower's known single point of
-failure: run passively, the repeater is undervolted and the whole bank drops
+The bus was flapping because the shared upstream cable did not have enough
+power. This is the tower's known single point of failure: when the shared
+upstream power is short, the whole bank drops
 ([decision](2026-07-24-active-usb-extension-aux-power-explains-the-wedge.md)).
 `error -71` is that undervoltage.
 
@@ -71,9 +71,8 @@ flapping bus runs straight past it.
 - `dmesg`: `error -71 device not accepting address`, whole tree under the tower's root port (`<root>.*`)
   re-enumerating; `udevadm` showed several `srN` nodes with shuffled bridge
   serials.
-- Owner confirmed the temporary passive cable setup and that it was **not** the setup
-  during original testing ("CONFIRMED!"), in the owner's chat of
-  2026-07-28.
+- Owner confirmed that the cable setup at the time was not the one used during
+  original testing, in the owner's chat of 2026-07-28.
 
 ## Notes
 

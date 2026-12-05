@@ -8,10 +8,9 @@ import {
 import { describe, expect, it } from "vitest"
 
 /**
- * The whole robot-mode stream of one real Blu-ray backup.
- *
- * Captured from the rip that satisfied the Stage 3
- * stop rule: one feature film, exit 0, zero read errors.
+ * A synthetic replay derived from the robot-mode stream of one
+ * real Blu-ray backup: one feature film, exit 0, zero read
+ * errors.
  *
  * This corpus exists because ARM structurally cannot produce
  * one — it parses stdout in-process and re-logs only formatted
@@ -19,17 +18,18 @@ import { describe, expect, it } from "vitest"
  * these tests is therefore something that could not be checked
  * before the ripper ran for real.
  *
- * Kept complete rather than trimmed. A sampled capture would
- * invite the question of whether the interesting lines survived
- * the sampling, and tens of thousands of lines of highly
- * repetitive text cost almost nothing once packed.
+ * Its middle is not trimmed away like the DVD replay's: the
+ * tests below make claims about the whole stream, and tens of
+ * thousands of lines of highly repetitive text cost almost
+ * nothing once packed.
  *
  * ⚠️ The `PRGV:` counters, the drive list, and the copied-file
- * indices and their placement are REWRITTEN with synthetic
+ * indices, their count, and their placement are REWRITTEN with synthetic
  * values, and the LibreDrive id and the folder's job id are
- * placeholders, and some progress lines are dropped, so the line
- * count is not the captured one. The phases, the message codes,
- * and their order are as captured. The synthetic counters keep the original's
+ * placeholders, and some progress and copy-event lines are
+ * dropped, so neither the line count nor the copy-event count is
+ * the captured one. The phases, the message codes, and their
+ * order are as captured. The synthetic counters keep the original's
  * boundaries: each operation starts at zero, and the copy stops
  * below the maximum before "Backup done". The tests below pin
  * both.

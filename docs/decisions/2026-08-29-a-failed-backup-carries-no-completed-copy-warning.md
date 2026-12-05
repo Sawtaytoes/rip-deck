@@ -43,7 +43,7 @@ that is absent.
 
 - One job: a single read error, `Backup failed` twice, zero output, yet the UI asserted a verified
   copy and `Slow but reading cleanly`.
-- Slots 1–3 reproduced the same contradiction after the USB reset.
+- Other bays reproduced the same contradiction after the USB reset.
 - Regression tests assert empty warnings on failed structural output and on an
   explicit MakeMKV failure, plus a `disc_read_error` verdict for one offset even
   when throughput is zero.

@@ -46,7 +46,7 @@ Three things were true at once, and each made the others worse:
    drives **keep reporting the disc**
    ([decision](2026-07-27-tray-memory-beats-disc-presence.md)), so the bay never
    reads empty, `rearmEmptyObservations` never fires, and nothing re-arms.
-   Verified on real hardware: open the bay, wait 20 s, `disc_size_sectors`
+   Verified on real hardware: open the bay, wait, and `disc_size_sectors` is
    unchanged, still `needs_attention`. The one working un-hold was **physically
    pulling the disc out**.
 3. **The disc was usually rippable anyway.** The one that produced this
@@ -105,8 +105,8 @@ Owner, 2026-07-30:
 > the name? I don't have a way to do anything actionable other than eject.
 > Horrible user experience."*
 
-Measured on real hardware: one slot opened, 20 s later
-`disc_size_sectors` unchanged and the bay still `needs_attention` — the tray
+Measured on real hardware: after a tray cycle, `disc_size_sectors` was
+unchanged and the bay still `needs_attention` — the tray
 cycle un-holds nothing here.
 
 1232 tests green (21 new). The load-bearing ones:

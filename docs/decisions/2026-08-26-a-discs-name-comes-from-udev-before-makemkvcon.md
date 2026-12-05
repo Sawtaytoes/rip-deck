@@ -63,21 +63,22 @@ nothing about one bad drive taxing the good ones.
 
 ## Evidence
 
-Read off real hardware, with the bus in the state that produced the nameless
-discs (node names omitted):
+Illustrative output, in the shape read off real hardware with the bus in the
+state that produced the nameless discs. The labels are made up, and the node
+names are omitted:
 
 ```
-srN  type=udf  label=[Sample_Cartoon_Hero_Squadron_V3_Disc_2]
-srN  type=udf  label=[Sample_Cartoon_Hero_Squadron_V3_Disc_1]
-srN  type=udf  label=[Sample_Cartoon_Hero_Squad_V6]
+srN  type=udf  label=[Sample_Cartoon_Hero_Squadron_V2_Disc_2]
+srN  type=udf  label=[Sample_Cartoon_Hero_Squadron_V2_Disc_1]
+srN  type=udf  label=[Sample_Cartoon_Hero_Squad_V5]
 srN  type=udf  label=[SAMPLE_CARTOON_HERO_SQUADRON]
 srN  type=udf  label=[SAMPLE_CARTOON_HERO_SQUADRON]
 ```
 
 ⚠️ **`ID_FS_LABEL`, never `ID_FS_VOLUME_ID`.** The latter is the ISO9660 field
 and is capped at 32 characters. On these very discs it truncates
-`Sample_Cartoon_Hero_Squadron_V3_Disc_2` to
-`Sample_Cartoon_Hero_Squadron_V3_` (synthetic values) — losing the one part that separates Disc 2
+`Sample_Cartoon_Hero_Squadron_V2_Disc_2` to
+`Sample_Cartoon_Hero_Squadron_V2_` (synthetic values) — losing the one part that separates Disc 2
 from Disc 1. `ID_FS_LABEL` comes from UDF and carries the whole string. Not
 `ID_FS_LABEL_ENC` either: that is the escaped form, for building device paths.
 

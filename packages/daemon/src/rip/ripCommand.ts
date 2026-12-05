@@ -10,7 +10,7 @@ import { createHash } from "node:crypto"
  *    events; scraping human-readable output after the fact is
  *    requirement C3's explicit non-goal.
  *  - `--noscan` is the direct fix for a long "Scanning
- *    CD-ROM devices" hang at 0% CPU. Without it, startup probes
+ *    CD-ROM devices" hang with the CPU idle. Without it, startup probes
  *    every drive on the bus, so one wedged sibling stalls a rip
  *    that had nothing to do with it (E3).
  *

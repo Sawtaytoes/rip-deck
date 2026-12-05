@@ -26,7 +26,7 @@ USB port-path slug.
 ## Context
 
 A re-cabled tower moves port paths: after a cable replacement, the tower's USB
-root moved from one root port path to another (same motherboard port). Discovery had been using the path
+root moved from one root port path to another. Discovery had been using the path
 slug as `unique_id`, so HA:
 
 1. Kept the original named entities subscribed to the **dead** topics under

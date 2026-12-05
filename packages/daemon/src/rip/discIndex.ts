@@ -49,7 +49,7 @@ export type DriveEnumeration = {
  * Enumerate drives to learn their disc indices.
  *
  * This is a full `info disc:9999` bus scan, which is exactly the
- * call that hung for a long time at 0% CPU on a wedged
+ * call that hung for a long time with the CPU idle on a wedged
  * sibling — the failure `--noscan` and `dev:` scoping exist to
  * avoid (E3). We are forced into it here because `backup` has no
  * device-scoped form at all.
