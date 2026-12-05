@@ -1,5 +1,6 @@
 import {
   deepestSharedHub,
+  describeVolumeKeyUnknown,
   HEALTH_THRESHOLDS,
   makeVerdict,
   normalizeHubChains,
@@ -53,6 +54,13 @@ export type DriveObservation = {
   /** MakeMKV reported a key problem (MSG 5021/5052/5055). */
   hasKeyExpired: boolean
   /**
+   * MakeMKV could not decrypt the disc (MSG 3303): its key
+   * database has no key for it. Outranks every disc verdict:
+   * nothing was decrypted, so nothing about the disc was
+   * measured.
+   */
+  hasVolumeKeyUnknown: boolean
+  /**
    * The drive left the USB bus during the job: MakeMKV's reads
    * failed with "No such device". A direct observation, so it
    * outranks every disc verdict — nothing about the disc was
@@ -73,6 +81,29 @@ export type EngineInput = {
 }
 
 /**
+ * The saved `hub_fault` verdict of each drive that left the bus
+ * with others. Each bay's own way back is on its card: Reset bay,
+ * or the key database first for a disc with no decryption key.
+ * So the verdict gives no Reset instruction for every bay, which
+ * a card could show after a restart, beside a bay that needs
+ * more. The event-wide instruction is the live alert's, below.
+ */
+export const HUB_DISCONNECT_VERDICT_MESSAGE =
+  "Several drives on the same USB hub left the USB bus " +
+  "together — this is the hub or its power, not your discs. " +
+  "Follow each bay's card to rip its disc again."
+
+/**
+ * The same verdict when a peer's MakeMKV key had expired: no rip
+ * can work until it is refreshed.
+ */
+export const HUB_DISCONNECT_KEY_VERDICT_MESSAGE =
+  "Several drives on the same USB hub left the USB bus " +
+  "together — this is the hub or its power, not your discs. " +
+  "MakeMKV's key has also expired: refresh it first, then " +
+  "follow each bay's card to rip its disc again."
+
+/**
  * The tower alert's sentence when several drives left the bus
  * together. Exported so the alert and its tests use one string.
  */
@@ -91,6 +122,29 @@ export const HUB_DISCONNECT_KEY_MESSAGE =
   "together — this is the hub or its power, not your discs. " +
   "MakeMKV's key has also expired: refresh it first, then " +
   "press Reset bay on each of them to rip its disc again."
+
+/**
+ * The same alert when a bay of the event has a disc MakeMKV has
+ * no decryption key for. Reset bay alone fails again on that
+ * disc, so the alert sends the owner to each bay's own
+ * instruction, which says what that bay needs first.
+ */
+export const HUB_DISCONNECT_KEY_UNKNOWN_MESSAGE =
+  "Several drives on the same USB hub left the USB bus " +
+  "together — this is the hub or its power, not your discs. " +
+  "MakeMKV also has no decryption key for a disc here, so " +
+  "follow each bay's own instruction to rip its disc again."
+
+/**
+ * The alert when the event has both: an expired key and a disc
+ * with no decryption key.
+ */
+export const HUB_DISCONNECT_BOTH_KEYS_MESSAGE =
+  "Several drives on the same USB hub left the USB bus " +
+  "together — this is the hub or its power, not your discs. " +
+  "MakeMKV's key has also expired, and a disc here has no " +
+  "decryption key: refresh the key first, then follow each " +
+  "bay's own instruction to rip its disc again."
 
 /** True when throughput has collapsed against the baseline. */
 const isCollapsed = (
@@ -305,7 +359,7 @@ export const evaluateHealth = (
       // The template says the drives "stopped responding". These
       // were removed from the bus, which is more specific and
       // has a different next step, so the message says so.
-      message: HUB_DISCONNECT_MESSAGE,
+      message: HUB_DISCONNECT_VERDICT_MESSAGE,
     }
 
     for (const driveId of sharedHub.driveIds) {
@@ -317,9 +371,21 @@ export const evaluateHealth = (
   // Several drives failing together is one hardware fault, not
   // several bad discs. Getting this backwards is how a health
   // feature tells you to clean nine perfectly good discs.
+  // A disc MakeMKV could not decrypt stalls in any drive, so
+  // several of them at once, a new release in two bays, say,
+  // are not a hub. Kept out by drive, not by observation: any
+  // other observation of that drive is the same stalled copy.
+  const keyUnknownDriveIds = new Set(
+    observations
+      .filter(
+        (observation) => observation.hasVolumeKeyUnknown,
+      )
+      .map((observation) => observation.driveId),
+  )
   const collapsed = observations.filter(
     (observation) =>
       !verdictsByDriveId.has(observation.driveId) &&
+      !keyUnknownDriveIds.has(observation.driveId) &&
       (isCollapsed(observation, baselines) ||
         observation.msSinceProgress >
           HEALTH_THRESHOLDS.stallTimeoutMs),
@@ -363,6 +429,51 @@ export const evaluateHealth = (
         makeVerdict("hub_fault", "confirmed", evidence),
       )
     }
+  }
+
+  // --- A disc with no key, before a lost drive or a disc. --
+  // Seeded here for the same reason as a lost drive below: one
+  // drive can have several observations, and a read error or a
+  // lost drive in one must not hide the missing key in another.
+  // A flap still wins, as it does in `evaluateDrive`.
+  for (const driveId of keyUnknownDriveIds) {
+    if (verdictsByDriveId.has(driveId)) continue
+
+    const own = observations.filter(
+      (observation) => observation.driveId === driveId,
+    )
+    const deciding =
+      own.find(
+        (observation) =>
+          observation.enumerationEvents >=
+          HEALTH_THRESHOLDS.flapMinEvents,
+      ) ??
+      own.find(
+        (observation) => observation.hasVolumeKeyUnknown,
+      )
+
+    if (deciding === undefined) continue
+
+    const verdict = evaluateDrive(deciding, baselines)
+
+    // Its drive left the USB bus too, alone: no hub alert says
+    // so, and Reset bay waits for the drive to come back, so the
+    // verdict's one instruction says both.
+    verdictsByDriveId.set(
+      driveId,
+      verdict.kind === "volume_key_unknown" &&
+        own.some(
+          (observation) => observation.hasDriveDisappeared,
+        )
+        ? {
+            ...verdict,
+            message: `${describeVolumeKeyUnknown({
+              isDriveLost: true,
+              isKeyExpired: false,
+            })}.`,
+          }
+        : verdict,
+    )
   }
 
   // --- A lost drive alone, before any disc judgement. ------
@@ -417,6 +528,18 @@ export const evaluateDrive = (
     return makeVerdict("enumeration_flap", "confirmed", [
       `${observation.enumerationEvents} connect/disconnect ` +
         "events in the last few minutes.",
+    ])
+  }
+
+  // MakeMKV had no decryption key for this disc. Its attempts to
+  // read the encrypted data can leave kernel I/O errors and a
+  // slow, stalled copy, and none of that is the disc: no disc
+  // verdict below may run on it.
+  if (observation.hasVolumeKeyUnknown) {
+    return makeVerdict("volume_key_unknown", "confirmed", [
+      'MakeMKV reported "The volume key is unknown for this ' +
+        'disc" (MSG:3303).',
+      "No disc evidence was collected: nothing was decrypted.",
     ])
   }
 

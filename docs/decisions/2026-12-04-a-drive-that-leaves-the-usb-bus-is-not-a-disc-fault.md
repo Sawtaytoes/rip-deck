@@ -6,7 +6,11 @@
 - **Supersedes:** [A read error on a verified backup is a warning, not a failure](2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md),
   in part: a "No such device" line is not a read error, and a backup made while
   the drive was gone is a failure, not a warning. Everything else stands.
-- **Superseded by:** —
+- **Superseded by:** [A disc MakeMKV cannot decrypt is not a disc fault](2026-12-04-a-disc-makemkv-cannot-decrypt-is-not-a-disc-fault.md),
+  in part: the saved `hub_fault` verdict's message (rule 6) now sends the owner
+  to each bay's card. The live alert's words (rule 7) stand, except in an
+  event with a disc that has no decryption key, where the alert sends the
+  owner to each bay's own instruction.
 - **Related:** [The rip tower's USB wedge is explained by an active extension cable run passively](2026-07-24-active-usb-extension-aux-power-explains-the-wedge.md)
   (the bank drop itself, and why the engine correlates up the hub chain).
   [A stale bay can be reset without restarting Rip Deck](2026-09-08-a-stale-bay-can-be-reset-without-restarting-rip-deck.md)

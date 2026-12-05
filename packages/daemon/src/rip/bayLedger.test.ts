@@ -580,6 +580,26 @@ describe("parseBayLedger", () => {
     })
   })
 
+  it("carries a missing decryption key across a restart", () => {
+    // A stall timeout won the reason, so only the fact says the
+    // bay needs the key database before Reset bay.
+    const outcome = {
+      kind: "failed",
+      failureReason: "stall_timeout",
+      detail: "stall_timeout (exit 0)",
+      readErrorCount: 0,
+      hasVolumeKeyUnknown: true,
+    } as const
+    const parsed = parseBayLedger(
+      JSON.stringify({
+        version: BAY_LEDGER_VERSION,
+        records: [completedRecord({ outcome })],
+      }),
+    )
+
+    expect(parsed.records[0].outcome).toEqual(outcome)
+  })
+
   it("drops warnings that are not strings, and never the record", () => {
     // A hand-edited or truncated file must cost the sentences,
     // never the bay's memory of what it finished — that memory

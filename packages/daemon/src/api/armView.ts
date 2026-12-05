@@ -97,6 +97,12 @@ export type ArmRip = {
   verdict_message: string
   verdict_confidence: string
   failure_reason: string | null
+  /**
+   * MakeMKV had no decryption key for this disc, whatever won
+   * `failure_reason`. The card then keeps its own instruction
+   * instead of deferring to a disconnect alert.
+   */
+  has_volume_key_unknown: boolean
   is_adopted: boolean
   is_keep_trying_requested: boolean
 }
@@ -324,6 +330,9 @@ const buildArmRip = (input: {
     verdict_message: verdict.message,
     verdict_confidence: verdict.confidence,
     failure_reason: job.failureReason,
+    has_volume_key_unknown:
+      job.hasVolumeKeyUnknown === true ||
+      job.failureReason === "volume_key_unknown",
     is_adopted: job.isAdopted,
     is_keep_trying_requested: job.isKeepTryingRequested,
   }

@@ -10,8 +10,10 @@ import {
 import { basename, join } from "node:path"
 import {
   type DiscType,
+  describeVolumeKeyUnknown,
   type FailureReason,
   type JobProgress,
+  KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION,
   KEY_FIRST_RESET_INSTRUCTION,
   RESET_BAY_INSTRUCTION,
 } from "@rip-deck/contracts"
@@ -475,6 +477,14 @@ export type BayOutcome = {
   failureReason?: FailureReason
   /** Largest available read-error count from MakeMKV or sysfs. */
   readErrorCount?: number
+  /**
+   * MakeMKV said it has no decryption key for this disc
+   * (`MSG:3303`), whatever won the reason. Read by the tower
+   * alert and the card, which must not send this bay straight to
+   * Reset bay. Absent on outcomes saved before it existed; their
+   * `failureReason` says it.
+   */
+  hasVolumeKeyUnknown?: boolean
   /**
    * What went wrong on a rip that still worked, if anything.
    *
@@ -1654,6 +1664,35 @@ export const DRIVE_DISAPPEARED_KEY_FIRST_SENTENCE =
   `stopped. The disc is not at fault. ${KEY_FIRST_RESET_INSTRUCTION}`
 
 /**
+ * The outcome sentence of a rip MakeMKV could not decrypt
+ * (`MSG:3303`). The same facts as the `volume_key_unknown`
+ * verdict, and no key source: the owner's runbook names that.
+ * No final period, like every other outcome sentence.
+ */
+export const VOLUME_KEY_UNKNOWN_SENTENCE =
+  describeVolumeKeyUnknown({
+    isDriveLost: false,
+    isKeyExpired: false,
+  })
+
+/**
+ * Said when MakeMKV's key expired and it had no decryption key
+ * for the disc either. No final period.
+ */
+export const VOLUME_KEY_UNKNOWN_TOO_SENTENCE =
+  "MakeMKV also does not have this disc's decryption key"
+
+/**
+ * The outcome sentence of a rip whose reason is MakeMKV's
+ * expired key, so the card says what to do when the publish gate
+ * hides the `key_expired` verdict. No final period.
+ */
+export const KEY_EXPIRED_REASON_SENTENCE =
+  "MakeMKV reported an expired or invalid key, so every rip " +
+  "fails until it is refreshed. The disc is not at fault. " +
+  KEY_FIRST_RESET_INSTRUCTION
+
+/**
  * The rip's own result, as the bay latches it.
  *
  * Extracted from `runBayRip` and exported so it can be
@@ -1717,19 +1756,41 @@ export const describeRipOutcome = (input: {
     result.hasKeyExpired ||
     result.failureReason === "key_expired"
 
+  // MakeMKV has one key. A peer in this rip's disconnect event
+  // that reported it expired blocks this bay too.
+  const isKeyFirst =
+    hasKeyExpired || result.hasPeerKeyExpired === true
+
   // Always said, whatever won the reason. With an expired key
   // the way back is the key first: every rip fails until it is
   // refreshed, so "rip it again" alone would be wrong advice.
-  const driveLossSentence = hasKeyExpired
+  const driveLossSentence = isKeyFirst
     ? DRIVE_DISAPPEARED_KEY_FIRST_SENTENCE
     : DRIVE_DISAPPEARED_SENTENCE
 
-  const readErrorCount = hasDriveDisappeared
-    ? result.readErrorCount
-    : Math.max(
-        result.readErrorCount,
-        result.kernelIoErrorCount,
-      )
+  // A disc MakeMKV could not decrypt leaves kernel I/O errors
+  // from its attempts to read the encrypted data. They are not
+  // the disc refusing a sector either.
+  const hasVolumeKeyUnknown =
+    result.hasVolumeKeyUnknown ||
+    result.failureReason === "volume_key_unknown"
+
+  // Said with the lost drive when that happened too, so the card
+  // never drops it, and with the key first after a peer's expired
+  // key. This rip's own expired key wins the reason instead; see
+  // `withKeyDatabaseStep`.
+  const keyUnknownSentence = describeVolumeKeyUnknown({
+    isDriveLost: hasDriveDisappeared,
+    isKeyExpired: isKeyFirst,
+  })
+
+  const readErrorCount =
+    hasDriveDisappeared || hasVolumeKeyUnknown
+      ? result.readErrorCount
+      : Math.max(
+          result.readErrorCount,
+          result.kernelIoErrorCount,
+        )
 
   if (result.isSuccessful) {
     return {
@@ -1760,6 +1821,26 @@ export const describeRipOutcome = (input: {
     }
   }
 
+  // MakeMKV's key expired, and it had no decryption key for the
+  // disc either. The expired key wins the reason, and the way
+  // back is one ordered sequence, so the card never skips the
+  // key database.
+  const bothKeysInstruction =
+    `${VOLUME_KEY_UNKNOWN_TOO_SENTENCE}. ` +
+    KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION +
+    (hasDriveDisappeared ? " when the drive is back" : "")
+  // Appended only after a timeout or prompt won the reason with
+  // no lost drive, whose line does not yet clear the disc.
+  const withKeyDatabaseStep = (text: string): string =>
+    !(hasKeyExpired && hasVolumeKeyUnknown)
+      ? text
+      : text.includes(KEY_FIRST_RESET_INSTRUCTION)
+        ? text.replace(
+            KEY_FIRST_RESET_INSTRUCTION,
+            bothKeysInstruction,
+          )
+        : `${text}. The disc is not at fault. ${bothKeysInstruction}`
+
   // Exit code 0 with a failure reason is the whole point of this
   // project, so it is stated rather than flattened into "failed".
   return {
@@ -1771,22 +1852,35 @@ export const describeRipOutcome = (input: {
       // was written), so a lost drive is explained here in the
       // words the verdict uses, not as a reason code and an
       // exit-code note about a silent success.
-      (result.failureReason === "drive_disappeared"
-        ? driveLossSentence
-        : `${result.failureReason}` +
-          (result.exitCode === 0
-            ? " (makemkvcon exited 0 — the silent-success case " +
-              "ARM reports as a completed rip)"
-            : ` (exit ${String(result.exitCode)})`) +
-          // Another reason won, but the drive had gone, or the key
-          // had expired. The drive-loss sentence names the key
-          // when it expired too, so it is said alone.
-          (hasDriveDisappeared
-            ? `. ${driveLossSentence}`
-            : result.failureReason !== "key_expired" &&
-                hasKeyExpired
-              ? `. ${KEY_EXPIRED_SENTENCE}`
-              : "")) +
+      withKeyDatabaseStep(
+        result.failureReason === "drive_disappeared"
+          ? driveLossSentence
+          : result.failureReason === "volume_key_unknown"
+            ? keyUnknownSentence
+            : // With a lost drive too, the line below says both.
+              result.failureReason === "key_expired" &&
+                !hasDriveDisappeared
+              ? KEY_EXPIRED_REASON_SENTENCE
+              : `${result.failureReason}` +
+                (result.exitCode === 0
+                  ? " (makemkvcon exited 0 — the silent-success case " +
+                    "ARM reports as a completed rip)"
+                  : ` (exit ${String(result.exitCode)})`) +
+                // Another reason won. One more sentence, ranked as the
+                // reason ranks them: MakeMKV's expired key, then a disc
+                // it could not decrypt, then the lost drive. A lost
+                // drive is said with an expired key too, its way back
+                // the key first.
+                (hasDriveDisappeared &&
+                (hasKeyExpired || !hasVolumeKeyUnknown)
+                  ? `. ${driveLossSentence}`
+                  : result.failureReason !==
+                        "key_expired" && hasKeyExpired
+                    ? `. ${KEY_EXPIRED_SENTENCE}`
+                    : hasVolumeKeyUnknown && !hasKeyExpired
+                      ? `. ${keyUnknownSentence}`
+                      : ""),
+      ) +
       // What the structural check actually saw. `empty_output`
       // alone is the same word for "the destination is not
       // there", "this is a file with no ISO9660 signature" and
@@ -1805,6 +1899,7 @@ export const describeRipOutcome = (input: {
     // for not being a warning-shaped outcome.
     warnings,
     readErrorCount,
+    ...(hasVolumeKeyUnknown ? { hasVolumeKeyUnknown } : {}),
   }
 }
 

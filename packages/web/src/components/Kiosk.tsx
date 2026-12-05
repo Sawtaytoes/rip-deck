@@ -5,6 +5,10 @@ import {
   Modal,
   ProgressBar,
 } from "@charcuterie/ui"
+import {
+  KEY_DATABASE_RESET_INSTRUCTION,
+  KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION,
+} from "@rip-deck/contracts"
 import { useEffect, useRef, useState } from "react"
 import { useLocation, useParams } from "react-router"
 import { readFixtureName } from "../fixture"
@@ -139,6 +143,59 @@ const useFocusedKioskBays = (
 }
 
 /** Active bays in physical order, with dedicated full-size controls. */
+/**
+ * The missing-key cause, short enough to sit beside the recovery
+ * instruction above everything a small screen can clip. The full
+ * lines, with the reason that won and the exit details, follow
+ * in the disc box.
+ */
+const KEY_UNKNOWN_SHORT_CAUSE =
+  "MakeMKV does not have this disc's decryption key. The disc is not at fault."
+
+/**
+ * A missing-key bay's lines, split into what happened and the
+ * one recovery instruction, so the instruction gets its own line
+ * that a long hub headline cannot push off a 480×320 screen. The
+ * kiosk has no Reset bay button for a failed bay, so the
+ * instruction says where that button is. The bay's own line, the
+ * one that gives the instruction, leads the cause, so a hub's
+ * diagnostics after it are what a small screen clips.
+ */
+const splitRecovery = (
+  lines: string[],
+): { cause: string; recovery: string | null } => {
+  const instruction = [
+    KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION,
+    KEY_DATABASE_RESET_INSTRUCTION,
+  ].find((one) => lines.some((line) => line.includes(one)))
+
+  if (instruction === undefined) {
+    return { cause: lines.join(" "), recovery: null }
+  }
+
+  const text = [
+    ...lines.filter((line) => line.includes(instruction)),
+    ...lines.filter((line) => !line.includes(instruction)),
+  ].join(" ")
+
+  const said = text.includes(
+    `${instruction} when the drive is back`,
+  )
+    ? `${instruction} when the drive is back`
+    : instruction
+
+  return {
+    cause: text
+      .replaceAll(said, "")
+      .replace(/\.\s*\./g, ".")
+      .trim(),
+    recovery: `${said.replace(
+      "press Reset bay",
+      "press Reset bay on the dashboard",
+    )}.`,
+  }
+}
+
 export const Kiosk = () => {
   const { driveId } = useParams<{ driveId: string }>()
   const { search } = useLocation()
@@ -182,6 +239,23 @@ export const Kiosk = () => {
   const isTrayPending =
     selected !== undefined &&
     pendingDriveIds.has(selected.drive_id)
+  // A disc MakeMKV could not decrypt needs the key database
+  // updated first, so the detail says what the card says: the
+  // verdict's own words, or, with the publish gate shut, the
+  // outcome carried in its evidence.
+  const keyUnknown =
+    selected?.alert != null &&
+    (selected.alert.verdict === "volume_key_unknown" ||
+      selectedRip?.has_volume_key_unknown === true)
+      ? splitRecovery(
+          selected.alert.verdict === "unknown"
+            ? selected.alert.evidence
+            : [
+                selected.alert.message,
+                ...selected.alert.evidence,
+              ],
+        )
+      : null
   const targetIdentity = selected
     ? `${selected.drive_id}:${selected.state.job_id ?? "empty"}:${selected.state.state}`
     : ""
@@ -270,6 +344,12 @@ export const Kiosk = () => {
               {summary.status} · {summary.percent}%
             </Badge>
           </div>
+          {!summary.isActive && keyUnknown?.recovery && (
+            <p className="rip-kiosk-recovery" role="note">
+              {KEY_UNKNOWN_SHORT_CAUSE}{" "}
+              {keyUnknown.recovery}
+            </p>
+          )}
           <div className="rip-kiosk-disc">
             {selectedRip?.poster ? (
               <img
@@ -287,12 +367,19 @@ export const Kiosk = () => {
                 {summary.detail || "No disc information"}
               </p>
               {discTypeLine && <p>{discTypeLine}</p>}
+              {/* A read error must not hide what happened, so the
+                  cause comes first. */}
+              {selected.state.read_error_count > 0 &&
+                keyUnknown !== null && (
+                  <p>{keyUnknown.cause}</p>
+                )}
               <p>
                 {selected.state.read_error_count > 0
                   ? `${selected.state.read_error_count} read errors`
                   : summary.isActive
                     ? "No read errors"
-                    : selected.outcome_detail}
+                    : (selected.outcome_detail ??
+                      keyUnknown?.cause)}
               </p>
               <ProgressBar
                 label={`Bay ${selected.bay ?? "?"} progress`}

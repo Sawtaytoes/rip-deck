@@ -32,8 +32,8 @@ import {
   settleDisconnect,
 } from "./disconnectWindow.ts"
 import {
-  HUB_DISCONNECT_KEY_MESSAGE,
-  HUB_DISCONNECT_MESSAGE,
+  HUB_DISCONNECT_KEY_VERDICT_MESSAGE,
+  HUB_DISCONNECT_VERDICT_MESSAGE,
 } from "./engine.ts"
 import {
   buildDriveObservation,
@@ -147,6 +147,7 @@ describe("the publish gate", () => {
   it.each<VerdictKind>([
     "ok",
     "key_expired",
+    "volume_key_unknown",
     "disc_scratched",
     "disc_dirty",
     "disc_marginal_slow",
@@ -270,6 +271,10 @@ const forKind = (kind: VerdictKind): JobFeatureVector => {
 
 const evidenceFor = (kind: VerdictKind) => {
   if (kind === "key_expired") return { hasKeyExpired: true }
+
+  if (kind === "volume_key_unknown") {
+    return { hasVolumeKeyUnknown: true }
+  }
 
   if (kind === "disc_scratched") {
     // Errors bunched into one band — a continuous scratch.
@@ -478,6 +483,22 @@ describe("what one job's evaluation can conclude", () => {
     expect(computed.verdict.kind).toBe("key_expired")
   })
 
+  it("reads an unknown disc key from an older row's reason", () => {
+    const computed = evaluateJobHealth({
+      vector: vector({
+        driveThroughputP50BytesPerSec: 1 * MB,
+        outcome: {
+          isSuccessful: false,
+          failureReason: "volume_key_unknown",
+          exitCode: 0,
+          verdictKind: null,
+        },
+      }),
+    })
+
+    expect(computed.verdict.kind).toBe("volume_key_unknown")
+  })
+
   it("judges a replay with no such evidence as before", () => {
     const observation = buildDriveObservation({
       vector: vector(),
@@ -605,6 +626,20 @@ describe("a lost drive through reason, verdict, and card", () => {
     'MSG:5021,0,0,"The MakeMKV trial period has expired.",' +
     '"%1","expired"'
 
+  // MakeMKV's own codes, flags, and strings; the path is made up.
+  const AACS_DUMP_SAVED =
+    'MSG:3332,16908288,2,"Saved AACS dump file as ' +
+    '/made-up/EXAMPLE.aacs","Saved %1 dump file as %2",' +
+    '"AACS","/made-up/EXAMPLE.aacs"'
+
+  const VOLUME_KEY_UNKNOWN =
+    'MSG:3303,0,0,"The volume key is unknown for this disc - ' +
+    'video can\'t be decrypted","The volume key is unknown ' +
+    "for this disc - video can't be decrypted\""
+
+  const BACKUP_FAILED =
+    'MSG:5069,128,0,"Backup failed","Backup failed"'
+
   const run = (input: {
     lines: string[]
     termination: RipTermination
@@ -640,6 +675,7 @@ describe("a lost drive through reason, verdict, and card", () => {
         verdictKind: null,
         hasDriveDisappeared: summary.hasDriveDisappeared,
         hasKeyExpired: summary.hasKeyExpired,
+        hasVolumeKeyUnknown: summary.hasVolumeKeyUnknown,
       },
     })
 
@@ -757,6 +793,48 @@ describe("a lost drive through reason, verdict, and card", () => {
     expect(card.detail.split("Reset bay")).toHaveLength(2)
   })
 
+  it("names the missing disc key in all three, not the disc", () => {
+    // A 4K disc with no key: five kernel I/O errors and a slow,
+    // stalled copy. This was `empty_output`, a slow-disc verdict,
+    // and "nothing was written at the destination at all".
+    const { summary, verdict, replayedKind, card } = run({
+      lines: [
+        BACKUP_STARTED,
+        AACS_DUMP_SAVED,
+        VOLUME_KEY_UNKNOWN,
+        BACKUP_FAILED,
+      ],
+      termination: "exited",
+      exitCode: 0,
+      kernelIoErrorCount: 5,
+      longestNoProgressMs: 600_000,
+    })
+
+    expect(summary.failureReason).toBe("volume_key_unknown")
+    expect(verdict.kind).toBe("volume_key_unknown")
+    expect(replayedKind).toBe("volume_key_unknown")
+    expect(card.failureReason).toBe("volume_key_unknown")
+    expect(card.readErrorCount).toBe(0)
+    expect(card.detail).toContain("decryption key")
+    expect(card.detail).not.toContain("nothing was written")
+  })
+
+  it("keeps an unknown disc key when the watchdog won the reason", () => {
+    const { summary, verdict, replayedKind, card } = run({
+      lines: [BACKUP_STARTED, VOLUME_KEY_UNKNOWN],
+      termination: "stall_timeout",
+      exitCode: 143,
+      kernelIoErrorCount: 5,
+      longestNoProgressMs: 600_000,
+    })
+
+    expect(summary.failureReason).toBe("stall_timeout")
+    expect(verdict.kind).toBe("volume_key_unknown")
+    expect(replayedKind).toBe("volume_key_unknown")
+    expect(card.readErrorCount).toBe(0)
+    expect(card.detail).toContain("decryption key")
+  })
+
   it("reports a plain lost drive the same way in all three", () => {
     const { summary, verdict, replayedKind, card } = run({
       lines: [BACKUP_STARTED, LOST_AT_ZERO],
@@ -833,7 +911,9 @@ describe("drives that left the bus together, as the daemon judges them", () => {
       const verdict = judge({ window, driveId, atMs })
 
       expect(verdict.kind).toBe("hub_fault")
-      expect(verdict.message).toBe(HUB_DISCONNECT_MESSAGE)
+      expect(verdict.message).toBe(
+        HUB_DISCONNECT_VERDICT_MESSAGE,
+      )
       expect(verdict.evidence[0]).toContain(
         "2 drives under 6-3.1.2",
       )
@@ -1071,11 +1151,56 @@ describe("drives that left the bus together, as the daemon judges them", () => {
     }).verdict
 
     expect(live.kind).toBe("hub_fault")
-    expect(live.message).toBe(HUB_DISCONNECT_KEY_MESSAGE)
+    expect(live.message).toBe(
+      HUB_DISCONNECT_KEY_VERDICT_MESSAGE,
+    )
     expect(
       evaluateJobHealth({ vector: sealed }).verdict,
     ).toEqual(live)
   })
+
+  it.each([
+    [false, HUB_DISCONNECT_VERDICT_MESSAGE],
+    [true, HUB_DISCONNECT_KEY_VERDICT_MESSAGE],
+  ] as const)(
+    "sends a disc with no key to its own card in a shared event (peer key expired %s), live and on replay",
+    (hasKeyExpired, message) => {
+      // This bay's disc had no decryption key, and its drive left
+      // with a sibling's. Reset bay alone fails again here.
+      const disconnectPeers = [
+        {
+          driveId: "6-3.1.2.2",
+          usbPortPath: "6-3.1.2.2",
+          atMs: 1_000_100,
+          hasKeyExpired,
+        },
+      ]
+      const sealed = vector({
+        driveId: "6-3.1.2.1",
+        outcome: {
+          isSuccessful: false,
+          failureReason: "volume_key_unknown",
+          exitCode: 0,
+          verdictKind: null,
+          hasDriveDisappeared: true,
+          hasKeyExpired: false,
+          hasVolumeKeyUnknown: true,
+          disconnectPeers,
+        },
+      })
+
+      const live = evaluateJobHealth({
+        vector: sealed,
+        evidence: { disconnectPeers },
+      }).verdict
+
+      expect(live.kind).toBe("hub_fault")
+      expect(live.message).toBe(message)
+      expect(
+        evaluateJobHealth({ vector: sealed }).verdict,
+      ).toEqual(live)
+    },
+  )
 
   it("judges a raw path on each speed and a confirmed pair as one hub, live and on replay", () => {
     // A and B read no `peer` links, on the hub's two speeds; C

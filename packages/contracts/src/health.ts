@@ -22,6 +22,7 @@ export type VerdictKind =
   | "ok"
   | "hub_fault"
   | "key_expired"
+  | "volume_key_unknown"
   | "drive_failing"
   | "enumeration_flap"
   | "drive_disappeared"
@@ -39,6 +40,7 @@ export type VerdictAction =
   | "check_drive"
   | "check_hub"
   | "refresh_key"
+  | "update_key_database"
 
 /**
  * `suspected` renders in the UI and offers a retry.
@@ -91,6 +93,117 @@ export const KEY_FIRST_RESET_INSTRUCTION =
   "Reset bay to rip it again"
 
 /**
+ * The way back for a disc MakeMKV has no decryption key for
+ * (`MSG:3303`). No final period.
+ */
+export const KEY_DATABASE_RESET_INSTRUCTION =
+  "Update the key database, then press Reset bay"
+
+/**
+ * The same, when MakeMKV's key has also expired, in this rip or
+ * in another bay of its disconnect event. One ordered sequence,
+ * so the card never gives two instructions that skip a step.
+ */
+export const KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION =
+  "MakeMKV's key has expired: refresh it first, then update " +
+  "the key database, then press Reset bay"
+
+/**
+ * What a rip MakeMKV could not decrypt says, and its one way
+ * back. A drive that also left the USB bus is named, and Reset
+ * bay waits for it to come back. An expired MakeMKV key, in this
+ * rip or another bay of its disconnect event, comes first. No
+ * final period: the outcome sentence may go on.
+ */
+export const describeVolumeKeyUnknown = (input: {
+  isDriveLost: boolean
+  isKeyExpired: boolean
+}): string =>
+  "MakeMKV does not have this disc's decryption key, so it " +
+  "could not decrypt the video" +
+  (input.isDriveLost
+    ? ", and the drive left the USB bus"
+    : "") +
+  ". The disc is not at fault. " +
+  (input.isKeyExpired
+    ? KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION
+    : KEY_DATABASE_RESET_INSTRUCTION) +
+  (input.isDriveLost ? " when the drive is back" : "")
+
+/**
+ * A `volume_key_unknown` verdict message with MakeMKV's key first,
+ * for a disc whose event also had an expired key, so the card
+ * gives one ordered instruction. Any other message is returned
+ * unchanged.
+ */
+export const withKeyFirstVolumeKeyMessage = (
+  message: string,
+): string => {
+  const isDriveLost = [false, true].find(
+    (isLost) =>
+      message ===
+      `${describeVolumeKeyUnknown({ isDriveLost: isLost, isKeyExpired: false })}.`,
+  )
+
+  return isDriveLost === undefined
+    ? message
+    : `${describeVolumeKeyUnknown({ isDriveLost, isKeyExpired: true })}.`
+}
+
+/**
+ * An outcome sentence with MakeMKV's key first, for a rip whose
+ * sealed verdict learned that a peer's key expired after the
+ * sentence was written (a cancel can return before the seal).
+ * Each Reset bay instruction takes its key-first form. Safe to
+ * apply twice.
+ */
+export const withKeyFirstInstructions = (
+  text: string,
+): string =>
+  text
+    .replaceAll(
+      KEY_DATABASE_RESET_INSTRUCTION,
+      KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION,
+    )
+    .replaceAll(
+      RESET_BAY_INSTRUCTION,
+      KEY_FIRST_RESET_INSTRUCTION,
+    )
+
+/**
+ * The verdict message every screen shows, given the outcome
+ * sentence saved beside it. When that sentence puts MakeMKV's key
+ * first (a peer's key expired after the verdict was sealed), the
+ * verdict's message does too, so the two never give different
+ * first steps: a missing-key message takes its key-first form,
+ * and a plain lost-drive message takes the outcome's key-first
+ * instruction. Any other message is returned unchanged.
+ */
+export const keyFirstVerdictMessage = (input: {
+  message: string
+  outcomeDetail: string | null | undefined
+}): string => {
+  const instruction = [
+    KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION,
+    KEY_FIRST_RESET_INSTRUCTION,
+  ].find(
+    (one) => input.outcomeDetail?.includes(one) === true,
+  )
+
+  if (instruction === undefined) {
+    return input.message
+  }
+
+  return input.message ===
+    VERDICT_TEMPLATES.drive_disappeared.message
+    ? input.message.replace(
+        `${RESET_BAY_INSTRUCTION}.`,
+        `${instruction}.`,
+      )
+    : withKeyFirstVolumeKeyMessage(input.message)
+}
+
+/**
  * Verdict presentation, in one place.
  *
  * Messages name the physical object and the physical action.
@@ -121,6 +234,18 @@ export const VERDICT_TEMPLATES: Record<
     message:
       "MakeMKV's key has expired. Every rip will fail until " +
       "it is refreshed.",
+    isKeepTryingSensible: false,
+  },
+  // MSG:3303: MakeMKV's key database has no key for this disc, so
+  // nothing could be decrypted. Not MakeMKV's registration key
+  // (`key_expired`), and not the disc. Names no key source.
+  volume_key_unknown: {
+    action: "update_key_database",
+    subject: "system",
+    message: `${describeVolumeKeyUnknown({
+      isDriveLost: false,
+      isKeyExpired: false,
+    })}.`,
     isKeepTryingSensible: false,
   },
   drive_failing: {
@@ -524,6 +649,11 @@ export type JobFeatureOutcome = {
    * recorded.
    */
   hasKeyExpired?: boolean
+  /**
+   * MakeMKV could not decrypt the disc (`MSG:3303`), whatever
+   * reason won. Absent on rows sealed before it was recorded.
+   */
+  hasVolumeKeyUnknown?: boolean
   /**
    * The other drives that left the bus with this one, when this
    * one left. Absent on rows sealed before it was recorded, and

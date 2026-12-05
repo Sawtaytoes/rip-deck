@@ -77,6 +77,13 @@ export type FailureReason =
   | "wrong_drive"
   | "insufficient_space"
   | "key_expired"
+  /**
+   * MakeMKV could not decrypt the disc: `MSG:3303`, "The volume
+   * key is unknown for this disc". Its key database has no key
+   * for this disc. Not MakeMKV's own registration key, which is
+   * `key_expired`, and not the disc's fault.
+   */
+  | "volume_key_unknown"
   | "cancelled_by_operator"
   | "daemon_restart"
   | "unknown"
@@ -204,6 +211,12 @@ export type Job = {
   progress: JobProgress
   verdict: Verdict
   failureReason: FailureReason | null
+  /**
+   * MakeMKV had no decryption key for this disc (`MSG:3303`),
+   * even when another reason, such as a stall timeout, won
+   * `failureReason`. Optional: absent means not observed.
+   */
+  hasVolumeKeyUnknown?: boolean
   /**
    * Trouble on a rip that still SUCCEEDED. Empty for a clean one.
    *

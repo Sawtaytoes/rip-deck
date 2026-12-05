@@ -7,9 +7,12 @@ import {
   type Job,
   type JobProgress,
   type JobState,
+  keyFirstVerdictMessage,
   makeVerdict,
   type Verdict,
+  withKeyFirstInstructions,
 } from "@rip-deck/contracts"
+import { HUB_DISCONNECT_KEY_VERDICT_MESSAGE } from "../health/engine.ts"
 import {
   hedged,
   isHealthVerdictPublished,
@@ -481,14 +484,67 @@ const finishedAtOf = (facts: BayFacts): number | null =>
  * are still guesses at the instant it opens. Forcing
  * `suspected` is what keeps it off MQTT.
  */
+/**
+ * The rip's outcome sentence, less what the published verdict's
+ * message already says. A disc with no decryption key has one
+ * sentence in both, so the card said it twice. What follows it,
+ * such as where a partial copy was kept, stays.
+ */
+const withoutHeadline = (
+  line: string,
+  verdict: Verdict,
+): string[] => {
+  const headline = verdict.message.replace(/\.$/, "")
+
+  if (
+    verdict.kind !== "volume_key_unknown" ||
+    !line.includes(headline)
+  ) {
+    return [line]
+  }
+
+  // First, as the rip's own reason, or after the reason that
+  // won, such as a stall timeout.
+  const rest = line.startsWith(headline)
+    ? line.slice(headline.length).replace(/^(\. | — )/, "")
+    : line.replace(`. ${headline}`, "")
+
+  return rest === "" ? [] : [rest]
+}
+
 const buildVerdict = (input: {
   facts: BayFacts
   computed: Verdict | null
 }): Verdict => {
-  const { computed, facts } = input
+  const { facts } = input
+  // The other way round: the seal learned of a peer's expired
+  // key after the outcome was written (a cancel returns before
+  // the seal). The outcome then puts the key first too, gate
+  // open or shut.
+  const outcomeDetail =
+    facts.outcome === null
+      ? null
+      : input.computed?.message ===
+          HUB_DISCONNECT_KEY_VERDICT_MESSAGE
+        ? withKeyFirstInstructions(facts.outcome.detail)
+        : facts.outcome.detail
+  // A peer of this rip's disconnect event reported an expired
+  // MakeMKV key after the verdict was sealed: the outcome knows,
+  // and puts the key first. The verdict says the same, so the
+  // card gives one ordered instruction, not two.
+  const computed =
+    input.computed === null
+      ? null
+      : {
+          ...input.computed,
+          message: keyFirstVerdictMessage({
+            message: input.computed.message,
+            outcomeDetail,
+          }),
+        }
 
   const evidence =
-    facts.outcome === null ? [] : [facts.outcome.detail]
+    outcomeDetail === null ? [] : [outcomeDetail]
 
   if (computed === null || !isHealthVerdictPublished()) {
     return makeVerdict(
@@ -507,7 +563,12 @@ const buildVerdict = (input: {
     // The engine's own evidence first — it is the reasoning —
     // then what the rip itself did. Never the other way round:
     // the card shows the verdict's reasons under its message.
-    evidence: [...computed.evidence, ...evidence],
+    evidence: [
+      ...computed.evidence,
+      ...evidence.flatMap((line) =>
+        withoutHeadline(line, computed),
+      ),
+    ],
   })
 }
 
@@ -658,6 +719,12 @@ const buildJob = (input: {
       facts.outcome?.kind === "failed"
         ? (facts.outcome.failureReason ?? "unknown")
         : null,
+    // Older outcomes did not store the fact; their reason does.
+    hasVolumeKeyUnknown:
+      facts.outcome?.kind === "failed" &&
+      (facts.outcome.hasVolumeKeyUnknown === true ||
+        facts.outcome.failureReason ===
+          "volume_key_unknown"),
     // The third state, on the wire. Straight off the bay table,
     // where `runBayRip` put the sentences `buildRipWarnings`
     // wrote, and kept across a restart by the ledger.

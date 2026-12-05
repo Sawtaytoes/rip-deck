@@ -1,13 +1,24 @@
 import { mkdir, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import {
+  describeVolumeKeyUnknown,
+  KEY_FIRST_RESET_INSTRUCTION,
+  RESET_BAY_INSTRUCTION,
+  VERDICT_TEMPLATES,
+} from "@rip-deck/contracts"
 import { afterEach, describe, expect, it } from "vitest"
+import {
+  refreshHealthGate,
+  resetHealthGate,
+} from "../health/publish.ts"
 import {
   appendRipHistoryBatch,
   RIP_HISTORY_VERSION,
   type RipHistoryRecord,
   ripHistoryPath,
 } from "../rip/ripHistory.ts"
+import { DRIVE_DISAPPEARED_KEY_FIRST_SENTENCE } from "../rip/watcher.ts"
 import {
   type HistoryListPayload,
   handleHistoryList,
@@ -410,6 +421,81 @@ describe("listing the history over HTTP", () => {
 
     expect((await list()).rips[0].verdict).toBe("unknown")
   })
+
+  it.each([
+    [
+      "a disc with no key",
+      "volume_key_unknown",
+      `${describeVolumeKeyUnknown({ isDriveLost: true, isKeyExpired: false })}.`,
+      `${describeVolumeKeyUnknown({ isDriveLost: true, isKeyExpired: true })}.`,
+      `${describeVolumeKeyUnknown({ isDriveLost: true, isKeyExpired: true })}.`,
+    ],
+    [
+      "a lost drive",
+      "drive_disappeared",
+      VERDICT_TEMPLATES.drive_disappeared.message,
+      `${DRIVE_DISAPPEARED_KEY_FIRST_SENTENCE}.`,
+      VERDICT_TEMPLATES.drive_disappeared.message.replace(
+        `${RESET_BAY_INSTRUCTION}.`,
+        `${KEY_FIRST_RESET_INSTRUCTION}.`,
+      ),
+    ],
+  ] as const)(
+    "puts MakeMKV's key first in %s's verdict sealed before a peer's key expired",
+    async (_name, kind, sealed, detail, keyFirst) => {
+      // The outcome learned of the peer's expired key after the
+      // verdict was sealed. The card must not give two first
+      // steps.
+      await seed([
+        record({
+          jobUuid: uuid("cccccccc"),
+          outcome: { kind: "failed", detail },
+        }),
+      ])
+      await writeFile(
+        join(tmpRoot, `${uuid("cccccccc")}.verdict.json`),
+        JSON.stringify({
+          verdict: { kind, message: sealed },
+        }),
+        "utf8",
+      )
+      // One bad rip in a corpus of its own opens the gate, as in
+      // `towerFeed.test.ts`.
+      const corpusDir = join(tmpRoot, "corpus")
+      await mkdir(corpusDir)
+      await writeFile(
+        join(corpusDir, "job-1.features.json"),
+        JSON.stringify({
+          schemaVersion: 1,
+          readErrorCount: 4,
+          ioErrorTotalDelta: 2,
+          outcome: {
+            isSuccessful: false,
+            failureReason: "read_errors",
+            exitCode: 1,
+            verdictKind: null,
+          },
+        }),
+        "utf8",
+      )
+      await refreshHealthGate({
+        stateDir: corpusDir,
+        minJobCount: 1,
+      })
+
+      try {
+        const [row] = (await list()).rips
+
+        expect(row.verdict).toBe(kind)
+        expect(row.verdict_message).toBe(keyFirst)
+        expect(row.verdict_message).not.toContain(
+          RESET_BAY_INSTRUCTION,
+        )
+      } finally {
+        resetHealthGate()
+      }
+    },
+  )
 
   it("says whether a capture exists, so the Logs button has a target", async () => {
     await seed([record({ jobUuid: uuid("cccccccc") })])

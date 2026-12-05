@@ -71,12 +71,19 @@ export const getRenderedTowerAlerts = (
  * lost-drive verdict or the unmeasured placeholder the closed
  * publish gate shows. Anything else is this bay's own blocker,
  * such as an expired key, and the card must keep saying it.
+ *
+ * Never for a rip MakeMKV could not decrypt, whatever won its
+ * reason: that bay needs the key database updated before Reset
+ * bay, whatever its verdict, and the banner sends the owner to
+ * the card for it.
  */
 export const getIsCardDeferredToBanner = (input: {
   alerts: TowerAlert[]
   driveId: string
   verdict: VerdictKind
+  hasVolumeKeyUnknown?: boolean
 }): boolean =>
+  input.hasVolumeKeyUnknown !== true &&
   getRenderedTowerAlerts(input.alerts).some(
     (alert) =>
       (alert.subject === "hub" ||

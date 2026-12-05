@@ -52,6 +52,7 @@ export function VerdictBadge({
   confidence,
   evidence = [],
   isShared = false,
+  hasVolumeKeyUnknown = false,
 }: {
   verdict: VerdictKind
   message: string
@@ -62,6 +63,11 @@ export function VerdictBadge({
    * states in full, across several bays.
    */
   isShared?: boolean
+  /**
+   * MakeMKV had no decryption key for the disc, whatever verdict
+   * won: every drive fails it the same way.
+   */
+  hasVolumeKeyUnknown?: boolean
 }) {
   // `ok` is the default verdict and carries no news. Rendering a
   // calm grey chip on all nine bays would be nine chips saying
@@ -147,14 +153,19 @@ export function VerdictBadge({
               "this drive left the USB bus" would send the disc
               away from a drive that reads it after Reset bay.
               An expired key fails every rip in every drive, so
-              another drive cannot confirm anything. Nor can it
+              another drive cannot confirm anything, and a disc
+              with no decryption key fails in every drive too. Nor can it
               confirm a hub fault: the hub is the suspect, not the
               disc, and a published hub verdict is always marked
-              suspected by the gate. */}
+              suspected by the gate. A flap can win the verdict
+              of a disc with no key, which still fails in every
+              drive. */}
           {confidence === "suspected" &&
             !isUnmeasured &&
+            !hasVolumeKeyUnknown &&
             verdict !== "drive_disappeared" &&
             verdict !== "key_expired" &&
+            verdict !== "volume_key_unknown" &&
             verdict !== "hub_fault" && (
               <span className="ml-1.5 font-normal opacity-80">
                 (suspected — retry in another drive to

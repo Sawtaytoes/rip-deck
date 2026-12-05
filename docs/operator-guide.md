@@ -25,17 +25,41 @@ that left with it is counted.
 When two or more drives on the same USB hub disconnect within 30 seconds of the
 first one, the tower shows one alert: "Several drives on the same USB hub left the
 USB bus together". It names every affected bay, even before health verdicts are
-published, and each of those cards points to it. Each card still shows its own
-way back and where a partial copy was kept. The fault is the hub or its
-power. Check the hub, then press Reset bay on each affected bay. A bay leaves
-the alert when you reset it, and the alert stays until the last one is reset.
-If MakeMKV also reported an expired key in any of those bays, the alert and
-the bay both say so: refresh the key first, because every rip fails until it
-is refreshed, and then press Reset bay. The alert, and the card of every bay
-in it, keep saying it after that bay is reset. A copy made while the drive was gone is
+published. The fault is the hub or its power, so check the hub first. If a disc
+in the event has no decryption key, the alert says so and tells you to follow
+each bay's own instruction. That bay's card does not point to the alert, and
+it needs the key database updated before Reset bay (see
+[When MakeMKV cannot decrypt a disc](#when-makemkv-cannot-decrypt-a-disc)).
+Otherwise, each card points to the alert and still shows its own way back and
+where a partial copy was kept: press Reset bay on each affected bay. A bay
+leaves the alert when you reset it, and the alert stays until the last one is
+reset.
+
+If MakeMKV also reported an expired key in any of those bays, the alert and the
+bays say so, because every rip fails until that key is refreshed. For a bay
+whose disc has no decryption key, the order is: refresh MakeMKV's key, update
+the key database, then press Reset bay. For every other bay, refresh MakeMKV's
+key, then press Reset bay. The alert, and the card of every bay in it, keep
+saying it after that bay is reset. A copy made while the drive was gone is
 still a failure, even when MakeMKV says the backup is done, because nothing has
 verified that it is complete. See the
 [lost-drive decision](decisions/2026-12-04-a-drive-that-leaves-the-usb-bus-is-not-a-disc-fault.md).
+
+### When MakeMKV cannot decrypt a disc
+
+A rip fails with "MakeMKV does not have this disc's decryption key" when
+MakeMKV's key database has no key for that disc, which is most common with a new
+4K disc. The disc is not at fault, so do not clean or replace it, and another
+drive will not help. If MakeMKV's own key has also expired, the order is:
+refresh MakeMKV's key, update the key database, then press Reset bay. If
+MakeMKV's own key is valid, update the key database, then press Reset bay to rip
+the disc again. If the drive also left the USB bus, the card says so, and you
+press Reset bay only when the drive is back. A missing disc key is not MakeMKV's
+own key expiring: while MakeMKV's own key is valid, other discs still rip. If
+the drive also left the USB bus with other drives, the tower alert tells you to
+follow each bay's own instruction. Update the key database before you reset the
+bay whose card names the missing key. See
+the [decryption-key decision](decisions/2026-12-04-a-disc-makemkv-cannot-decrypt-is-not-a-disc-fault.md).
 
 ## Rip a data CD-ROM
 

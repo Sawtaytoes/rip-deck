@@ -11,8 +11,8 @@ import type { DriveBaseline } from "./baseline.ts"
 import {
   type DriveObservation,
   evaluateHealth,
-  HUB_DISCONNECT_KEY_MESSAGE,
-  HUB_DISCONNECT_MESSAGE,
+  HUB_DISCONNECT_KEY_VERDICT_MESSAGE,
+  HUB_DISCONNECT_VERDICT_MESSAGE,
 } from "./engine.ts"
 import { copyStageIoErrorDelta } from "./featureVector.ts"
 import { isHealthVerdictPublished } from "./publish.ts"
@@ -142,6 +142,12 @@ export type JobEvidence = {
    */
   hasDriveDisappeared?: boolean
   /**
+   * MakeMKV could not decrypt the disc. Optional: absent, it is
+   * read from `outcome.hasVolumeKeyUnknown`, then from
+   * `outcome.failureReason`.
+   */
+  hasVolumeKeyUnknown?: boolean
+  /**
    * Other drives that left the USB bus with this one, from
    * `disconnectWindow.ts`. Read only when this drive left too.
    * Two or more distinct drives under one hub are one hub fault,
@@ -219,6 +225,10 @@ export const buildDriveObservation = (input: {
       evidence.hasKeyExpired ??
       vector.outcome.hasKeyExpired ??
       vector.outcome.failureReason === "key_expired",
+    hasVolumeKeyUnknown:
+      evidence.hasVolumeKeyUnknown ??
+      vector.outcome.hasVolumeKeyUnknown ??
+      vector.outcome.failureReason === "volume_key_unknown",
     hasDriveDisappeared:
       evidence.hasDriveDisappeared ??
       vector.outcome.hasDriveDisappeared ??
@@ -292,9 +302,12 @@ export const evaluateJobHealth = (input: {
   // first, as the tower alert does.
   const verdict =
     judged?.kind === "hub_fault" &&
-    judged.message === HUB_DISCONNECT_MESSAGE &&
+    judged.message === HUB_DISCONNECT_VERDICT_MESSAGE &&
     savedPeers.some((peer) => peer.hasKeyExpired === true)
-      ? { ...judged, message: HUB_DISCONNECT_KEY_MESSAGE }
+      ? {
+          ...judged,
+          message: HUB_DISCONNECT_KEY_VERDICT_MESSAGE,
+        }
       : judged
 
   return {
@@ -328,6 +341,7 @@ const buildPeerObservation = (
   msSinceProgress: 0,
   enumerationEvents: 0,
   hasKeyExpired: false,
+  hasVolumeKeyUnknown: false,
   hasDriveDisappeared: true,
   hasSecondDriveAgreement: false,
   hasCrossDiscHistory: false,

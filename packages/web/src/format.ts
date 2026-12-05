@@ -467,6 +467,7 @@ export function verdictTone(
     case "enumeration_flap":
     case "drive_disappeared":
     case "key_expired":
+    case "volume_key_unknown":
       return "hardware"
   }
 }

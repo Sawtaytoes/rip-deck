@@ -37,6 +37,13 @@ export type DriveDisconnect = DisconnectPeer & {
    * Absent when unknown.
    */
   jobStartedAtMonoMs?: number
+  /**
+   * This rip's MakeMKV had no decryption key for its disc
+   * (`MSG:3303`), recorded the moment it is known, so the live
+   * alert does not send this bay straight to Reset bay while the
+   * rip is still settling. Never saved with the peers.
+   */
+  hasVolumeKeyUnknown?: boolean
 }
 
 /** The fields that say which disconnect an entry is. */
@@ -526,6 +533,9 @@ export const createDisconnectWindow = ({
                 hasKeyExpired:
                   known.hasKeyExpired === true ||
                   disconnect.hasKeyExpired === true,
+                hasVolumeKeyUnknown:
+                  known.hasVolumeKeyUnknown === true ||
+                  disconnect.hasVolumeKeyUnknown === true,
               }
             : entry,
         )
@@ -587,21 +597,24 @@ export type LostDriveTracker = {
   lostAtMonoMs: number | null
   /** The window already holds this job's expired key. */
   isKeyExpiryRecorded: boolean
+  /** The window already holds this job's missing disc key. */
+  isKeyUnknownRecorded: boolean
 }
 
 export const NO_LOST_DRIVE: LostDriveTracker = {
   lostAtMs: null,
   lostAtMonoMs: null,
   isKeyExpiryRecorded: false,
+  isKeyUnknownRecorded: false,
 }
 
 /**
- * Record a rip's lost drive, and its expired key, the moment its
- * MakeMKV reports them.
+ * Record a rip's lost drive, its expired key, and its missing
+ * disc key, the moment its MakeMKV reports them.
  *
  * The drive is recorded on its first lost-drive line, not when
- * the rip ends, so a sibling that ends first already sees it. An
- * expired key is recorded on that same line, or on the line that
+ * the rip ends, so a sibling that ends first already sees it. A
+ * key fact is recorded on that same line, or on the line that
  * reports it if that comes later, so the tower alert says it at
  * once, before the rip is judged.
  */
@@ -615,10 +628,13 @@ export const trackLostDrive = (input: {
   ) => DriveDisconnect
   isDriveGone: boolean
   hasKeyExpired: boolean
+  hasVolumeKeyUnknown?: boolean
   atMs: number
   monoMs: number
 }): LostDriveTracker => {
   const { tracker } = input
+  const hasVolumeKeyUnknown =
+    input.hasVolumeKeyUnknown === true
 
   if (tracker.lostAtMs === null) {
     if (!input.isDriveGone) return tracker
@@ -626,28 +642,42 @@ export const trackLostDrive = (input: {
     input.window.record({
       ...input.toDisconnect(input.atMs, input.monoMs),
       hasKeyExpired: input.hasKeyExpired,
+      hasVolumeKeyUnknown,
     })
 
     return {
       lostAtMs: input.atMs,
       lostAtMonoMs: input.monoMs,
       isKeyExpiryRecorded: input.hasKeyExpired,
+      isKeyUnknownRecorded: hasVolumeKeyUnknown,
     }
   }
 
-  if (!input.hasKeyExpired || tracker.isKeyExpiryRecorded) {
+  if (
+    (!input.hasKeyExpired || tracker.isKeyExpiryRecorded) &&
+    (!hasVolumeKeyUnknown || tracker.isKeyUnknownRecorded)
+  ) {
     return tracker
   }
 
+  // Both facts only ever turn on, and the window keeps each one
+  // once recorded, so passing the current values is safe.
   input.window.record({
     ...input.toDisconnect(
       tracker.lostAtMs,
       tracker.lostAtMonoMs ?? input.monoMs,
     ),
-    hasKeyExpired: true,
+    hasKeyExpired: input.hasKeyExpired,
+    hasVolumeKeyUnknown,
   })
 
-  return { ...tracker, isKeyExpiryRecorded: true }
+  return {
+    ...tracker,
+    isKeyExpiryRecorded:
+      tracker.isKeyExpiryRecorded || input.hasKeyExpired,
+    isKeyUnknownRecorded:
+      tracker.isKeyUnknownRecorded || hasVolumeKeyUnknown,
+  }
 }
 
 /** The daemon's one window, shared by every rip it runs. */

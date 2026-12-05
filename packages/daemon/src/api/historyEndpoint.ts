@@ -1,9 +1,12 @@
 import { readFile } from "node:fs/promises"
-import type {
-  DiscType,
-  JobFeatureVector,
-  VerdictKind,
+import {
+  type DiscType,
+  type JobFeatureVector,
+  keyFirstVerdictMessage,
+  type VerdictKind,
+  withKeyFirstInstructions,
 } from "@rip-deck/contracts"
+import { HUB_DISCONNECT_KEY_VERDICT_MESSAGE } from "../health/engine.ts"
 import {
   hedged,
   isHealthVerdictPublished,
@@ -410,6 +413,8 @@ type JobJoin = {
   failureReason: string | null
   verdict: VerdictKind
   verdictMessage: string | null
+  /** The seal learned of a peer's expired MakeMKV key. */
+  isPeerKeyExpiredSealed: boolean
   hasLog: boolean
 }
 
@@ -421,6 +426,7 @@ const EMPTY_JOIN: JobJoin = {
   failureReason: null,
   verdict: "unknown",
   verdictMessage: null,
+  isPeerKeyExpiredSealed: false,
   hasLog: false,
 }
 
@@ -559,6 +565,10 @@ const joinJob = async (input: {
       reported === null || reported.message === ""
         ? null
         : reported.message,
+    // Read whatever the gate says: it changes the outcome's own
+    // instruction, which every card shows.
+    isPeerKeyExpiredSealed:
+      saved?.message === HUB_DISCONNECT_KEY_VERDICT_MESSAGE,
     hasLog,
   }
 }
@@ -570,6 +580,11 @@ const buildRipView = (input: {
   outcomeDetail: string
 }): HistoryRipView => {
   const { record, join } = input
+  // A cancel can return before the seal learns of a peer's
+  // expired key; the outcome then puts the key first too.
+  const outcomeDetail = join.isPeerKeyExpiredSealed
+    ? withKeyFirstInstructions(input.outcomeDetail)
+    : input.outcomeDetail
 
   return {
     job_uuid: record.jobUuid,
@@ -593,11 +608,19 @@ const buildRipView = (input: {
     finished_at_ms: record.finishedAtMs,
     duration_ms: join.durationMs,
     outcome_kind: record.outcome.kind,
-    outcome_detail: input.outcomeDetail,
+    outcome_detail: outcomeDetail,
     is_successful: isSuccessful(record),
     failure_reason: join.failureReason,
     verdict: join.verdict,
-    verdict_message: join.verdictMessage,
+    // The outcome may have learned of a peer's expired key after
+    // the verdict was sealed; both then give MakeMKV's key first.
+    verdict_message:
+      join.verdictMessage === null
+        ? null
+        : keyFirstVerdictMessage({
+            message: join.verdictMessage,
+            outcomeDetail,
+          }),
     read_error_count: join.readErrorCount,
     throughput_bytes_per_sec: join.throughputBytesPerSec,
     has_log: join.hasLog,

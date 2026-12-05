@@ -7,9 +7,15 @@ import {
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import {
+  describeVolumeKeyUnknown,
   EMPTY_PROGRESS,
   isAnnounceable,
+  KEY_DATABASE_RESET_INSTRUCTION,
+  KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION,
+  KEY_FIRST_RESET_INSTRUCTION,
   makeVerdict,
+  RESET_BAY_INSTRUCTION,
+  VERDICT_TEMPLATES,
   type Verdict,
 } from "@rip-deck/contracts"
 import {
@@ -21,6 +27,7 @@ import {
   vi,
 } from "vitest"
 import type { ProbedDrive } from "../drives/sysfs.ts"
+import { HUB_DISCONNECT_KEY_VERDICT_MESSAGE } from "../health/engine.ts"
 import {
   refreshHealthGate,
   resetHealthGate,
@@ -50,6 +57,7 @@ import {
   createBayState,
   describeRipOutcome,
   startWatcher,
+  VOLUME_KEY_UNKNOWN_SENTENCE,
   type WatcherHandlers,
 } from "../rip/watcher.ts"
 import { buildArmState } from "./armView.ts"
@@ -534,6 +542,25 @@ describe("the feed", () => {
     // The outcome's own sentence is the evidence, so the fact is
     // kept without being dressed up as structure.
     expect(verdict?.evidence[0]).toContain("Ivanhoe")
+  })
+
+  it("keeps a missing decryption key when a stall timeout won the reason", () => {
+    const harness = createHarness()
+
+    harness.handlers.onBayOutcome?.({
+      ...bayEvent,
+      outcome: {
+        kind: "failed",
+        failureReason: "stall_timeout",
+        hasVolumeKeyUnknown: true,
+        detail: "stall_timeout (exit 0)",
+      },
+    })
+
+    const job = harness.readBay()?.job
+
+    expect(job?.failureReason).toBe("stall_timeout")
+    expect(job?.hasVolumeKeyUnknown).toBe(true)
   })
 
   it("says a failure is a failure without guessing why", () => {
@@ -2007,6 +2034,302 @@ describe("showing the health engine's answer", () => {
     ])
   })
 
+  it("says a missing decryption key once, and keeps where a partial copy went", async () => {
+    await seedCorpus()
+
+    const harness = createHarness({
+      verdicts: storeHolding(
+        makeVerdict("volume_key_unknown", "confirmed", [
+          "MakeMKV reported that the volume key is unknown.",
+        ]),
+      ),
+    })
+
+    harness.handlers.onBayOutcome?.({
+      ...bayEvent,
+      outcome: {
+        kind: "failed",
+        failureReason: "volume_key_unknown",
+        hasVolumeKeyUnknown: true,
+        detail:
+          `${VOLUME_KEY_UNKNOWN_SENTENCE}. Partial output ` +
+          "KEPT at /made-up/incomplete",
+      },
+    })
+
+    const verdict = harness.readBay()?.job?.verdict
+
+    // The message already says it, so the evidence does not
+    // repeat it.
+    expect(verdict?.message).toContain(
+      VOLUME_KEY_UNKNOWN_SENTENCE,
+    )
+    expect(verdict?.evidence).toEqual([
+      "MakeMKV reported that the volume key is unknown.",
+      "Partial output KEPT at /made-up/incomplete",
+    ])
+  })
+
+  it("says it once when a stall timeout won the reason", async () => {
+    await seedCorpus()
+
+    const harness = createHarness({
+      verdicts: storeHolding(
+        makeVerdict("volume_key_unknown", "confirmed", []),
+      ),
+    })
+    const outcome = describeRipOutcome({
+      result: {
+        isSuccessful: false,
+        failureReason: "stall_timeout",
+        titlesSaved: null,
+        readErrorCount: 0,
+        hasDriveDisappeared: false,
+        hasKeyExpired: false,
+        hasVolumeKeyUnknown: true,
+        warnings: [],
+        termination: "stall_timeout",
+        exitCode: 143,
+        observations: createRipObservations(),
+        kernelIoErrorCount: 0,
+        progress: EMPTY_PROGRESS,
+        destinationPath: null,
+        incompletePath: "/made-up/incomplete",
+        hasCollision: false,
+        wrongDriveDevPath: null,
+        verificationFailure: null,
+        stderr: "",
+      },
+      destinationPath: "/made-up",
+    })
+
+    harness.handlers.onBayOutcome?.({
+      ...bayEvent,
+      outcome,
+    })
+
+    const evidence = (
+      harness.readBay()?.job?.verdict.evidence ?? []
+    ).join(" ")
+
+    // The reason that won and the kept copy stay.
+    expect(evidence).toContain("stall_timeout")
+    expect(evidence).toContain("/made-up/incomplete")
+    expect(evidence).not.toContain(
+      VOLUME_KEY_UNKNOWN_SENTENCE,
+    )
+  })
+
+  it.each([
+    ["open", false],
+    ["shut", false],
+    ["open", true],
+    ["shut", true],
+  ] as const)(
+    "names a lone lost drive on the card of a disc with no key (gate %s, late peer key expiry %s)",
+    async (gate, hasPeerKeyExpired) => {
+      // With a late peer: the verdict was sealed as a lone
+      // disconnect, then a peer of the event reported an expired
+      // key while the seal finished, so only the outcome knows.
+      if (gate === "open") await seedCorpus()
+
+      const message = `${describeVolumeKeyUnknown({
+        isDriveLost: true,
+        isKeyExpired: false,
+      })}.`
+      const harness = createHarness({
+        verdicts: storeHolding({
+          ...makeVerdict(
+            "volume_key_unknown",
+            "confirmed",
+            [],
+          ),
+          message,
+        }),
+      })
+      const outcome = describeRipOutcome({
+        result: {
+          isSuccessful: false,
+          failureReason: "volume_key_unknown",
+          titlesSaved: null,
+          readErrorCount: 0,
+          hasDriveDisappeared: true,
+          hasKeyExpired: false,
+          hasVolumeKeyUnknown: true,
+          hasPeerKeyExpired,
+          warnings: [],
+          termination: "exited",
+          exitCode: 0,
+          observations: createRipObservations(),
+          kernelIoErrorCount: 0,
+          progress: EMPTY_PROGRESS,
+          destinationPath: null,
+          incompletePath: null,
+          hasCollision: false,
+          wrongDriveDevPath: null,
+          verificationFailure: null,
+          stderr: "",
+        },
+        destinationPath: "/made-up",
+      })
+
+      harness.handlers.onBayOutcome?.({
+        ...bayEvent,
+        outcome,
+      })
+
+      const verdict = harness.readBay()?.job?.verdict
+      // What the card shows: the message and its lines, or, with
+      // the gate shut, the lines alone.
+      const card = [
+        ...(gate === "open"
+          ? [verdict?.message ?? ""]
+          : []),
+        ...(verdict?.evidence ?? []),
+      ].join(" ")
+
+      expect(verdict?.kind).toBe(
+        gate === "open" ? "volume_key_unknown" : "unknown",
+      )
+      expect(card).toContain("the drive left the USB bus")
+      expect(card).toContain(
+        "then press Reset bay when the drive is back",
+      )
+      expect(card.split("Reset bay").length - 1).toBe(1)
+      expect(
+        card.includes(
+          KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION,
+        ),
+      ).toBe(hasPeerKeyExpired)
+    },
+  )
+
+  it("puts MakeMKV's key first in a sealed lost-drive verdict when a peer's key expired later", async () => {
+    // The verdict was sealed as a plain lost drive, then a peer
+    // of the event reported an expired key before the rip
+    // returned, so only the outcome knows. This is also what the
+    // card shows after a restart.
+    await seedCorpus()
+
+    const harness = createHarness({
+      verdicts: storeHolding(
+        makeVerdict("drive_disappeared", "confirmed", []),
+      ),
+    })
+    const outcome = describeRipOutcome({
+      result: {
+        isSuccessful: false,
+        failureReason: "drive_disappeared",
+        titlesSaved: null,
+        readErrorCount: 0,
+        hasDriveDisappeared: true,
+        hasKeyExpired: false,
+        hasVolumeKeyUnknown: false,
+        hasPeerKeyExpired: true,
+        warnings: [],
+        termination: "exited",
+        exitCode: 1,
+        observations: createRipObservations(),
+        kernelIoErrorCount: 0,
+        progress: EMPTY_PROGRESS,
+        destinationPath: null,
+        incompletePath: null,
+        hasCollision: false,
+        wrongDriveDevPath: null,
+        verificationFailure: null,
+        stderr: "",
+      },
+      destinationPath: "/made-up",
+    })
+
+    harness.handlers.onBayOutcome?.({
+      ...bayEvent,
+      outcome,
+    })
+
+    const verdict = harness.readBay()?.job?.verdict
+    const card = [
+      verdict?.message ?? "",
+      ...(verdict?.evidence ?? []),
+    ].join(" ")
+
+    expect(verdict?.kind).toBe("drive_disappeared")
+    expect(verdict?.message).not.toBe(
+      VERDICT_TEMPLATES.drive_disappeared.message,
+    )
+    expect(verdict?.message).toContain(
+      KEY_FIRST_RESET_INSTRUCTION,
+    )
+    expect(card).not.toContain(RESET_BAY_INSTRUCTION)
+  })
+
+  it.each(["open", "shut"] as const)(
+    "puts MakeMKV's key first in the outcome when the seal learned of a peer's expired key after a cancel (gate %s)",
+    async (gate) => {
+      // The outcome was written before a peer reported its
+      // expired key; the sealed hub verdict knows it. With no
+      // live event, the card must not give two first steps.
+      if (gate === "open") await seedCorpus()
+
+      const harness = createHarness({
+        verdicts: storeHolding({
+          ...makeVerdict("hub_fault", "confirmed", []),
+          message: HUB_DISCONNECT_KEY_VERDICT_MESSAGE,
+        }),
+      })
+      const outcome = describeRipOutcome({
+        result: {
+          isSuccessful: false,
+          failureReason: "volume_key_unknown",
+          titlesSaved: null,
+          readErrorCount: 0,
+          hasDriveDisappeared: true,
+          hasKeyExpired: false,
+          hasVolumeKeyUnknown: true,
+          hasPeerKeyExpired: false,
+          warnings: [],
+          // The child had exited; the cancel ended the wait.
+          termination: "exited",
+          exitCode: 0,
+          observations: createRipObservations(),
+          kernelIoErrorCount: 0,
+          progress: EMPTY_PROGRESS,
+          destinationPath: null,
+          incompletePath: null,
+          hasCollision: false,
+          wrongDriveDevPath: null,
+          verificationFailure: null,
+          stderr: "",
+        },
+        destinationPath: "/made-up",
+      })
+
+      expect(outcome.detail).toContain(
+        KEY_DATABASE_RESET_INSTRUCTION,
+      )
+
+      harness.handlers.onBayOutcome?.({
+        ...bayEvent,
+        outcome,
+      })
+
+      const verdict = harness.readBay()?.job?.verdict
+      const card = [
+        ...(gate === "open"
+          ? [verdict?.message ?? ""]
+          : []),
+        ...(verdict?.evidence ?? []),
+      ].join(" ")
+
+      expect(card).toContain(
+        KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION,
+      )
+      expect(card).not.toContain(
+        KEY_DATABASE_RESET_INSTRUCTION,
+      )
+    },
+  )
+
   it("never lets an open gate produce an announceable verdict", async () => {
     await seedCorpus()
 
@@ -2065,6 +2388,7 @@ describe("showing the health engine's answer", () => {
         readErrorCount: 0,
         hasDriveDisappeared: true,
         hasKeyExpired: false,
+        hasVolumeKeyUnknown: false,
         warnings: [],
         termination: "exited",
         exitCode: 0,

@@ -436,6 +436,14 @@ body {
   max-block-size: 34px;
   overflow: hidden;
 }
+/* Its own line, above the disc's details, so a long hub
+   headline cannot push the way back off the screen. */
+.rip-kiosk-recovery {
+  flex: none;
+  font-size: 15px;
+  line-height: 18px;
+  font-weight: bold;
+}
 .rip-kiosk-disc {
   display: flex;
   gap: 12px;
