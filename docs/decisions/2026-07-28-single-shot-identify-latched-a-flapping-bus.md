@@ -27,7 +27,7 @@ Both are gated so they never over-fire:
 
 ## Context
 
-One slot (a 4K UHD disc) sat `held — not ripped`,
+One slot sat `held — not ripped`,
 "could not read a name off this disc". The disc was fine: a second identify
 seconds later read the label cleanly. Raw `makemkvcon` reads against the
 drive alternated between a clean read (LibreDrive, titles enumerated) and
@@ -63,16 +63,15 @@ flapping bus runs straight past it.
 
 ## Evidence
 
-- On real hardware: `rip-deck rip --slot N --dry-run` twice in seconds — attempt
-  1 "could not read a name", attempt 2 `Name: [BACKUP] <label> - UHD - 4K`.
-- `makemkvcon -r --noscan --cache=1 info dev:/dev/srN` x5: 4 failed to open the
-  device, 1 read the disc cleanly (and reported the drive at a different
-  `/dev/srM` — the node reshuffled mid-test).
-- `dmesg`: `error -71 device not accepting address`, whole tree under the tower's root port (`<root>.*`)
-  re-enumerating; `udevadm` showed several `srN` nodes with shuffled bridge
-  serials.
-- Owner confirmed that the cable setup at the time was not the one used during
-  original testing, in the owner's chat of 2026-07-28.
+- `rip-deck rip --slot N --dry-run` repeated within seconds on a flapping bus:
+  the first attempt reported "could not read a name", and the retry read the
+  label.
+- Repeated `makemkvcon -r --noscan --cache=1 info dev:/dev/srN` runs on the same
+  bus mostly failed to open the device, and the drive could reappear at a
+  different `/dev/srM`.
+- `dmesg`: `error -71 device not accepting address`, with the whole tree under
+  the tower's root port re-enumerating; `udevadm` showed `srN` nodes with
+  shuffled bridge serials.
 
 ## Notes
 

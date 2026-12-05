@@ -51,9 +51,11 @@ asked for one:
 > stuff for Rip Deck that never existed. We were making something to replace ARM.
 > I was wanting it to auto-eject after ripping."* — owner, 2026-07-26
 
-He has since dropped auto-eject-after-ripping, and asked instead for two bulk
-MQTT commands: `open_completed` opens every completed drive, and `close_open`
-closes every open drive, with a human removing discs in between.
+He has since dropped auto-eject-after-ripping. The original requested workflow
+was two bulk MQTT commands: `open_completed` opens every completed drive, and
+`close_open` closes every open drive, with a human removing discs in between.
+These payloads are now aliases for `open_trays` and `close_trays`
+(`LEGACY_COMMAND_ALIASES` in `packages/daemon/src/rip/trayCommand.ts`).
 
 ## Why
 
