@@ -2,6 +2,8 @@ import {
   EMPTY_PROGRESS,
   type Job,
   makeVerdict,
+  VERDICT_TEMPLATES,
+  type VerdictKind,
 } from "@rip-deck/contracts"
 import { describe, expect, it } from "vitest"
 import {
@@ -129,20 +131,16 @@ describe("toLegacyHealth", () => {
       "unknown",
     )
     expect(toLegacyHealth("key_expired")).toBe("unknown")
+    expect(toLegacyHealth("drive_disappeared")).toBe(
+      "unknown",
+    )
   })
 
   it("only ever emits the four legacy values", () => {
-    const kinds = [
-      "ok",
-      "hub_fault",
-      "key_expired",
-      "drive_failing",
-      "enumeration_flap",
-      "disc_scratched",
-      "disc_dirty",
-      "disc_marginal_slow",
-      "unknown",
-    ] as const
+    // Derived, so a new kind cannot be left out.
+    const kinds = Object.keys(
+      VERDICT_TEMPLATES,
+    ) as VerdictKind[]
 
     for (const kind of kinds) {
       expect([

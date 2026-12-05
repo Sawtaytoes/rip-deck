@@ -14,54 +14,60 @@ Keep the active extension's auxiliary power connected. An undervolted repeater c
 
 Bulk tray operations move one motor at a time. Simultaneous motor load on a shared powered hub has disconnected the complete bus during active rips.
 
-### The bank can drop and recover by itself, with no rip running
+### When the whole drive bank drops
 
-The complete drive bank can disconnect and re-enumerate about 20 seconds later
-with nothing reading a disc. Measured 2026-09-07 at 22:45:24, tower idle, no
-`makemkvcon` running.
+If every drive disconnects at once, suspect the shared USB path: the hub, the
+active extension, and their power. Check them in that order.
 
-Do not read a bank drop as a load symptom. The measured record of that evening:
+- A bank drop can happen with no rip running, so do not treat it only as a
+  load symptom.
+- The kernel may log no `over-current` line for it. Do not wait for that line
+  before you suspect power, and do not treat its absence as proof that the
+  power is good.
+- Read the disconnect history with:
 
-| Powered from | To | Duration | Ended by |
-| --- | --- | --- | --- |
-| 20:37:03 | 21:11:20 | 34 m | ESPHome node reset opened the power relay |
-| 22:30:16 | 22:45:24 | 15 m | Unexplained bank drop, recovered at 22:45:44 |
-| 22:45:44 | 01:26:16+ | 2 h 40 m and counting | still up |
+  ```bash
+  dmesg -T | grep -E 'usb [0-9]+-[0-9.]+: (USB disconnect|new)'
+  ```
 
-Four concurrent rips ran during the first window and none during the other two.
-The unexplained drop happened in the window with no rips. The 650 W PSU has ample
-5 V capacity, so drive load is not the mechanism.
+- One physical USB 3 hub enumerates twice: once on a High Speed bus and once on
+  a SuperSpeed bus, with the same port numbers below each root port (for
+  example `1-4.2` and `2-4.2`). A drop of the whole hub takes both. The kernel
+  links each port to its companion on the other bus with a `peer` symlink under
+  `/sys/bus/usb/devices`.
+- If the hub or the extension takes power from more than one source, the
+  sources can interact. Before you remove one, check what else depends on it.
 
-**No over-current is ever logged.** Zero `over-current` lines appear in a 30 hour
-kernel buffer that contains both bank drops. Do not wait for that signature
-before believing a power fault, and do not treat its absence as proof the supply
-is healthy.
+### A drop during a rip is reported as a lost drive, not as damaged discs
 
-Read the history with:
+When a drive leaves the bus mid-rip, MakeMKV's reads fail with
+`Posix error - No such device` (ENODEV) or
+`Posix error - No such device or address` (ENXIO). Rip Deck does not count those lines as read
+errors and does not use their offsets to judge the disc. The rip fails with
+`drive_disappeared`. The bay says the drive left the USB bus, the disc is not
+at fault, and Reset bay rips it again. Before this rule, a hub reset during
+several rips was reported as scratched discs and disc read errors.
 
-```bash
-dmesg -T | grep -E 'usb (1|2)-2\.3: (USB disconnect|new)'
-```
+One time, 30 seconds, governs how the drives of one hub drop are grouped:
 
-Both controllers appear because one physical USB 3 hub enumerates twice, as
-`1-2.3` at high speed and `2-2.3` at SuperSpeed. A genuine bank drop takes both.
+- **The tower alert groups drives for 30 seconds from the first drop.** A drive
+  joins an event when it is in the same physical hub, left at most 30 seconds
+  after the event's first drop, and its rip had started at or before that drop. The
+  tower shows one alert per event that names every bay. A bay's next rip,
+  after Reset bay, starts after the drop, so it never joins that event.
+- **Each lost-drive rip waits until its event is closed.** It is judged once
+  the monotonic clock is past 30 seconds after its drive left. Its event
+  closes no later than that, so every drive of the event is recorded, and it
+  is judged with the same drives the alert names. Two or more drives give
+  `hub_fault`. Until then, its card shows the rip as running. A cancel stops
+  the rip at once, but its verdict still waits for the event to close. A
+  daemon stop ends the wait, and the rip is judged with the drives recorded
+  by then.
 
-### Two 5 V sources feed the hub, and the NAS feed cannot simply be removed
-
-The active USB extension is powered from the NAS USB 3 port **and** from the
-chassis PSU through a 24-pin adapter. The owner's hypothesis for the unexplained
-drop is that the two rails interact: the previous extension needed external power
-only, and this one also draws from the NAS.
-
-**The NAS feed is load-bearing, not an accident.** The Onno 24-pin PSU adapter
-appears to have no standby power on its USB port, so the backfeed from the NAS is
-what keeps the M5Stack Atom Lite alive while the PSU is off. Cut it and the
-controller dies whenever the tower is off, which leaves nothing able to turn the
-tower on. Any change to this power path has to keep the controller powered in the
-tower's off state.
-
-This is recorded as an open hypothesis. It is not confirmed, and 2 h 40 m of idle
-stability followed the one drop.
+A drive on the hub's High Speed side and one on its SuperSpeed side count as one
+hub when the kernel's `peer` links confirm it. Each rip reads those links when
+it starts, while the hub is still present. See the
+[lost-drive decision](decisions/2026-12-04-a-drive-that-leaves-the-usb-bus-is-not-a-disc-fault.md).
 
 ## Kernel counters
 

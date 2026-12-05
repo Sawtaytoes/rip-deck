@@ -1,4 +1,5 @@
 import {
+  type DisconnectPeer,
   HEALTH_FEATURE_SCHEMA_VERSION,
   HEALTH_THRESHOLDS,
   hubChainOf,
@@ -10,6 +11,8 @@ import type { DriveBaseline } from "./baseline.ts"
 import {
   type DriveObservation,
   evaluateHealth,
+  HUB_DISCONNECT_KEY_MESSAGE,
+  HUB_DISCONNECT_MESSAGE,
 } from "./engine.ts"
 import { copyStageIoErrorDelta } from "./featureVector.ts"
 import { isHealthVerdictPublished } from "./publish.ts"
@@ -38,15 +41,18 @@ import { isHealthVerdictPublished } from "./publish.ts"
  *
  * ## What this evaluation can and cannot conclude
  *
- * It is ONE drive's job, judged after the fact, so three of the
- * engine's verdicts are structurally out of reach here and that
- * is correct rather than a gap:
+ * It is ONE drive's job, judged after the fact, so some of the
+ * engine's verdicts are out of reach here and that is correct
+ * rather than a gap:
  *
- *  - **`hub_fault`** needs `hubCorrelationMinDrives` (2) drives
- *    collapsing together. One observation can never satisfy it.
- *    A hub fault is a cross-drive judgement and there is no
- *    cross-drive store yet, so inferring one from a single bay
- *    would be a guess wearing a `confirmed` badge.
+ *  - **`hub_fault` from collapse** needs
+ *    `hubCorrelationMinDrives` (2) drives collapsing together,
+ *    and there is no cross-drive store of collapses. A lost
+ *    drive is the exception: `evidence.disconnectPeers` carries
+ *    the other drives that left the bus at about the same time
+ *    (`disconnectWindow.ts`), and two or more distinct drives
+ *    under one hub give `hub_fault`. A lost drive with no peers
+ *    gets `drive_disappeared`.
  *  - **`drive_failing`** needs cross-disc history, and
  *    **`enumeration_flap`** needs enumeration events. Neither is
  *    recorded in the corpus, so both are passed as "no evidence"
@@ -114,8 +120,36 @@ export type JobEvidence = {
    * name a pattern rather than by guessing one.
    */
   errorLbas?: number[]
-  /** MakeMKV reported an expired or invalid key (D8). */
+  /**
+   * MakeMKV reported an expired or invalid key (D8).
+   *
+   * Optional, because the sealed vector already says so: absent,
+   * it is read from `outcome.hasKeyExpired`, and then from
+   * `outcome.failureReason` for older rows. The live rip passes
+   * nothing, so a replay of a saved vector judges the key the
+   * same way the live rip did.
+   */
   hasKeyExpired?: boolean
+  /**
+   * The drive left the USB bus during the rip.
+   *
+   * Optional, because the sealed vector already says so: absent,
+   * it is read from `outcome.hasDriveDisappeared`, which holds
+   * even when a higher-ranked reason such as `stall_timeout` won,
+   * and then from `outcome.failureReason` for older rows. One
+   * source for the rip and the engine, so a replay of a saved
+   * vector gets the same answer the live rip did.
+   */
+  hasDriveDisappeared?: boolean
+  /**
+   * Other drives that left the USB bus with this one, from
+   * `disconnectWindow.ts`. Read only when this drive left too.
+   * Two or more distinct drives under one hub are one hub fault,
+   * not several lost drives. Optional: absent, it is read from
+   * `outcome.disconnectPeers`, which the live rip saves, so a
+   * replay reaches the same verdict.
+   */
+  disconnectPeers?: DisconnectPeer[]
   /**
    * The drive's USB port path.
    *
@@ -126,6 +160,13 @@ export type JobEvidence = {
    * correlation) instead of to a wrong one.
    */
   usbPortPath?: string
+  /**
+   * This drive's hubs as physical hubs, so a drive on a USB 3
+   * hub's High Speed side and one on its SuperSpeed side share
+   * it. Optional: absent, it is read from
+   * `outcome.physicalHubChain`, then from the port path.
+   */
+  physicalHubChain?: string[]
   /** This drive's earned throughput baseline, when one exists. */
   baseline?: DriveBaseline | null
 }
@@ -160,7 +201,10 @@ export const buildDriveObservation = (input: {
 
   return {
     driveId: vector.driveId,
-    hubChain: hubChainOf(usbPortPath),
+    hubChain:
+      evidence.physicalHubChain ??
+      vector.outcome.physicalHubChain ??
+      hubChainOf(usbPortPath),
     recentThroughput:
       throughput === null ? [] : [throughput],
     avgMsPerRead: vector.avgMsPerReadP50,
@@ -171,7 +215,14 @@ export const buildDriveObservation = (input: {
     // value the engine's flap check already treats as such,
     // and it is the only honest thing to pass.
     enumerationEvents: 0,
-    hasKeyExpired: evidence.hasKeyExpired ?? false,
+    hasKeyExpired:
+      evidence.hasKeyExpired ??
+      vector.outcome.hasKeyExpired ??
+      vector.outcome.failureReason === "key_expired",
+    hasDriveDisappeared:
+      evidence.hasDriveDisappeared ??
+      vector.outcome.hasDriveDisappeared ??
+      vector.outcome.failureReason === "drive_disappeared",
     // Both require cross-job memory that does not exist. False
     // means "nothing agrees with this yet", which keeps disc
     // verdicts at `suspected` — the conservative side.
@@ -205,8 +256,23 @@ export const evaluateJobHealth = (input: {
     baselines.set(baseline.driveId, baseline)
   }
 
+  // Only a lost drive is correlated, and only with other lost
+  // drives. A peer is a bare "this drive left" fact: it carries
+  // no key, errors, or throughput, so it can change this drive's
+  // verdict only to `hub_fault`.
+  const savedPeers = observation.hasDriveDisappeared
+    ? (
+        input.evidence?.disconnectPeers ??
+        vector.outcome.disconnectPeers ??
+        []
+      ).filter(
+        (peer) => peer.driveId !== observation.driveId,
+      )
+    : []
+  const peers = savedPeers.map(buildPeerObservation)
+
   const result = evaluateHealth({
-    observations: [observation],
+    observations: [observation, ...peers],
     baselines,
     // The shallowest node above this drive. Unused with a single
     // observation — `findFaultyHub` needs two collapsed drives
@@ -216,9 +282,20 @@ export const evaluateJobHealth = (input: {
       observation.hubChain[0] ?? observation.driveId,
   })
 
-  const verdict = result.verdictsByDriveId.get(
+  const judged = result.verdictsByDriveId.get(
     observation.driveId,
   )
+
+  // A peer's expired key is not this drive's, so it cannot make
+  // this verdict `key_expired`. It does block Reset bay for every
+  // bay of the event, so the hub verdict says to refresh the key
+  // first, as the tower alert does.
+  const verdict =
+    judged?.kind === "hub_fault" &&
+    judged.message === HUB_DISCONNECT_MESSAGE &&
+    savedPeers.some((peer) => peer.hasKeyExpired === true)
+      ? { ...judged, message: HUB_DISCONNECT_KEY_MESSAGE }
+      : judged
 
   return {
     schemaVersion: HEALTH_FEATURE_SCHEMA_VERSION,
@@ -236,6 +313,25 @@ export const evaluateJobHealth = (input: {
     thresholds: HEALTH_THRESHOLDS,
   }
 }
+
+/** A drive that left the bus, and nothing else known about it. */
+const buildPeerObservation = (
+  peer: DisconnectPeer,
+): DriveObservation => ({
+  driveId: peer.driveId,
+  hubChain:
+    peer.physicalHubChain ?? hubChainOf(peer.usbPortPath),
+  recentThroughput: [],
+  avgMsPerRead: null,
+  ioErrorDelta: 0,
+  errorLbas: [],
+  msSinceProgress: 0,
+  enumerationEvents: 0,
+  hasKeyExpired: false,
+  hasDriveDisappeared: true,
+  hasSecondDriveAgreement: false,
+  hasCrossDiscHistory: false,
+})
 
 /**
  * The engine answered for nobody. Unreachable, see above — and

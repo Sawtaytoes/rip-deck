@@ -329,3 +329,125 @@ export const readScsiGenericPath = async (
     return null
   }
 }
+
+const USB_DEVICES = "/sys/bus/usb/devices"
+
+/**
+ * The hub or device path a sysfs port directory leads to.
+ *
+ * `usb1-port5` is port 5 of bus 1's root hub, so `1-5`;
+ * `1-5-port2` is port 2 of the hub at `1-5`, so `1-5.2`.
+ */
+export const portPathFromPortName = (
+  portName: string,
+): string | null => {
+  const matched = portName.match(/^(.+)-port(\d+)$/)
+
+  if (matched === null) return null
+
+  const [, owner, port] = matched
+  const rootBus = owner.match(/^usb(\d+)$/)
+
+  return rootBus === null
+    ? `${owner}.${port}`
+    : `${rootBus[1]}-${port}`
+}
+
+/** The sysfs directory of the port that `portPath` hangs off. */
+const findPortDir = async (
+  portPath: string,
+  root: string,
+): Promise<string | null> => {
+  const lastDot = portPath.lastIndexOf(".")
+
+  if (lastDot === -1) {
+    const matched = portPath.match(/^(\d+)-(\d+)$/)
+
+    if (matched === null) return null
+
+    const [, bus, port] = matched
+
+    return join(
+      root,
+      `usb${bus}`,
+      `${bus}-0:1.0`,
+      `usb${bus}-port${port}`,
+    )
+  }
+
+  const parent = portPath.slice(0, lastDot)
+  const port = portPath.slice(lastDot + 1)
+
+  // A hub has one interface, `<parent>:<config>.0`, and its
+  // ports live under it.
+  const entries = await readdir(join(root, parent)).catch(
+    () => [] as string[],
+  )
+  const hubInterface = entries.find(
+    (entry) =>
+      entry.startsWith(`${parent}:`) &&
+      entry.endsWith(".0"),
+  )
+
+  return hubInterface === undefined
+    ? null
+    : join(
+        root,
+        parent,
+        hubInterface,
+        `${parent}-port${port}`,
+      )
+}
+
+/** The port path that `portPath`'s port is linked to by `peer`. */
+const readPeerPortPath = async (
+  portPath: string,
+  root: string,
+): Promise<string | null> => {
+  const portDir = await findPortDir(portPath, root)
+
+  if (portDir === null) return null
+
+  try {
+    return portPathFromPortName(
+      basename(await realpath(join(portDir, "peer"))),
+    )
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The hubs above a drive as physical hubs, root first.
+ *
+ * A USB 3 hub enumerates twice, as a High Speed hub on one bus
+ * and a SuperSpeed hub on another, and the kernel links each
+ * port to its companion with a `peer` symlink. A hub counts as
+ * one physical hub with its companion only when the two links
+ * point at each other; it is then named by both paths, sorted and
+ * joined with "/". Any other hub keeps its own path, so an
+ * unreadable link can only keep two drives apart, never join
+ * them wrongly.
+ *
+ * Read when the rip starts, while the drive and its hubs are
+ * still present: after a hub drops, its ports are gone too.
+ */
+export const readPhysicalHubChain = async (
+  usbPortPath: string,
+  root: string = USB_DEVICES,
+): Promise<string[]> =>
+  Promise.all(
+    hubChainOf(usbPortPath).map(async (hub) => {
+      const companion = await readPeerPortPath(hub, root)
+
+      if (companion === null || companion === hub)
+        return hub
+
+      const isMutual =
+        (await readPeerPortPath(companion, root)) === hub
+
+      return isMutual
+        ? [hub, companion].sort().join("/")
+        : hub
+    }),
+  )

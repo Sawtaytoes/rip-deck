@@ -4,7 +4,7 @@ Status: Accepted
 Date: 2026-08-27
 Type: Rip outcome / verdict model
 Supersedes: —
-Superseded by: `2026-08-29-a-failed-backup-carries-no-completed-copy-warning.md` (failed-run warning clause only)
+Superseded by: `2026-08-29-a-failed-backup-carries-no-completed-copy-warning.md` (failed-run warning clause only); `2026-12-04-a-drive-that-leaves-the-usb-bus-is-not-a-disc-fault.md` (a "No such device" line is not a read error, and a backup made while the drive was gone fails)
 
 ## Decision
 

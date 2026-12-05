@@ -465,6 +465,7 @@ export function verdictTone(
     case "hub_fault":
     case "drive_failing":
     case "enumeration_flap":
+    case "drive_disappeared":
     case "key_expired":
       return "hardware"
   }

@@ -192,6 +192,7 @@ const KNOWN_KINDS: ReadonlySet<VerdictKind> =
     "key_expired",
     "drive_failing",
     "enumeration_flap",
+    "drive_disappeared",
     "disc_scratched",
     "disc_dirty",
     "disc_read_error",

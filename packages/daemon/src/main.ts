@@ -9,6 +9,7 @@ import { createTowerStore } from "./api/snapshot.ts"
 import { createTowerFeed } from "./api/towerFeed.ts"
 import type { WebAssets } from "./api/webAssets.ts"
 import { loadDriveRegistry } from "./drives/registry.ts"
+import { sharedDisconnectWindow } from "./health/disconnectWindow.ts"
 import {
   HEALTH_TUNING_MIN_JOB_COUNT,
   refreshHealthGate,
@@ -312,6 +313,20 @@ export const runWatch = async (
   // wedged drive freeze the dashboard for all nine bays.
   const store = createTowerStore()
 
+  // A disconnect event stays whole while any of its jobs is still
+  // on a bay, so its tower alert lasts until the last affected bay
+  // is reset. Read from the same memory the API serves.
+  sharedDisconnectWindow.setShownJobIdsReader(
+    () =>
+      new Set(
+        store
+          .readSnapshot()
+          .bays.flatMap((bay) =>
+            bay.job === null ? [] : [bay.job.id],
+          ),
+      ),
+  )
+
   // The API is brought up BEFORE the watcher exists, deliberately
   // — a port already in use should be reported before nine bays
   // start moving — so the tray runner cannot be passed by value.
@@ -341,6 +356,10 @@ export const runWatch = async (
         : {
             ...store.readSnapshot(),
             loadedDiscs: runningWatcher.getLoadedDiscs(),
+            // Drives that left the bus together. An observed fact
+            // the tower alert shows whatever the publish gate says.
+            disconnectEvents:
+              sharedDisconnectWindow.listEvents(),
           },
     port: readApiPort(process.env),
     host: API_BIND_HOST,

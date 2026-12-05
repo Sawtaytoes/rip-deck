@@ -112,6 +112,7 @@ export const toLegacyHealth = (
     case "hub_fault":
     case "drive_failing":
     case "enumeration_flap":
+    case "drive_disappeared":
     case "key_expired":
     case "disc_read_error":
     case "unknown":

@@ -65,3 +65,63 @@ export const SharedWithTower: Story = {
     message: "Part of the tower-wide problem above.",
   },
 }
+
+/**
+ * A published hub verdict that defers to the banner. The banner
+ * names the hub; the card keeps this bay's own lines: its way
+ * back and where its partial copy was kept.
+ */
+export const SharedHubWithOwnLines: Story = {
+  args: {
+    verdict: "hub_fault",
+    confidence: "suspected",
+    isShared: true,
+    message:
+      "Several drives on the same USB hub left the USB bus together.",
+    evidence: [
+      "2 drives under 6-3.1.2 left the USB bus during their rips.",
+      "The drive left the USB bus during the rip, so the rip " +
+        "stopped. The disc is not at fault. Press Reset bay to " +
+        "rip it again. Partial output KEPT at /made-up/incomplete",
+    ],
+  },
+}
+
+/**
+ * A bay of a shared disconnect whose key had also expired. It does
+ * not defer to the banner: the banner is about the hub, and this
+ * bay cannot rip again until the key is refreshed.
+ */
+export const ExpiredKeyInSharedEvent: Story = {
+  args: {
+    verdict: "key_expired",
+    confidence: "suspected",
+    message:
+      "MakeMKV's key has expired. Every rip will fail until it is refreshed.",
+    evidence: [
+      "MakeMKV reported an expired or invalid key.",
+    ],
+  },
+}
+
+/**
+ * The same bay with the publish gate shut. It points at the banner
+ * and keeps its own outcome sentence, as the rip writes it: the
+ * drive left, and the way back names the key first.
+ */
+export const SharedWithKeyWhileGateShut: Story = {
+  args: {
+    verdict: "unknown",
+    confidence: "suspected",
+    isShared: true,
+    message:
+      "Not enough information to judge this rip yet.",
+    evidence: [
+      "stall_timeout (exit 143). The drive left the USB bus " +
+        "during the rip, so the rip stopped. The disc is not at " +
+        "fault. MakeMKV's key has expired: refresh it first, then " +
+        "press Reset bay to rip it again. Partial output KEPT at " +
+        "/made-up/incomplete",
+    ],
+  },
+}

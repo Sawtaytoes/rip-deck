@@ -878,7 +878,15 @@ const buildShowcase = (): RipDeckState =>
     ],
   })
 
-/** One bay per verdict kind — every card the UI must render. */
+/**
+ * One LIVE bay per verdict kind that can arrive mid-rip.
+ *
+ * Nine bays, the tower's own count, so not every kind fits:
+ * `disc_read_error` and `drive_disappeared` are judged when a rip
+ * ENDS, which this scenario of running rips cannot show. The
+ * daemon's `verdicts` fixture carries every kind, and
+ * `RipCard.test.tsx` renders the failed lost-drive bay.
+ */
 const buildVerdicts = (): RipDeckState => {
   const kinds: VerdictKind[] = [
     "ok",

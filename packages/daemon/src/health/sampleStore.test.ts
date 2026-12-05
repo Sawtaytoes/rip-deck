@@ -150,6 +150,7 @@ const computed: ComputedJobVerdict = {
     msSinceProgress: 600_000,
     enumerationEvents: 0,
     hasKeyExpired: false,
+    hasDriveDisappeared: false,
     hasSecondDriveAgreement: false,
     hasCrossDiscHistory: false,
   },

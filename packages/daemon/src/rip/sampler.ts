@@ -249,7 +249,21 @@ export type RunningSampler = {
   stop: (
     outcome: JobFeatureOutcome,
     judge?: JobJudge,
+    final?: {
+      /**
+       * MakeMKV's read-error count when the child exited. The
+       * last sample may predate the last error.
+       */
+      readErrorCount: number
+    },
   ) => Promise<JobFeatureVector>
+  /**
+   * Stop taking samples now, and end the job's time here, but
+   * do not seal yet. For the moment the rip's child exits: the
+   * work after it (a structure check, a settle wait) reads
+   * nothing from the drive and must not add rows to the job.
+   */
+  freeze: () => void
   getSampleCount: () => number
 }
 
@@ -338,6 +352,10 @@ export const startSampler = (
         const { counters, isReadTimedOut } =
           await firstValueFrom(counterReading$)
 
+        // Frozen or stopped while the read was out: the job's
+        // time has ended, so this reading is not part of it.
+        if (isStopped) return null
+
         // Read AFTER the counters, so the two halves of a row
         // describe the same instant as closely as they can.
         const atMs = deps.now()
@@ -391,17 +409,27 @@ export const startSampler = (
     )
     .subscribe()
 
+  let frozenAtMs: number | null = null
+
   return {
     sampleNow,
     getSampleCount: () => features.sampleCount,
-    stop: async (outcome, judge) => {
+    freeze: () => {
+      if (frozenAtMs !== null) return
+
+      isStopped = true
+      subscription.unsubscribe()
+      frozenAtMs = deps.now()
+    },
+    stop: async (outcome, judge, final) => {
       isStopped = true
       subscription.unsubscribe()
 
       const measured = buildJobFeatureVector({
         accumulator: features,
-        endedAtMs: deps.now(),
+        endedAtMs: frozenAtMs ?? deps.now(),
         outcome,
+        finalReadErrorCount: final?.readErrorCount,
       })
 
       // A judging fault costs the verdict, never the rip. Same

@@ -603,6 +603,8 @@ const runRip = async (flags: string[]) => {
       isolation,
       eventLog,
       signal: controller.signal,
+      // Ctrl-C ends this process too, so it also ends the wait.
+      shutdownSignal: controller.signal,
     },
     {
       onSpawn: (claim) =>

@@ -8,10 +8,12 @@ import {
   stat,
 } from "node:fs/promises"
 import { basename, join } from "node:path"
-import type {
-  DiscType,
-  FailureReason,
-  JobProgress,
+import {
+  type DiscType,
+  type FailureReason,
+  type JobProgress,
+  KEY_FIRST_RESET_INSTRUCTION,
+  RESET_BAY_INSTRUCTION,
 } from "@rip-deck/contracts"
 import {
   catchError,
@@ -130,7 +132,11 @@ import {
   type RipHistoryRecord,
   ripHistoryPath,
 } from "./ripHistory.ts"
-import { type RipJobResult, runRipJob } from "./ripJob.ts"
+import {
+  type RipJobResult,
+  runRipJob,
+  waitForDetachedSeals,
+} from "./ripJob.ts"
 import { waitForSettledMedia } from "./settle.ts"
 import {
   type EjectCommand,
@@ -1227,6 +1233,12 @@ export type BayRipInput = {
   explicitName?: string | null
   config: WatcherConfig
   signal: AbortSignal
+  /**
+   * Fires when the daemon stops. A rip that lost its drive is
+   * then judged at once rather than when its event closes, so
+   * no wait outlives the daemon.
+   */
+  shutdownSignal?: AbortSignal
   isKeepTryingRequested?: () => boolean
   /**
    * Every liveness reading the ripper's watchdog takes.
@@ -1587,6 +1599,7 @@ const ripWithMakemkv = async (context: {
       cacheMb: config.ripCacheMb,
       eventLog,
       signal: input.signal,
+      shutdownSignal: input.shutdownSignal,
       isKeepTryingRequested: input.isKeepTryingRequested,
     },
     {
@@ -1608,6 +1621,37 @@ const ripWithMakemkv = async (context: {
       result.destinationPath ?? config.destinationRoot,
   })
 }
+
+/**
+ * Appended when a termination or a prompt won the reason of a
+ * rip whose key had also expired, so the card never advises a
+ * new rip that cannot work. No final period, like the sentence
+ * below.
+ */
+export const KEY_EXPIRED_SENTENCE =
+  "MakeMKV also reported an expired or invalid key. Every rip " +
+  "will fail until the key is refreshed"
+
+/**
+ * The outcome sentence of a rip whose drive left the USB bus.
+ *
+ * The same three facts as the `drive_disappeared` verdict: what
+ * happened, that the disc is not at fault, and the way back. No
+ * final period, like every other outcome sentence, because the
+ * partial-output sentence may follow it.
+ */
+export const DRIVE_DISAPPEARED_SENTENCE =
+  "The drive left the USB bus during the rip, so the rip " +
+  `stopped. The disc is not at fault. ${RESET_BAY_INSTRUCTION}`
+
+/**
+ * The same sentence when MakeMKV's key had also expired. The
+ * drive loss is still a fact worth saying, but a new rip fails
+ * until the key is refreshed, so the way back is the key first.
+ */
+export const DRIVE_DISAPPEARED_KEY_FIRST_SENTENCE =
+  "The drive left the USB bus during the rip, so the rip " +
+  `stopped. The disc is not at fault. ${KEY_FIRST_RESET_INSTRUCTION}`
 
 /**
  * The rip's own result, as the bay latches it.
@@ -1652,10 +1696,40 @@ export const describeRipOutcome = (input: {
     )
   }
 
-  const readErrorCount = Math.max(
-    result.readErrorCount,
-    result.kernelIoErrorCount,
-  )
+  // A lost drive is the exception. The kernel logs I/O errors
+  // while it tears the device down, and those are not the disc
+  // refusing a sector, so the bay shows only the read errors
+  // MakeMKV attributed to the disc. The kernel count stays in the
+  // feature vector as a diagnostic.
+  //
+  // `hasDriveDisappeared` rather than the reason: the stall
+  // watchdog or a prompt can win the reason for a rip whose drive
+  // had already gone, and the teardown errors are just as
+  // unrelated to the disc then.
+  const hasDriveDisappeared =
+    result.hasDriveDisappeared ||
+    result.failureReason === "drive_disappeared"
+
+  // The observed key state, not only the reason: a termination
+  // or a prompt can win the reason on a rip whose key had also
+  // expired, and the health engine reads the same fact.
+  const hasKeyExpired =
+    result.hasKeyExpired ||
+    result.failureReason === "key_expired"
+
+  // Always said, whatever won the reason. With an expired key
+  // the way back is the key first: every rip fails until it is
+  // refreshed, so "rip it again" alone would be wrong advice.
+  const driveLossSentence = hasKeyExpired
+    ? DRIVE_DISAPPEARED_KEY_FIRST_SENTENCE
+    : DRIVE_DISAPPEARED_SENTENCE
+
+  const readErrorCount = hasDriveDisappeared
+    ? result.readErrorCount
+    : Math.max(
+        result.readErrorCount,
+        result.kernelIoErrorCount,
+      )
 
   if (result.isSuccessful) {
     return {
@@ -1692,11 +1766,27 @@ export const describeRipOutcome = (input: {
     kind: "failed",
     failureReason: result.failureReason ?? "unknown",
     detail:
-      `${result.failureReason}` +
-      (result.exitCode === 0
-        ? " (makemkvcon exited 0 — the silent-success case " +
-          "ARM reports as a completed rip)"
-        : ` (exit ${String(result.exitCode)})`) +
+      // The bay card falls back to this sentence when no health
+      // verdict is shown (the gate is shut, or no verdict file
+      // was written), so a lost drive is explained here in the
+      // words the verdict uses, not as a reason code and an
+      // exit-code note about a silent success.
+      (result.failureReason === "drive_disappeared"
+        ? driveLossSentence
+        : `${result.failureReason}` +
+          (result.exitCode === 0
+            ? " (makemkvcon exited 0 — the silent-success case " +
+              "ARM reports as a completed rip)"
+            : ` (exit ${String(result.exitCode)})`) +
+          // Another reason won, but the drive had gone, or the key
+          // had expired. The drive-loss sentence names the key
+          // when it expired too, so it is said alone.
+          (hasDriveDisappeared
+            ? `. ${driveLossSentence}`
+            : result.failureReason !== "key_expired" &&
+                hasKeyExpired
+              ? `. ${KEY_EXPIRED_SENTENCE}`
+              : "")) +
       // What the structural check actually saw. `empty_output`
       // alone is the same word for "the destination is not
       // there", "this is a file with no ISO9660 signature" and
@@ -3313,6 +3403,7 @@ export const startWatcher = (
             explicitName: dispatch.explicitName,
             config: input.config,
             signal: dispatch.controller.signal,
+            shutdownSignal: shutdown.signal,
             isKeepTryingRequested: () =>
               bays.get(driveId)?.isKeepTryingRequested ??
               false,
@@ -5721,6 +5812,10 @@ export const startWatcher = (
       const refused = await releaseStuckTrays()
 
       await dispatchesSettled
+
+      // And the verdicts of rips cancelled earlier, whose waits
+      // the shutdown above has ended.
+      await waitForDetachedSeals()
 
       // The rips have landed, so no bay is `ripping` any more.
       if (refused.size > 0) await releaseStuckTrays(refused)

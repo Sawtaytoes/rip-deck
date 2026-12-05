@@ -94,11 +94,12 @@ const measureTree = async (
  *  - **DVD** — a single decrypted **ISO image file** at that
  *    exact path, with no extension and no directory anywhere.
  *
- * Measured on the live tower 2026-08-26. Bay 6 rode to
+ * Measured on the live tower (size and label made up here). One
+ * bay rode to
  * `MSG:5070 "Backup done"` and left
- * `.rip-deck-incomplete-68fa9004-…` as an 8,203,894,784-byte
+ * `.rip-deck-incomplete-00000000-…` as an 8,000,000,000-byte
  * regular file which `file(1)` reads as
- * `UDF filesystem data (version 1.5) 'TEENAGE_MUTANT_NINJA_TURTLE_V6'`
+ * `UDF filesystem data (version 1.5) 'DVD_VOLUME_LABEL'`
  * and which loop-mounts with an intact `VIDEO_TS`. The rip was
  * perfect. This function called it `empty_output`, because it
  * looked for a `VIDEO_TS` **directory** inside a path that was
