@@ -243,6 +243,7 @@ export function HostSection({
         alerts: bannerAlerts,
         driveId: rip.drive_id,
         verdict: rip.verdict,
+        hasVolumeKeyUnknown: rip.has_volume_key_unknown,
       })}
       now={now}
       layout={cardLayout}

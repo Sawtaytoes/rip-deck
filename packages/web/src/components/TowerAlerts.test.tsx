@@ -165,6 +165,36 @@ describe("drives that left the bus together", () => {
     ).toBe(false)
   })
 
+  it("never has a card defer when its disc had no decryption key", () => {
+    // Its card says to update the key database before Reset bay,
+    // with the publish gate open (`hub_fault`) or shut
+    // (`unknown`), and also when a stall timeout won its reason,
+    // so it must not shrink to a pointer.
+    const alerts = [eventAlert(["usb-a", "usb-b"])]
+
+    for (const verdict of [
+      "hub_fault",
+      "unknown",
+    ] as const) {
+      expect(
+        getIsCardDeferredToBanner({
+          alerts,
+          driveId: "usb-a",
+          verdict,
+          hasVolumeKeyUnknown: true,
+        }),
+      ).toBe(false)
+      expect(
+        getIsCardDeferredToBanner({
+          alerts,
+          driveId: "usb-b",
+          verdict,
+          hasVolumeKeyUnknown: false,
+        }),
+      ).toBe(true)
+    }
+  })
+
   it("never tells a key-expired card in the event to retry in another drive", () => {
     // The bay keeps its own key verdict beside the banner. An
     // expired key fails every rip in every drive, so another drive
@@ -182,6 +212,26 @@ describe("drives that left the bus together", () => {
 
     expect(
       screen.getByText(/Every rip will fail/),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText(/retry in another drive/),
+    ).not.toBeInTheDocument()
+  })
+
+  it("never tells a disc with no decryption key to retry in another drive", () => {
+    // The key database has no key for this disc, so every drive
+    // fails it the same way.
+    render(
+      <VerdictBadge
+        confidence="suspected"
+        evidence={[]}
+        message="MakeMKV does not have this disc's decryption key, so it could not decrypt the video. The disc is not at fault. Update the key database, then press Reset bay."
+        verdict="volume_key_unknown"
+      />,
+    )
+
+    expect(
+      screen.getByText(/Update the key database/),
     ).toBeInTheDocument()
     expect(
       screen.queryByText(/retry in another drive/),

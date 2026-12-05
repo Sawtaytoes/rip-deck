@@ -519,6 +519,10 @@ const readOutcome = (outcome: BayOutcome): BayOutcome => {
     typeof outcome.readErrorCount === "number"
       ? outcome.readErrorCount
       : undefined
+  const keyUnknown =
+    outcome.hasVolumeKeyUnknown === true
+      ? { hasVolumeKeyUnknown: true }
+      : {}
 
   return warnings.length === 0
     ? {
@@ -530,6 +534,7 @@ const readOutcome = (outcome: BayOutcome): BayOutcome => {
         ...(readErrorCount === undefined
           ? {}
           : { readErrorCount }),
+        ...keyUnknown,
       }
     : {
         kind: outcome.kind,
@@ -540,6 +545,7 @@ const readOutcome = (outcome: BayOutcome): BayOutcome => {
         ...(readErrorCount === undefined
           ? {}
           : { readErrorCount }),
+        ...keyUnknown,
         warnings,
       }
 }

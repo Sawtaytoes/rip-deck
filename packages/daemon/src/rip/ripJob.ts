@@ -184,6 +184,14 @@ export type RipJobHandlers = {
 export type RipJobResult = RipSummary & {
   termination: RipTermination
   exitCode: number | null
+  /**
+   * Another drive of this rip's disconnect event reported an
+   * expired MakeMKV key, as the event said when this job was
+   * sealed. MakeMKV has one key, so this bay's way back is the
+   * key first too, and the bay's own outcome says so after a
+   * restart, when the live alert is gone. Absent when unknown.
+   */
+  hasPeerKeyExpired?: boolean
   observations: RipObservations
   /** Kernel I/O errors counted while disc data was copied. */
   kernelIoErrorCount: number
@@ -596,21 +604,29 @@ const superviseChild = async (
     }
 
     tracker = observeEvent({ tracker, event, atMs })
-    observations = observeOutcomeEvent({
-      observations,
-      event,
-    })
 
-    lostDrive = trackLostDrive({
-      tracker: lostDrive,
-      window: disconnectWindow,
-      toDisconnect,
-      isDriveGone:
-        observations.driveDisappearedErrorCount > 0,
-      hasKeyExpired: observations.hasKeyExpired,
-      atMs,
-      monoMs: performance.now(),
-    })
+    // Once MakeMKV is known to have opened another drive, what it
+    // says next is about that drive's disc, not this bay's. The
+    // raw log above keeps it; the outcome must not.
+    if (wrongDriveDevPath === null) {
+      observations = observeOutcomeEvent({
+        observations,
+        event,
+      })
+
+      lostDrive = trackLostDrive({
+        tracker: lostDrive,
+        window: disconnectWindow,
+        toDisconnect,
+        isDriveGone:
+          observations.driveDisappearedErrorCount > 0,
+        hasKeyExpired: observations.hasKeyExpired,
+        hasVolumeKeyUnknown:
+          observations.hasVolumeKeyUnknown,
+        atMs,
+        monoMs: performance.now(),
+      })
+    }
 
     const counted = countLine({ heartbeat, atMs })
     heartbeat = counted.heartbeat
@@ -664,11 +680,14 @@ const superviseChild = async (
   // Backup mode has no title count, so completion is proven by
   // the dataset rather than by anything makemkvcon said. Only
   // worth the tree walk when the run otherwise looks clean: a
-  // lost drive fails the rip whatever the walk finds.
+  // lost drive, or a disc MakeMKV could not decrypt, fails the
+  // rip whatever the walk finds, and the card must not add that
+  // nothing was written.
   const verification =
     termination === "exited" &&
     exitCode === 0 &&
-    observations.driveDisappearedErrorCount === 0
+    observations.driveDisappearedErrorCount === 0 &&
+    !observations.hasVolumeKeyUnknown
       ? await verifyBackupStructure({
           path: prepared.incompletePath,
           discBytes: input.discBytes,
@@ -732,6 +751,7 @@ const superviseChild = async (
         verdictKind: null,
         hasDriveDisappeared: summary.hasDriveDisappeared,
         hasKeyExpired: summary.hasKeyExpired,
+        hasVolumeKeyUnknown: summary.hasVolumeKeyUnknown,
         // Saved with the job, so a replay of this vector reaches
         // the same hub verdict the live rip does.
         ...(disconnectPeers.length > 0
@@ -806,8 +826,10 @@ const superviseChild = async (
             lostDrive.lostAtMonoMs ?? performance.now(),
           ),
           // So the tower alert does not tell this bay to rip again
-          // before the key is refreshed.
+          // before the key is refreshed, or before the key
+          // database is updated.
           hasKeyExpired: summary.hasKeyExpired,
+          hasVolumeKeyUnknown: summary.hasVolumeKeyUnknown,
         },
         lostAtMonoMs: lostDrive.lostAtMonoMs,
         signal: input.shutdownSignal,
@@ -857,6 +879,27 @@ const superviseChild = async (
       ...summary,
       termination,
       exitCode,
+      // What the seal saw, or what the event knows now: a peer
+      // can report it after this job was placed, while the seal
+      // still writes, or before a cancel returns unsealed.
+      hasPeerKeyExpired:
+        featureVector?.outcome.disconnectPeers?.some(
+          (peer) => peer.hasKeyExpired === true,
+        ) === true ||
+        (summary.hasDriveDisappeared &&
+          disconnectWindow
+            .listEvents()
+            .some(
+              (event) =>
+                event.drives.some(
+                  (drive) => drive.jobId === input.jobUuid,
+                ) &&
+                event.drives.some(
+                  (drive) =>
+                    drive.jobId !== input.jobUuid &&
+                    drive.hasKeyExpired === true,
+                ),
+            )),
       observations,
       kernelIoErrorCount,
       progress: tracker.progress,

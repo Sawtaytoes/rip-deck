@@ -143,6 +143,11 @@ export type Rip = {
    */
   verdict_confidence: VerdictConfidence
   failure_reason: string | null
+  /**
+   * MakeMKV had no decryption key for this disc, whatever won
+   * `failure_reason`. Optional so fixtures without it stay valid.
+   */
+  has_volume_key_unknown?: boolean
   is_adopted: boolean
   is_keep_trying_requested: boolean
 }

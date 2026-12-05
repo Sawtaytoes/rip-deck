@@ -5,7 +5,14 @@ import {
 } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { Navigate, Route, Routes } from "react-router"
-import { afterEach, expect, test, vi } from "vitest"
+import {
+  afterEach,
+  expect,
+  onTestFinished,
+  test,
+  vi,
+} from "vitest"
+import { page } from "vitest/browser"
 import { mockDataSource } from "../api/mockDataSource"
 import { renderWithProviders } from "../testing/renderWithProviders"
 import {
@@ -13,6 +20,9 @@ import {
   createStubDataSource,
 } from "../testing/stubDataSource"
 import { Kiosk } from "./Kiosk"
+// The kiosk's real layout, so a bounds check means what the
+// 480×320 screen shows.
+import "../styles/tailwind.css"
 
 const routes = (
   <Routes>
@@ -490,3 +500,191 @@ test("says the tower is off when no drive answered", async () => {
   ).toBeVisible()
   expect(screen.queryByRole("link")).toBeNull()
 })
+
+const HUB_KEY_MESSAGE =
+  "Several drives on the same USB hub left the USB bus " +
+  "together — this is the hub or its power, not your discs. " +
+  "MakeMKV's key has also expired: refresh it first, then " +
+  "follow each bay's card to rip its disc again."
+
+const KEY_SENTENCE =
+  "MakeMKV does not have this disc's decryption key"
+
+const missingKeyAlerts = {
+  published: {
+    verdict: "volume_key_unknown",
+    message: `${KEY_SENTENCE}, so it could not decrypt the video. The disc is not at fault. Update the key database, then press Reset bay.`,
+    evidence: [],
+  },
+  gateShut: {
+    verdict: "unknown",
+    message:
+      "Not enough information to judge this rip yet.",
+    evidence: [
+      `${KEY_SENTENCE}, so it could not decrypt the video. The disc is not at fault. Update the key database, then press Reset bay`,
+    ],
+  },
+  sharedBothKeys: {
+    verdict: "hub_fault",
+    message: HUB_KEY_MESSAGE,
+    evidence: [
+      "4 drives under hub 6-3.1.2 left the USB bus within 30s",
+      "The common parent is the tower's shared USB extension and hub",
+      `${KEY_SENTENCE}, so it could not decrypt the video, and the drive left the USB bus. The disc is not at fault. MakeMKV's key has expired: refresh it first, then update the key database, then press Reset bay when the drive is back. Partial output KEPT at /made-up/incomplete`,
+    ],
+  },
+  // A stall timeout won the reason and MakeMKV exited 0, so the
+  // bay's line starts with the exit details.
+  sharedTimeout: {
+    verdict: "hub_fault",
+    message: HUB_KEY_MESSAGE,
+    evidence: [
+      "4 drives under hub 6-3.1.2 left the USB bus within 30s",
+      "The common parent is the tower's shared USB extension and hub",
+      `stall_timeout (makemkvcon exited 0 — the silent-success case ARM reports as a completed rip). ${KEY_SENTENCE}, so it could not decrypt the video, and the drive left the USB bus. The disc is not at fault. MakeMKV's key has expired: refresh it first, then update the key database, then press Reset bay when the drive is back. Partial output KEPT at /made-up/incomplete`,
+    ],
+  },
+  // Both key failures in one bay, which lost its drive, with
+  // MakeMKV exiting 0.
+  bothKeysLost: {
+    verdict: "key_expired",
+    message:
+      "MakeMKV's key has expired. Every rip will fail until it is refreshed.",
+    evidence: [
+      "key_expired (makemkvcon exited 0 — the silent-success case ARM reports as a completed rip). The drive left the USB bus during the rip, so the rip stopped. The disc is not at fault. MakeMKV also does not have this disc's decryption key. MakeMKV's key has expired: refresh it first, then update the key database, then press Reset bay when the drive is back. Partial output KEPT at /made-up/incomplete",
+    ],
+  },
+} as const
+
+const KEY_FIRST_ALERTS: ReadonlySet<string> = new Set([
+  "sharedBothKeys",
+  "sharedTimeout",
+  "bothKeysLost",
+])
+
+test.each([
+  ["published", "published", false, 0],
+  ["with the gate shut", "gateShut", true, 0],
+  ["with a read error too", "published", false, 2],
+  [
+    "in a shared disconnect with both keys",
+    "sharedBothKeys",
+    true,
+    3,
+  ],
+  [
+    "after a timeout that exited 0 in a shared disconnect",
+    "sharedTimeout",
+    true,
+    0,
+  ],
+  [
+    "with both key failures and a lost drive",
+    "bothKeysLost",
+    true,
+    0,
+  ],
+] as const)(
+  "says why a disc MakeMKV could not decrypt failed, %s",
+  async (_when, alertName, hasRipFact, readErrorCount) => {
+    const alert = missingKeyAlerts[alertName]
+    // The kiosk's own screen, then this window's own size back.
+    const windowSize = [
+      window.innerWidth,
+      window.innerHeight,
+    ]
+    await page.viewport(480, 320)
+    onTestFinished(async () => {
+      await page.viewport(windowSize[0], windowSize[1])
+    })
+    const fixture =
+      await mockDataSource.fetchState("nine-rips")
+    const tower = fixture.ripDeck
+    const bay = tower?.bays[0]
+    if (!tower || !bay)
+      throw new Error("Fixture needs a bay")
+    const state = {
+      ...fixture,
+      hosts: fixture.hosts.map((host) => ({
+        ...host,
+        rips: host.rips.map((rip) =>
+          rip.drive_id === bay.drive_id
+            ? { ...rip, has_volume_key_unknown: hasRipFact }
+            : rip,
+        ),
+      })),
+      ripDeck: {
+        ...tower,
+        bays: tower.bays.map((entry) =>
+          entry.drive_id === bay.drive_id
+            ? {
+                ...entry,
+                state: {
+                  ...entry.state,
+                  state: "failed" as const,
+                  read_error_count: readErrorCount,
+                },
+                alert: {
+                  drive: entry.drive_id,
+                  bay: 1,
+                  verdict: alert.verdict,
+                  action: "update_key_database" as const,
+                  message: alert.message,
+                  evidence: [...alert.evidence],
+                  is_keep_trying_sensible: false,
+                },
+              }
+            : entry,
+        ),
+      },
+    }
+    const detailRoutes = (
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <Navigate
+              to={`/kiosk/bays/${bay.drive_id}`}
+              replace
+            />
+          }
+        />
+        <Route
+          path="/kiosk/bays/:driveId"
+          element={<Kiosk />}
+        />
+      </Routes>
+    )
+    renderWithProviders(
+      detailRoutes,
+      createStubDataSource({
+        fetchState: async () => state,
+      }),
+    )
+
+    const recovery = await screen.findByRole("note")
+
+    // The short cause, then the one instruction, which names the
+    // dashboard for Reset bay.
+    expect(recovery).toHaveTextContent(
+      `MakeMKV does not have this disc's decryption key. The disc is not at fault. ${
+        KEY_FIRST_ALERTS.has(alertName)
+          ? "MakeMKV's key has expired: refresh it first, then update the key database, then press Reset bay on the dashboard when the drive is back."
+          : "Update the key database, then press Reset bay on the dashboard."
+      }`,
+    )
+    // Inside the 480×320 screen, whatever sits above it. The
+    // stylesheet is the kiosk's own, so this is the real layout.
+    expect(
+      recovery.getBoundingClientRect().bottom,
+    ).toBeLessThanOrEqual(320)
+    // The full lines follow in the disc box, where a small screen
+    // may clip their tail.
+    expect(
+      screen.getAllByText(/decryption key/),
+    ).toHaveLength(2)
+    expect(
+      screen.queryByText(/Not enough information/),
+    ).toBeNull()
+  },
+)

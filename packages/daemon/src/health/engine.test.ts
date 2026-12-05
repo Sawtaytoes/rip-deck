@@ -1,4 +1,5 @@
 import {
+  describeVolumeKeyUnknown,
   HEALTH_THRESHOLDS,
   isAnnounceable,
 } from "@rip-deck/contracts"
@@ -11,7 +12,7 @@ import {
   type DriveObservation,
   evaluateDrive,
   evaluateHealth,
-  HUB_DISCONNECT_MESSAGE,
+  HUB_DISCONNECT_VERDICT_MESSAGE,
 } from "./engine.ts"
 
 const MB = 1024 * 1024
@@ -44,6 +45,7 @@ const observation = (
   msSinceProgress: 0,
   enumerationEvents: 0,
   hasKeyExpired: false,
+  hasVolumeKeyUnknown: false,
   hasDriveDisappeared: false,
   hasSecondDriveAgreement: false,
   hasCrossDiscHistory: false,
@@ -282,6 +284,68 @@ describe("evaluateDrive — a drive that left the USB bus", () => {
   })
 })
 
+describe("evaluateDrive — a disc MakeMKV could not decrypt", () => {
+  // A 4K disc whose key MakeMKV did not have (MSG:3303): a slow
+  // start, then a stall, and five kernel I/O errors from its
+  // attempts to read the encrypted data. Values made up.
+  const undecryptable = observation({
+    recentThroughput: [HEALTHY / 8, 0, 0],
+    avgMsPerRead: 400,
+    ioErrorDelta: 5,
+    msSinceProgress: 600_000,
+  })
+
+  it("gave a disc verdict without the fact", () => {
+    // The regression this rule exists for, kept visible.
+    expect(
+      evaluateDrive(undecryptable, baselineFor("drive-a"))
+        .subject,
+    ).toBe("disc")
+  })
+
+  it("names the missing key, not the disc", () => {
+    const verdict = evaluateDrive(
+      { ...undecryptable, hasVolumeKeyUnknown: true },
+      baselineFor("drive-a"),
+    )
+
+    expect(verdict.kind).toBe("volume_key_unknown")
+    expect(verdict.subject).toBe("system")
+    expect(verdict.action).toBe("update_key_database")
+    expect(verdict.isKeepTryingSensible).toBe(false)
+    expect(verdict.message).toContain("decryption key")
+    expect(verdict.message).toContain("not at fault")
+    expect(verdict.message).toContain(
+      "Update the key database, then press Reset bay",
+    )
+    expect(verdict.message).not.toMatch(/keydb|vuk|aacs/i)
+  })
+
+  it("is not MakeMKV's own key", () => {
+    expect(
+      evaluateDrive(
+        { ...undecryptable, hasVolumeKeyUnknown: true },
+        new Map(),
+      ).action,
+    ).not.toBe("refresh_key")
+  })
+
+  it("outranks a scattered pattern and a lost drive", () => {
+    const verdict = evaluateDrive(
+      observation({
+        hasVolumeKeyUnknown: true,
+        hasDriveDisappeared: true,
+        errorLbas: [
+          10_000, 4_000_000, 9_000_000, 15_000_000,
+        ],
+      }),
+      new Map(),
+    )
+
+    expect(verdict.kind).toBe("volume_key_unknown")
+  })
+})
+
 describe("evaluateHealth — correlation across drives", () => {
   const towerRootPortPath = "6-3.1.2"
 
@@ -411,9 +475,65 @@ describe("evaluateHealth — correlation across drives", () => {
       const verdict = result.verdictsByDriveId.get(portPath)
 
       expect(verdict?.kind).toBe("hub_fault")
-      expect(verdict?.message).toBe(HUB_DISCONNECT_MESSAGE)
-      expect(verdict?.message).toContain("Reset bay")
+      expect(verdict?.message).toBe(
+        HUB_DISCONNECT_VERDICT_MESSAGE,
+      )
     }
+  })
+
+  it("sends each drive of a shared event to its own card, one with no key too", () => {
+    // Both drives left together; d1's disc also had no
+    // decryption key, so Reset bay alone fails again there. A
+    // saved verdict can show after a restart, with no live alert,
+    // so neither says to press Reset bay on every bay.
+    const result = evaluateHealth({
+      towerRootPortPath,
+      baselines: new Map(),
+      observations: [
+        towerDrive("d1", "6-3.1.2.1", {
+          hasDriveDisappeared: true,
+          hasVolumeKeyUnknown: true,
+        }),
+        towerDrive("d2", "6-3.1.2.2", {
+          hasDriveDisappeared: true,
+        }),
+      ],
+    })
+
+    for (const driveId of ["d1", "d2"]) {
+      const verdict = result.verdictsByDriveId.get(driveId)
+
+      expect(verdict).toMatchObject({
+        kind: "hub_fault",
+        message: HUB_DISCONNECT_VERDICT_MESSAGE,
+      })
+      expect(verdict?.message).not.toContain("Reset bay")
+    }
+  })
+
+  it("says a lone lost drive in the verdict of a disc with no key", () => {
+    // No other drive left, so no hub alert names the lost drive.
+    // The verdict's one instruction waits for the drive.
+    const result = evaluateHealth({
+      towerRootPortPath,
+      baselines: new Map(),
+      observations: [
+        towerDrive("d1", "6-3.1.2.1", {
+          hasDriveDisappeared: true,
+          hasVolumeKeyUnknown: true,
+        }),
+      ],
+    })
+
+    expect(
+      result.verdictsByDriveId.get("d1"),
+    ).toMatchObject({
+      kind: "volume_key_unknown",
+      message: `${describeVolumeKeyUnknown({
+        isDriveLost: true,
+        isKeyExpired: false,
+      })}.`,
+    })
   })
 
   it("names the shared hub when an unrelated drive on another root left too", () => {
@@ -546,6 +666,128 @@ describe("evaluateHealth — correlation across drives", () => {
     )
     expect(result.verdictsByDriveId.get("d2")?.kind).toBe(
       "ok",
+    )
+  })
+
+  it("does not blame a hub for several discs with no key", () => {
+    // Three new discs with no key in one bank all stall. That is
+    // the discs' missing keys, not the hub they share.
+    const result = evaluateHealth({
+      towerRootPortPath,
+      baselines: new Map(),
+      observations: ["1", "2", "3"].map((bay) =>
+        towerDrive(`d${bay}`, `6-3.1.2.${bay}`, {
+          hasVolumeKeyUnknown: true,
+          recentThroughput: [0],
+          msSinceProgress: 600_000,
+        }),
+      ),
+    })
+
+    expect(result.hubFault).toBeNull()
+
+    for (const driveId of ["d1", "d2", "d3"]) {
+      expect(
+        result.verdictsByDriveId.get(driveId)?.kind,
+      ).toBe("volume_key_unknown")
+    }
+  })
+
+  it.each([
+    ["a read error", { errorLbas: [40_000] }],
+    ["a lost drive alone", { hasDriveDisappeared: true }],
+  ])(
+    "keeps a disc with no key over %s, in either order",
+    (_, other) => {
+      const keyUnknown = towerDrive("d1", "6-3.1.2.1", {
+        hasVolumeKeyUnknown: true,
+      })
+      const otherObservation = towerDrive(
+        "d1",
+        "6-3.1.2.1",
+        other,
+      )
+
+      for (const observations of [
+        [otherObservation, keyUnknown],
+        [keyUnknown, otherObservation],
+      ]) {
+        const result = evaluateHealth({
+          towerRootPortPath,
+          baselines: new Map(),
+          observations,
+        })
+
+        expect(
+          result.verdictsByDriveId.get("d1")?.kind,
+        ).toBe("volume_key_unknown")
+      }
+    },
+  )
+
+  it("does not count another observation of a disc with no key toward a hub", () => {
+    // The drive's stalled copy is reported twice, once with the
+    // missing key. With one other stalled drive it must not make
+    // two collapsed drives under one hub.
+    const result = evaluateHealth({
+      towerRootPortPath,
+      baselines: new Map(),
+      observations: [
+        towerDrive("d1", "6-3.1.2.1", {
+          recentThroughput: [0],
+          msSinceProgress: 600_000,
+        }),
+        towerDrive("d1", "6-3.1.2.1", {
+          hasVolumeKeyUnknown: true,
+        }),
+        towerDrive("d2", "6-3.1.2.2", {
+          recentThroughput: [0],
+          msSinceProgress: 600_000,
+        }),
+      ],
+    })
+
+    expect(result.hubFault).toBeNull()
+    expect(result.verdictsByDriveId.get("d1")?.kind).toBe(
+      "volume_key_unknown",
+    )
+  })
+
+  it("lets a flap outrank a disc with no key", () => {
+    const result = evaluateHealth({
+      towerRootPortPath,
+      baselines: new Map(),
+      observations: [
+        towerDrive("d1", "6-3.1.2.1", {
+          hasVolumeKeyUnknown: true,
+        }),
+        towerDrive("d1", "6-3.1.2.1", {
+          enumerationEvents: 99,
+        }),
+      ],
+    })
+
+    expect(result.verdictsByDriveId.get("d1")?.kind).toBe(
+      "enumeration_flap",
+    )
+  })
+
+  it("lets key expiry outrank a disc with no key", () => {
+    const result = evaluateHealth({
+      towerRootPortPath,
+      baselines: new Map(),
+      observations: [
+        towerDrive("d1", "6-3.1.2.1", {
+          hasKeyExpired: true,
+        }),
+        towerDrive("d2", "6-3.1.2.2", {
+          hasVolumeKeyUnknown: true,
+        }),
+      ],
+    })
+
+    expect(result.verdictsByDriveId.get("d2")?.kind).toBe(
+      "key_expired",
     )
   })
 

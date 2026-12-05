@@ -612,6 +612,7 @@ const judgeSaying = (input: {
       msSinceProgress: 0,
       enumerationEvents: 0,
       hasKeyExpired: false,
+      hasVolumeKeyUnknown: false,
       hasDriveDisappeared: false,
       hasSecondDriveAgreement: false,
       hasCrossDiscHistory: false,

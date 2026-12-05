@@ -96,6 +96,12 @@ export type RipObservations = {
   /** MSG 5021 / 5052 / 5055 — the key needs refreshing (D8). */
   hasKeyExpired: boolean
   /**
+   * MSG 3303 — "The volume key is unknown for this disc". MakeMKV
+   * has no decryption key for this disc, so it could not decrypt
+   * it. A different key from the one above.
+   */
+  hasVolumeKeyUnknown: boolean
+  /**
    * The question makemkvcon asked, if it asked one.
    *
    * BOXYESNO means it is blocked waiting for an answer that a
@@ -121,6 +127,7 @@ export const createRipObservations =
     hasContentHashTable: false,
     hasHashCheckFailure: false,
     hasKeyExpired: false,
+    hasVolumeKeyUnknown: false,
     interactivePrompt: null,
     malformedLineCount: 0,
   })
@@ -203,6 +210,14 @@ export const parseReadErrorLba = (
     : Math.floor(best / SECTOR_BYTES)
 }
 
+/**
+ * "The volume key is unknown for this disc - video can't be
+ * decrypted". Not in `@mux-magic/tools`' code table, and not one
+ * of its registration-key codes (5021, 5052, 5055): those are
+ * MakeMKV's own key, and this is the disc's.
+ */
+const VOLUME_KEY_UNKNOWN_MESSAGE_CODE = 3303
+
 /** Fold one parsed event into the observations. */
 export const observeOutcomeEvent = (input: {
   observations: RipObservations
@@ -234,6 +249,10 @@ export const observeOutcomeEvent = (input: {
 
   if (makemkvKeyFailureMessageCodes.includes(event.code)) {
     return { ...observations, hasKeyExpired: true }
+  }
+
+  if (event.code === VOLUME_KEY_UNKNOWN_MESSAGE_CODE) {
+    return { ...observations, hasVolumeKeyUnknown: true }
   }
 
   // The copy has begun. Recorded BEFORE the read-error branch,
@@ -359,6 +378,11 @@ export type RipSummary = {
    * still outrank a lost drive in the verdict and on the card.
    */
   hasKeyExpired: boolean
+  /**
+   * MakeMKV could not decrypt the disc (`MSG:3303`), carried apart
+   * from `failureReason` like the key above.
+   */
+  hasVolumeKeyUnknown: boolean
   /**
    * Trouble worth reporting on a rip that still worked.
    *
@@ -491,7 +515,11 @@ export const buildRipWarnings = (
  *     sends the owner to clean nine perfectly good discs (D8).
  *     It outranks a lost drive for the same reason the health
  *     engine lets key expiry outrank every other signal, so the
- *     reason and the verdict of one job always agree.
+ *     reason and the verdict of one job always agree. Then a
+ *     disc MakeMKV could not decrypt (`MSG:3303`): its key
+ *     database has no key for it, so no copy can be good, and the
+ *     kernel I/O errors MakeMKV's attempts leave behind are not
+ *     the disc refusing a sector.
  *  3. The drive leaving the USB bus. MakeMKV reports it as read
  *     errors ("No such device"), and it can still say "Backup
  *     done" afterwards, so without this rule the rip was
@@ -543,6 +571,7 @@ export const summariseRip = (input: {
       observations.driveDisappearedErrorCount > 0 ||
       termination === "drive_disappeared",
     hasKeyExpired: observations.hasKeyExpired,
+    hasVolumeKeyUnknown: observations.hasVolumeKeyUnknown,
     // A warning describes a copy that exists but may contain
     // damage. A failed backup has no verified copy to describe.
     // Building this unconditionally made `Backup failed` claim
@@ -566,6 +595,14 @@ export const summariseRip = (input: {
 
   if (observations.hasKeyExpired)
     return summary("key_expired")
+
+  // Nothing on the disc could be decrypted, so no copy of it can
+  // be good, whatever MakeMKV said next. Above a lost drive and
+  // read errors for the same reason: Reset bay cannot work until
+  // the key database has this disc's key.
+  if (observations.hasVolumeKeyUnknown) {
+    return summary("volume_key_unknown")
+  }
 
   if (observations.driveDisappearedErrorCount > 0) {
     return summary("drive_disappeared")

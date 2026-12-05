@@ -114,6 +114,7 @@ export const toLegacyHealth = (
     case "enumeration_flap":
     case "drive_disappeared":
     case "key_expired":
+    case "volume_key_unknown":
     case "disc_read_error":
     case "unknown":
       return "unknown"

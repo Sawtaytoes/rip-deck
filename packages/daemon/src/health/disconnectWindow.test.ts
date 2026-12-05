@@ -958,6 +958,29 @@ describe("a rip's own lost drive, line by line", () => {
       lostAtMs: 1_000_100,
       lostAtMonoMs: 1_000_100,
       isKeyExpiryRecorded: true,
+      isKeyUnknownRecorded: false,
     })
+
+    // The disc's key is missing too, reported later still. The
+    // drive's entry says so at once, and the expired key stays.
+    tracker = trackLostDrive({
+      tracker,
+      window,
+      toDisconnect,
+      isDriveGone: true,
+      hasKeyExpired: true,
+      hasVolumeKeyUnknown: true,
+      atMs: 1_001_000,
+      monoMs: 1_001_000,
+    })
+
+    const [later] = window.listEvents()
+
+    expect(later?.hasKeyExpired).toBe(true)
+    expect(
+      later?.drives.find((drive) => drive.jobId === "job-a")
+        ?.hasVolumeKeyUnknown,
+    ).toBe(true)
+    expect(tracker.isKeyUnknownRecorded).toBe(true)
   })
 })

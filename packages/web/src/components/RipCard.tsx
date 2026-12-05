@@ -293,10 +293,21 @@ export function RipCard({
       ))}
       <VerdictBadge
         verdict={rip.verdict}
-        message={rip.verdict_message}
+        // The bay's alert, when it is about this verdict, is the
+        // daemon's latest word: it puts MakeMKV's key first when
+        // another bay's key expired after the rip ended. Its
+        // message and its evidence are shown together.
+        message={
+          bay?.alert?.verdict === rip.verdict
+            ? bay.alert.message
+            : rip.verdict_message
+        }
         confidence={rip.verdict_confidence}
         evidence={bay?.alert?.evidence ?? []}
         isShared={isSharedTrouble}
+        hasVolumeKeyUnknown={
+          rip.has_volume_key_unknown === true
+        }
       />
       {rip.path && (
         <div className="mt-2 break-all text-sm text-content-muted @max-md/bay:hidden">

@@ -190,6 +190,7 @@ const KNOWN_KINDS: ReadonlySet<VerdictKind> =
     "ok",
     "hub_fault",
     "key_expired",
+    "volume_key_unknown",
     "drive_failing",
     "enumeration_flap",
     "drive_disappeared",
