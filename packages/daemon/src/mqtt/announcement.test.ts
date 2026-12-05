@@ -21,7 +21,7 @@ import {
 
 const job = (overrides: Partial<Job> = {}): Job => ({
   id: "job-1",
-  driveId: "usb-3-1-1-2-3",
+  driveId: "usb-3-1-2-3-3",
   state: "completed",
   startedAt: 0,
   finishedAt: 1,
@@ -261,14 +261,14 @@ describe("spoken_message — what the speakers say", () => {
     const payload = buildRipEventPayload({
       job: job({ state: "needs_attention" }),
       verdict: makeVerdict("unknown", "suspected", []),
-      driveLabel: "3-1.3.2",
+      driveLabel: "3-1.5.3",
       bay: null,
     })
 
     expect(payload.spoken_message).toBe(
       "A disc needs attention. Rip Deck did not rip it.",
     )
-    expect(payload.spoken_message).not.toContain("3-1.3")
+    expect(payload.spoken_message).not.toContain("3-1.5")
   })
 
   it("carries no backtick or CLI syntax, whatever happened", () => {

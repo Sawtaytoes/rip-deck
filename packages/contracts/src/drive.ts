@@ -11,7 +11,7 @@
  * Three tiers, most-stable first:
  *
  *  1. `usbPortPath` — PRIMARY. The physical topology position
- *     (`3-1.1.2.4.4.2`). Stable across reboots and re-plugs;
+ *     (`3-1.2.3.6.5.2`). Stable across reboots and re-plugs;
  *     changes only if someone re-cables the tower. This is also
  *     what maps to a physical bay the owner can walk up to.
  *  2. `bridgeSerial` — SECONDARY. The USB-SATA bridge serial.
@@ -42,11 +42,11 @@ export type DriveAddress = {
 
 /** Stable identity plus descriptive hardware detail. */
 export type DriveIdentity = {
-  /** PRIMARY key. e.g. "3-1.1.2.4.4.2" */
+  /** PRIMARY key. e.g. "3-1.2.3.6.5.2" */
   usbPortPath: string
   /** SECONDARY key. e.g. "A00000000009" */
   bridgeSerial: string | null
-  /** Parent hub port path, e.g. "3-1.1.2.4.4" */
+  /** Parent hub port path, e.g. "3-1.2.3.6.5" */
   hubPath: string
   /** Every ancestor hub, root-first. Used for correlation. */
   hubChain: string[]
@@ -267,8 +267,8 @@ export const hubPathOf = (
 /**
  * Every ancestor hub of a port path, root-first.
  *
- * `3-1.1.2.4.4.2` -> ["3-1", "3-1.1", "3-1.1.2",
- *                     "3-1.1.2.4", "3-1.1.2.4.4"]
+ * `3-1.2.3.6.5.2` -> ["3-1", "3-1.2", "3-1.2.3",
+ *                     "3-1.2.3.6", "3-1.2.3.6.5"]
  *
  * The tower is a daisy chain of 4-port hubs, so a fault in one
  * link takes out everything below it. Correlating on the whole

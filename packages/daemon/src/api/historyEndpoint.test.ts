@@ -49,7 +49,7 @@ const record = (
 ): RipHistoryRecord => ({
   v: RIP_HISTORY_VERSION,
   jobUuid: "11111111-1111-4111-8111-111111111111",
-  driveId: "3-1.1.2.4.2",
+  driveId: "3-1.2.3.6.2",
   bay: 5,
   bayName: "05 - Pioneer BDR-212U",
   discName: "THE ORBIT",
@@ -261,7 +261,7 @@ describe("listing the history over HTTP", () => {
       record({
         jobUuid: "other",
         discName: "QUIET OPEN SEA",
-        driveId: "3-1.1.2.3",
+        driveId: "3-1.2.3.3",
         bayName: "07 - Pioneer BDR-211M",
         // Its own destination, because the search covers that
         // field too — sharing the default would make every
@@ -277,7 +277,7 @@ describe("listing the history over HTTP", () => {
     ).toEqual(["orbit"])
 
     expect(
-      (await list({ q: "3-1.1.2.3" })).rips.map(
+      (await list({ q: "3-1.2.3.3" })).rips.map(
         (one) => one.job_uuid,
       ),
     ).toEqual(["other"])

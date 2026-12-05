@@ -23,11 +23,11 @@ import {
 const writeLogPath = process.argv[2]
 
 void resetUsbDrive(
-  { driveId: "3-2.3.4.1", kernelName: "sr3" },
+  { driveId: "3-2.5.7.1", kernelName: "sr3" },
   {
     resolvePath: () =>
       Promise.resolve(
-        "/sys/devices/pci/usb3/3-2/3-2.3/3-2.3.4/3-2.3.4.1/3-2.3.4.1:1.0/host25/target25:0:0/25:0:0:0/block/sr3",
+        "/sys/devices/pci/usb3/3-2/3-2.5/3-2.5.7/3-2.5.7.1/3-2.5.7.1:1.0/host25/target25:0:0/25:0:0:0/block/sr3",
       ),
     write: async (path) => {
       await appendFile(writeLogPath, `${path}\n`)

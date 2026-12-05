@@ -127,7 +127,7 @@ describe("isTrayOffered", () => {
 })
 
 describe("trayOutcomeFor", () => {
-  const driveId = "usb-3-1-1-2-4-4-7"
+  const driveId = "usb-3-1-2-3-6-5-7"
 
   // ⚠️ The case that matters. `is_accepted: true` with a
   // `refused_ripping` bay means "I heard you, and no".

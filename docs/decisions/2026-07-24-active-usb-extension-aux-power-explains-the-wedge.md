@@ -37,7 +37,7 @@ was connected, the wedge has not recurred.**
 The rack's actual topology was also clarified by the owner: it is one long
 active USB extension into **one physical 10-port hub**, into the ASMedia
 USB-SATA adapters. What sysfs presents as a three-tier cascade of 4-port hubs
-(root → `.4` → `.4.4`) is that single hub's **internal chip layout**, not
+(a root port, then two more tiers of ports) is that single hub's **internal chip layout**, not
 three separate hubs.
 
 ## Why

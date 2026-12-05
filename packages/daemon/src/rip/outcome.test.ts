@@ -39,9 +39,9 @@ const COPY_COMPLETE_THREE =
 
 /**
  * The lines below are TRANSCRIBED from real captures, not
- * invented. `CSS_PROBE_ERROR` is byte-for-byte the one MSG:2003
- * in bay 1's 51,811-line capture of 2026-08-27, drive name and
- * offset included.
+ * invented, except for placeholders. `CSS_PROBE_ERROR` is the
+ * one MSG:2003 in bay 1's capture of 2026-08-27, with the
+ * drive's serial and the read offset replaced by made-up values.
  */
 const BACKUP_STARTED =
   'MSG:5072,131072,1,"Backing up disc into folder ' +

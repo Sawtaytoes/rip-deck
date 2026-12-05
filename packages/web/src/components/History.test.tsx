@@ -70,7 +70,7 @@ const buildRip = (
   overrides: Partial<HistoryRip> = {},
 ): HistoryRip => ({
   job_uuid: "a0000013-0000-4000-8000-000000000013",
-  drive_id: "3-1.1.2.4.2",
+  drive_id: "3-1.2.3.6.2",
   bay: 5,
   bay_name: "05 - Pioneer BDR-212U",
   disc_name: "THE ORBIT",

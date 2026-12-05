@@ -91,7 +91,7 @@ const topics = buildTopics(DEFAULT_TOPIC_CONFIG)
 
 const job = (overrides: Partial<Job> = {}): Job => ({
   id: "job-1",
-  driveId: "usb-3-1.1.2.4.4.2",
+  driveId: "usb-3-1.2.3.6.5.2",
   state: "completed",
   startedAt: 0,
   finishedAt: 1,
@@ -261,7 +261,7 @@ describe("publishDriveState", () => {
     const { bridge, broker } = await createBridge()
 
     await bridge.publishDriveState({
-      driveId: "usb-3-1.1.2.4.4.2",
+      driveId: "usb-3-1.2.3.6.5.2",
       job: job({ state: "ripping" }),
       driveLabel: "07 - Pioneer BDR-211M",
       bay: 7,
@@ -269,7 +269,7 @@ describe("publishDriveState", () => {
     })
 
     const messages = broker.messagesOn(
-      "rip-deck/tower/drive/usb_3_1_1_2_4_4_2",
+      "rip-deck/tower/drive/usb_3_1_2_3_6_5_2",
     )
 
     expect(messages).toHaveLength(1)
@@ -287,14 +287,14 @@ describe("publishDriveState", () => {
     const { bridge, broker } = await createBridge()
 
     await bridge.publishDriveState({
-      driveId: "usb-3-1.1.2.4.4.2",
+      driveId: "usb-3-1.2.3.6.5.2",
       job: null,
       driveLabel: "07 - Pioneer BDR-211M",
       bay: 7,
       nowMs: 1_000,
       disc: {
         bay: {
-          driveId: "usb-3-1.1.2.4.4.2",
+          driveId: "usb-3-1.2.3.6.5.2",
           phase: "done",
           sizeSectors: 22_500_000,
           discName: "KITE",
@@ -321,7 +321,7 @@ describe("publishDriveState", () => {
 
     const payload = parse(
       broker.messagesOn(
-        "rip-deck/tower/drive/usb_3_1_1_2_4_4_2",
+        "rip-deck/tower/drive/usb_3_1_2_3_6_5_2",
       )[0],
     )
 
@@ -337,7 +337,7 @@ describe("publishDriveState", () => {
     const { bridge, broker } = await createBridge()
 
     await bridge.publishDriveState({
-      driveId: "usb-3-1.1.2.4.4.2",
+      driveId: "usb-3-1.2.3.6.5.2",
       job: null,
       driveLabel: "07 - Pioneer BDR-211M",
       bay: 7,
@@ -345,7 +345,7 @@ describe("publishDriveState", () => {
     })
 
     expect(broker.published.at(-1)?.topic).toBe(
-      "rip-deck/tower/drive/usb_3_1_1_2_4_4_2",
+      "rip-deck/tower/drive/usb_3_1_2_3_6_5_2",
     )
 
     await bridge.close()
@@ -358,7 +358,7 @@ describe("publishDriveAlert", () => {
     const { bridge, broker } = await createBridge()
 
     const isPublished = await bridge.publishDriveAlert({
-      driveId: "usb-3-1.1.2.4.4.2",
+      driveId: "usb-3-1.2.3.6.5.2",
       verdict: makeVerdict("disc_dirty", "confirmed", [
         "12 read errors, scattered",
       ]),
@@ -369,7 +369,7 @@ describe("publishDriveAlert", () => {
     expect(isPublished).toBe(true)
 
     const messages = broker.messagesOn(
-      "rip-deck/tower/drive/usb_3_1_1_2_4_4_2/alert",
+      "rip-deck/tower/drive/usb_3_1_2_3_6_5_2/alert",
     )
 
     expect(messages).toHaveLength(1)
@@ -385,7 +385,7 @@ describe("publishDriveAlert", () => {
     const { bridge, broker } = await createBridge()
 
     const isPublished = await bridge.publishDriveAlert({
-      driveId: "usb-3-1.1.2.4.4.2",
+      driveId: "usb-3-1.2.3.6.5.2",
       verdict: makeVerdict("disc_dirty", "suspected", []),
       driveLabel: "07 - Pioneer BDR-211M",
       bay: 7,
@@ -394,7 +394,7 @@ describe("publishDriveAlert", () => {
     expect(isPublished).toBe(false)
     expect(
       broker.messagesOn(
-        "rip-deck/tower/drive/usb_3_1_1_2_4_4_2/alert",
+        "rip-deck/tower/drive/usb_3_1_2_3_6_5_2/alert",
       ),
     ).toHaveLength(0)
 
@@ -406,7 +406,7 @@ describe("publishDriveAlert", () => {
 
     expect(
       await bridge.publishDriveAlert({
-        driveId: "usb-3-1.1.2.4.4.2",
+        driveId: "usb-3-1.2.3.6.5.2",
         verdict: makeVerdict("ok", "confirmed", []),
         driveLabel: "07 - Pioneer BDR-211M",
         bay: 7,
@@ -445,7 +445,7 @@ describe("publishLivenessAlert — H3", () => {
     const { bridge, broker } = await createBridge()
 
     const isPublished = await bridge.publishLivenessAlert({
-      driveId: "usb-3-1.1.2.4.4.2",
+      driveId: "usb-3-1.2.3.6.5.2",
       liveness: hung,
       driveLabel: "07 - Pioneer BDR-211M",
       bay: 7,
@@ -454,7 +454,7 @@ describe("publishLivenessAlert — H3", () => {
     expect(isPublished).toBe(true)
 
     const messages = broker.messagesOn(
-      "rip-deck/tower/drive/usb_3_1_1_2_4_4_2/alert",
+      "rip-deck/tower/drive/usb_3_1_2_3_6_5_2/alert",
     )
 
     expect(messages[0]?.isRetained).toBe(false)
@@ -468,7 +468,7 @@ describe("publishLivenessAlert — H3", () => {
 
     expect(
       await bridge.publishLivenessAlert({
-        driveId: "usb-3-1.1.2.4.4.2",
+        driveId: "usb-3-1.2.3.6.5.2",
         liveness: working,
         driveLabel: "07 - Pioneer BDR-211M",
         bay: 7,
@@ -476,7 +476,7 @@ describe("publishLivenessAlert — H3", () => {
     ).toBe(false)
     expect(
       broker.messagesOn(
-        "rip-deck/tower/drive/usb_3_1_1_2_4_4_2/alert",
+        "rip-deck/tower/drive/usb_3_1_2_3_6_5_2/alert",
       ),
     ).toHaveLength(0)
 
@@ -491,7 +491,7 @@ describe("publishDiscovery", () => {
     await bridge.publishDiscovery({
       drives: [
         {
-          driveId: "usb-3-1.1.2.4.4.2",
+          driveId: "usb-3-1.2.3.6.5.2",
           label: "07 - Pioneer BDR-211M",
           bay: 7,
         },

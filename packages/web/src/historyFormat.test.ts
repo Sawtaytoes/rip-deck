@@ -18,7 +18,7 @@ const rip = (
   overrides: Partial<HistoryRip> = {},
 ): HistoryRip => ({
   job_uuid: "a0000013-0000-4000-8000-000000000013",
-  drive_id: "3-1.1.2.4.2",
+  drive_id: "3-1.2.3.6.2",
   bay: 5,
   bay_name: "05 - Pioneer BDR-212U",
   disc_name: "THE ORBIT",
@@ -219,9 +219,9 @@ describe("where the rip happened", () => {
     // would not be.
     expect(
       historyBayText(
-        rip({ bay_name: "3-2.3.4.2", bay: null }),
+        rip({ bay_name: "3-2.5.7.2", bay: null }),
       ),
-    ).toBe("3-2.3.4.2")
+    ).toBe("3-2.5.7.2")
   })
 })
 

@@ -624,7 +624,7 @@ const judgeSaying = (input: {
 const samplerWith = (store: SampleStore) =>
   startSampler(
     {
-      driveId: "3-1.1.2.3",
+      driveId: "3-1.2.3.3",
       kernelName: "sr2",
       jobId: "job-1",
       discBytes: 46_600_000_000,
@@ -664,7 +664,7 @@ describe("the health engine wire", () => {
 
     expect(seen).toHaveLength(1)
     expect(seen[0].sampleCount).toBe(2)
-    expect(seen[0].driveId).toBe("3-1.1.2.3")
+    expect(seen[0].driveId).toBe("3-1.2.3.3")
     // The judge sees the measurement, never its own answer.
     expect(seen[0].outcome.verdictKind).toBeNull()
   })

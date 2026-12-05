@@ -142,7 +142,7 @@ const computed: ComputedJobVerdict = {
   ]),
   observation: {
     driveId: "bay-09",
-    hubChain: ["3-1", "3-1.1"],
+    hubChain: ["3-1", "3-1.2"],
     recentThroughput: [21_000_000],
     avgMsPerRead: 12,
     ioErrorDelta: 0,

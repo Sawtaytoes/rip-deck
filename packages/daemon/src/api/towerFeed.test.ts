@@ -87,7 +87,7 @@ import { buildTowerView } from "./towerView.ts"
  */
 
 const NOW_MS = 1_800_000_000_000
-const DRIVE_ID = "usb-3-1-1-2-4-4-2"
+const DRIVE_ID = "usb-3-1-2-3-6-5-2"
 const JOB_UUID = "9f1d2c3b-4a5e-4f60-8b71-2c3d4e5f6071"
 
 /** The watcher's own bay table, as `getBays()` returns it. */
@@ -736,7 +736,7 @@ describe("the feed", () => {
     const harness = createHarness({
       bays: fakeBays(
         [1, 2, 3, 4, 5, 6, 7, 8, 9].map((bay) => ({
-          driveId: `usb-3-1-1-2-4-4-${String(bay)}`,
+          driveId: `usb-3-1-2-3-6-5-${String(bay)}`,
           phase: "idle" as const,
           jobUuid: null,
         })),
@@ -754,7 +754,7 @@ describe("the feed", () => {
     // No sighting and no handler has told us a house name, so
     // the stable id stands in. Never `/dev/srN`, which
     // reshuffles.
-    expect(snapshot.bays[0].label).toBe("usb-3-1-1-2-4-4-1")
+    expect(snapshot.bays[0].label).toBe("usb-3-1-2-3-6-5-1")
   })
 
   it("does not take a bus note for a roster", () => {
@@ -771,7 +771,7 @@ describe("the feed", () => {
     harness.setBays(
       fakeBays(
         [1, 2, 3, 4, 5, 6, 7, 8, 9].map((bay) => ({
-          driveId: `usb-3-1-1-2-4-4-${String(bay)}`,
+          driveId: `usb-3-1-2-3-6-5-${String(bay)}`,
           phase: "idle" as const,
           jobUuid: null,
         })),
@@ -1344,9 +1344,9 @@ const nineBayTower = (input: { isPoweredOn: boolean }) =>
             scsiAddress: "29:0:0:0",
           },
           identity: {
-            usbPortPath: `3-1.1.2.${String(bay)}`,
+            usbPortPath: `3-1.2.3.${String(bay)}`,
             bridgeSerial: null,
-            hubPath: "3-1.1.2",
+            hubPath: "3-1.2.3",
             hubChain: [],
             // What the drive says about ITSELF, which the
             // registry overrules — a reflashed LG says it is
@@ -1371,7 +1371,7 @@ const nineBayTower = (input: { isPoweredOn: boolean }) =>
     : []
 
 const towerRegistry = {
-  towerRootPortPath: "3-1.1.2",
+  towerRootPortPath: "3-1.2.3",
   entries: Array.from({ length: 9 }, (_unused, index) => {
     const bay = index + 1
 
@@ -1382,7 +1382,7 @@ const towerRegistry = {
       firmwareSerial: `EXAMPLE97${String(bay)}WL`,
       trueModel: "Pioneer BDR-211M",
       reportedModel: "BW-16D1HT",
-      usbPortPath: `3-1.1.2.${String(bay)}`,
+      usbPortPath: `3-1.2.3.${String(bay)}`,
       bridgeSerial: "",
       isUhdCapable: true,
       // Nobody has measured an offset on this tower yet.
@@ -1395,7 +1395,7 @@ const towerRegistry = {
 const heldLedger = {
   version: BAY_LEDGER_VERSION,
   records: [7, 8, 9].map((bay) => ({
-    driveId: `3-1.1.2.${String(bay)}`,
+    driveId: `3-1.2.3.${String(bay)}`,
     phase: "done" as const,
     sizeSectors: BLURAY_SECTORS,
     // v2 fields. The previous daemon read this name off the
@@ -1502,7 +1502,7 @@ describe("the watcher, feeding the store", () => {
     const { store, watcher } = startFedWatcher({
       probeDrives: async () =>
         nineBayTower({ isPoweredOn: true }).map((drive) =>
-          drive.identity.usbPortPath === "3-1.1.2.7" &&
+          drive.identity.usbPortPath === "3-1.2.3.7" &&
           !isLoaded
             ? {
                 ...drive,
@@ -1522,7 +1522,7 @@ describe("the watcher, feeding the store", () => {
     const report = await watcher.runTrayCommand({
       request: {
         kind: "open_bay",
-        target: { driveId: "3-1.1.2.7" },
+        target: { driveId: "3-1.2.3.7" },
       },
     })
 
@@ -1573,7 +1573,7 @@ describe("the watcher, feeding the store", () => {
     const report = await watcher.runTrayCommand({
       request: {
         kind: "open_bay",
-        target: { driveId: "3-1.1.2.7" },
+        target: { driveId: "3-1.2.3.7" },
       },
     })
 
@@ -1593,7 +1593,7 @@ describe("the watcher, feeding the store", () => {
     await watcher.runTrayCommand({
       request: {
         kind: "close_bay",
-        target: { driveId: "3-1.1.2.7" },
+        target: { driveId: "3-1.2.3.7" },
       },
     })
 

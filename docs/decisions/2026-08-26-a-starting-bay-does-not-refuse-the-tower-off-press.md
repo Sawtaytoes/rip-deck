@@ -75,11 +75,11 @@ the bus is already down. The exception is about mains, and only mains.
 - Live on the tower, 2026-08-26: 5 bays `starting` for hours,
   `active_count: 0`, no rip container running, no new folder under
   `/media/Disc-Rips`.
-- `docker exec ix-rip-deck-rip-deck-1 ps`: five `[makemkvcon] <defunct>` and one
-  `eject --cdrom /dev/sr5` blocked for 13 minutes.
-- Host `dmesg`: `INFO: task makemkvcon:1411259 blocked for more than 120
-  seconds`, the same for `scsi_eh_27` and `(udev-worker)`, and
-  `eject:1416538 blocked for more than 241 seconds`.
+- `ps` inside the daemon's container: five `[makemkvcon] <defunct>` and one
+  `eject --cdrom /dev/srN` blocked for many minutes.
+- Host `dmesg`: hung-task warnings (`INFO: task … blocked for more than …
+  seconds`) for `makemkvcon`, the SCSI error handler, `(udev-worker)`, and
+  `eject`.
 - Every D-state thread cleared the moment mains was cut, with no host reboot —
   which is the whole argument for keeping that press reachable.
 - Regression tests: the identify timeout test takes 4003 ms against the old

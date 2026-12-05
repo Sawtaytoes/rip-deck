@@ -619,7 +619,7 @@ describe("trayReportToActionResult", () => {
     result: TrayCommandReport["bays"][number]["result"],
     detail: string,
   ) => ({
-    drive_id: "usb-3-1-1-2-4-4-7",
+    drive_id: "usb-3-1-2-3-6-5-7",
     bay: 7,
     label: "07 - Pioneer BDR-211M",
     result,
@@ -629,7 +629,7 @@ describe("trayReportToActionResult", () => {
   it("counts an opened tray as a success", () => {
     expect(
       trayReportToActionResult({
-        driveId: "usb-3-1-1-2-4-4-7",
+        driveId: "usb-3-1-2-3-6-5-7",
         report: buildReport([
           bayReport("opened", "the tray is open"),
         ]),
@@ -650,7 +650,7 @@ describe("trayReportToActionResult", () => {
 
     expect(
       trayReportToActionResult({
-        driveId: "usb-3-1-1-2-4-4-7",
+        driveId: "usb-3-1-2-3-6-5-7",
         report: buildReport([
           bayReport("refused_ripping", detail),
         ]),
@@ -661,7 +661,7 @@ describe("trayReportToActionResult", () => {
   it("keeps a skip's own words rather than the summary", () => {
     expect(
       trayReportToActionResult({
-        driveId: "usb-3-1-1-2-4-4-7",
+        driveId: "usb-3-1-2-3-6-5-7",
         report: buildReport([
           bayReport(
             "skipped_no_disc",
@@ -680,7 +680,7 @@ describe("trayReportToActionResult", () => {
     // so its one sentence is all there is to show.
     expect(
       trayReportToActionResult({
-        driveId: "usb-3-1-1-2-4-4-7",
+        driveId: "usb-3-1-2-3-6-5-7",
         report: {
           ...buildReport([]),
           is_accepted: false,

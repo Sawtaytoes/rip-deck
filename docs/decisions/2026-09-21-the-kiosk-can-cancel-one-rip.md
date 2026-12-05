@@ -26,7 +26,7 @@ existing ownership and rip-exit checks remain the final safety boundary.
 
 ## Context
 
-The main dashboard could cancel a rip safely, but the basement tower kiosk only
+The main dashboard could cancel a rip safely, but the tower kiosk only
 offered disabled tray controls while a rip was active. An operator standing at
 the tower had to leave the kiosk to stop the job. Reusing the dashboard's native
 confirmation would not solve that gap because the remote CastKit touch path
@@ -44,12 +44,12 @@ cannot interact with a Chromium browser dialog.
 
 Owner, 2026-09-21, in chat:
 
-> "Basement Rip Deck Kiosk needs a way to cancel a rip."
+> "[Room redacted] Rip Deck Kiosk needs a way to cancel a rip."
 
 The 480×320 browser verification measured every detail control at 46 px high;
 the narrowest was 73.8 px wide. Both confirmation controls measured 48 px high.
-The live-path check sent exactly
-`{"action":"cancel","drive_id":"usb-3-1-1-2-4-4-1"}`, closed the modal, and
+The live-path check sent
+`{"action":"cancel","drive_id":"[drive ID redacted]"}`, closed the modal, and
 rendered the daemon's success report. See the [detail
 view](../previews/kiosk-disc-details.png) and [confirmation
 view](../previews/kiosk-cancel-confirmation.png).
@@ -72,5 +72,5 @@ browser loaded the new Rip Deck bundle. The renderer logged
 and acknowledged new frames. A final production
 browser check at 480×320 found the disabled preview control with the stable
 identity
-`cancel:usb-3-1-1-2-4-4-2:fixture-job-2:ripping` and the complete visible effect
+`cancel:usb-3-1-2-3-6-5-2:fixture-job-2:ripping` and the complete visible effect
 text.

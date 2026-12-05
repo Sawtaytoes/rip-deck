@@ -40,7 +40,7 @@ const NOW_MS = 1_780_000_000_000
 
 const bay = (input: Partial<BayState>): BayState => ({
   ...createBayState({
-    driveId: "usb-3-1.1.2.4.4.2",
+    driveId: "usb-3-1.2.3.6.5.2",
     atMs: NOW_MS,
   }),
   ...input,
@@ -65,7 +65,7 @@ const loaded = (
 const result = (
   input: Partial<TrayBayResult>,
 ): TrayBayResult => ({
-  driveId: "usb-3-1.1.2.4.4.2",
+  driveId: "usb-3-1.2.3.6.5.2",
   bay: 7,
   label: "07 - Pioneer BDR-211M",
   resultKind: "opened",
@@ -185,14 +185,14 @@ describe("parseTrayCommand", () => {
 
     expect(
       parseTrayCommand(
-        '{"command":"close_bay","drive_id":"usb-3-1.1"}',
+        '{"command":"close_bay","drive_id":"usb-3-1.2"}',
       ),
     ).toEqual({
       isValid: true,
       requestId: null,
       request: {
         kind: "close_bay",
-        target: { driveId: "usb-3-1.1" },
+        target: { driveId: "usb-3-1.2" },
       },
     })
   })
@@ -255,7 +255,7 @@ describe("parseTrayCommand — rip_bay", () => {
       const parsed = parseTrayCommand(
         JSON.stringify({
           command: "rip_bay",
-          drive_id: "3-1.3.1",
+          drive_id: "3-1.5.1",
           name,
         }),
       )
@@ -265,7 +265,7 @@ describe("parseTrayCommand — rip_bay", () => {
         requestId: null,
         request: {
           kind: "rip_bay",
-          target: { driveId: "3-1.3.1" },
+          target: { driveId: "3-1.5.1" },
           name: null,
         },
       })
@@ -783,7 +783,7 @@ describe("isBayTargeted", () => {
     expect(
       isBayTargeted({
         target: { bay: 7 },
-        driveId: "usb-3-1.1",
+        driveId: "usb-3-1.2",
         bay: 7,
       }),
     ).toBe(true)
@@ -791,15 +791,15 @@ describe("isBayTargeted", () => {
     expect(
       isBayTargeted({
         target: { bay: 7 },
-        driveId: "usb-3-1.1",
+        driveId: "usb-3-1.2",
         bay: 8,
       }),
     ).toBe(false)
 
     expect(
       isBayTargeted({
-        target: { driveId: "usb-3-1.1" },
-        driveId: "usb-3-1.1",
+        target: { driveId: "usb-3-1.2" },
+        driveId: "usb-3-1.2",
         bay: null,
       }),
     ).toBe(true)
@@ -831,9 +831,9 @@ describe("formatBayList", () => {
   it("falls back to the label when there is no bay", () => {
     expect(
       formatBayList([
-        result({ bay: null, label: "usb-3-1.1" }),
+        result({ bay: null, label: "usb-3-1.2" }),
       ]),
-    ).toBe("bay usb-3-1.1")
+    ).toBe("bay usb-3-1.2")
   })
 })
 
@@ -1080,7 +1080,7 @@ describe("buildTrayCommandResponse", () => {
     })
     expect(payload.bays).toHaveLength(6)
     expect(payload.bays[0]).toEqual({
-      drive_id: "usb-3-1.1.2.4.4.2",
+      drive_id: "usb-3-1.2.3.6.5.2",
       bay: 7,
       label: "07 - Pioneer BDR-211M",
       result: "opened",

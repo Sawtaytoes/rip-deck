@@ -328,7 +328,7 @@ describe("a quarantined drive", () => {
     ).toBe(true)
 
     const result = await mockDataSource.runBayAction({
-      driveId: "usb-3-1-1-2-4-4-5",
+      driveId: "usb-3-1-2-3-6-5-5",
       action: "clear_quarantine",
     })
 
@@ -440,7 +440,7 @@ describe("discs held at startup", () => {
     await mockDataSource.fetchState("held-at-startup")
 
     const result = await mockDataSource.runBayAction({
-      driveId: "usb-3-1-1-2-4-4-7",
+      driveId: "usb-3-1-2-3-6-5-7",
       action: "open_bay",
     })
 
@@ -480,7 +480,7 @@ describe("drift", () => {
 
   it("cancels a bay when the operator asks", async () => {
     await mockDataSource.runBayAction({
-      driveId: "usb-3-1-1-2-4-4-3",
+      driveId: "usb-3-1-2-3-6-5-3",
       action: "cancel",
     })
 
@@ -492,7 +492,7 @@ describe("drift", () => {
 })
 
 describe("tray commands", () => {
-  const HELD_BAY = "usb-3-1-1-2-4-4-7"
+  const HELD_BAY = "usb-3-1-2-3-6-5-7"
 
   /**
    * ⚠️ The behaviour the UI most has to render, and the one a

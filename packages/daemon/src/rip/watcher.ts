@@ -450,7 +450,7 @@ export type BayOutcomeKind =
    * the chip, the ledger, the job state, the console line — and
    * a flag beside it would be a second thing each of them had to
    * remember to look at. The third state is the point
-   * ([decision](../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
+   * ([decision](../../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
    *
    * It is a SUCCESS: the disc is backed up, the bay latches, and
    * `toJobState` maps it to `completed`. What differs is the
@@ -1706,7 +1706,7 @@ export const KEY_EXPIRED_REASON_SENTENCE =
  *
  * The three outcomes it can produce are the three states:
  * `completed`, `completed_with_warnings`, `failed`
- * ([decision](../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
+ * ([decision](../../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
  */
 export const describeRipOutcome = (input: {
   result: RipJobResult

@@ -15,7 +15,7 @@ const usbAlert = (
     "reconnecting. Try a different USB cable or port.",
   confidence: "confirmed",
   is_announceable: false,
-  drive_ids: ["usb-3-1-1-2-4-4-7", "usb-3-1-1-2-4-4-8"],
+  drive_ids: ["usb-3-1-2-3-6-5-7", "usb-3-1-2-3-6-5-8"],
   labels: [
     "07 - Pioneer BDR-211M",
     "08 - Pioneer BDR-211M",

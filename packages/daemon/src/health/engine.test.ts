@@ -37,7 +37,7 @@ const observation = (
   overrides: Partial<DriveObservation> = {},
 ): DriveObservation => ({
   driveId: "drive-a",
-  hubChain: ["6-3", "6-3.1", "6-3.1.2"],
+  hubChain: ["6-3", "6-3.2", "6-3.2.3"],
   recentThroughput: [HEALTHY, HEALTHY, HEALTHY],
   avgMsPerRead: 10,
   ioErrorDelta: 0,
@@ -236,8 +236,8 @@ describe("evaluateDrive — a drive that left the USB bus", () => {
   // (values made up), and they form a band, so without the fact
   // the engine calls the disc scratched.
   const lostBay = observation({
-    driveId: "6-3.1.2.2",
-    hubChain: ["6-3", "6-3.1", "6-3.1.2"],
+    driveId: "6-3.2.3.2",
+    hubChain: ["6-3", "6-3.2", "6-3.2.3"],
     recentThroughput: [],
     avgMsPerRead: null,
     errorLbas: [1_000, 1_000, 1_200, 1_200, 1_100],
@@ -347,7 +347,7 @@ describe("evaluateDrive — a disc MakeMKV could not decrypt", () => {
 })
 
 describe("evaluateHealth — correlation across drives", () => {
-  const towerRootPortPath = "6-3.1.2"
+  const towerRootPortPath = "6-3.2.3"
 
   const towerDrive = (
     driveId: string,
@@ -372,13 +372,13 @@ describe("evaluateHealth — correlation across drives", () => {
       towerRootPortPath,
       baselines: new Map(),
       observations: [
-        towerDrive("d1", "6-3.1.2.1", {
+        towerDrive("d1", "6-3.2.3.1", {
           recentThroughput: [0],
         }),
-        towerDrive("d2", "6-3.1.2.2", {
+        towerDrive("d2", "6-3.2.3.2", {
           recentThroughput: [0],
         }),
-        towerDrive("d3", "6-3.1.2.3", {
+        towerDrive("d3", "6-3.2.3.3", {
           recentThroughput: [0],
         }),
       ],
@@ -398,10 +398,10 @@ describe("evaluateHealth — correlation across drives", () => {
       towerRootPortPath,
       baselines: new Map(),
       observations: [
-        towerDrive("d1", "6-3.1.2.1", {
+        towerDrive("d1", "6-3.2.3.1", {
           recentThroughput: [0],
         }),
-        towerDrive("d2", "6-3.1.2.2", {
+        towerDrive("d2", "6-3.2.3.2", {
           recentThroughput: [0],
         }),
       ],
@@ -420,13 +420,13 @@ describe("evaluateHealth — correlation across drives", () => {
       towerRootPortPath,
       baselines: baselineFor("d1"),
       observations: [
-        towerDrive("d1", "6-3.1.2.1", {
+        towerDrive("d1", "6-3.2.3.1", {
           recentThroughput: [0],
           errorLbas: [
             10_000, 4_000_000, 9_000_000, 15_000_000,
           ],
         }),
-        towerDrive("d2", "6-3.1.2.2"),
+        towerDrive("d2", "6-3.2.3.2"),
       ],
     })
 
@@ -444,19 +444,19 @@ describe("evaluateHealth — correlation across drives", () => {
     // internal chip two tiers down; the hub that dropped is the
     // one above all of them.
     const portPaths = [
-      "6-3.1.2.1",
-      "6-3.1.2.2",
-      "6-3.1.2.3",
-      "6-3.1.2.4.1",
-      "6-3.1.2.4.2",
-      "6-3.1.2.4.3",
-      "6-3.1.2.4.4.2",
-      "6-3.1.2.4.4.3",
-      "6-3.1.2.4.4.4",
+      "6-3.2.3.1",
+      "6-3.2.3.2",
+      "6-3.2.3.3",
+      "6-3.2.3.6.1",
+      "6-3.2.3.6.2",
+      "6-3.2.3.6.3",
+      "6-3.2.3.6.5.2",
+      "6-3.2.3.6.5.3",
+      "6-3.2.3.6.5.4",
     ]
 
     const result = evaluateHealth({
-      towerRootPortPath: "6-3.1.2",
+      towerRootPortPath: "6-3.2.3",
       baselines: new Map(),
       observations: portPaths.map((portPath) =>
         towerDrive(portPath, portPath, {
@@ -467,7 +467,7 @@ describe("evaluateHealth — correlation across drives", () => {
     })
 
     expect(result.hubFault).toEqual({
-      hubPath: "6-3.1.2",
+      hubPath: "6-3.2.3",
       driveCount: 9,
     })
 
@@ -490,11 +490,11 @@ describe("evaluateHealth — correlation across drives", () => {
       towerRootPortPath,
       baselines: new Map(),
       observations: [
-        towerDrive("d1", "6-3.1.2.1", {
+        towerDrive("d1", "6-3.2.3.1", {
           hasDriveDisappeared: true,
           hasVolumeKeyUnknown: true,
         }),
-        towerDrive("d2", "6-3.1.2.2", {
+        towerDrive("d2", "6-3.2.3.2", {
           hasDriveDisappeared: true,
         }),
       ],
@@ -518,7 +518,7 @@ describe("evaluateHealth — correlation across drives", () => {
       towerRootPortPath,
       baselines: new Map(),
       observations: [
-        towerDrive("d1", "6-3.1.2.1", {
+        towerDrive("d1", "6-3.2.3.1", {
           hasDriveDisappeared: true,
           hasVolumeKeyUnknown: true,
         }),
@@ -544,10 +544,10 @@ describe("evaluateHealth — correlation across drives", () => {
       towerRootPortPath,
       baselines: new Map(),
       observations: [
-        towerDrive("d1", "6-3.1.2.1", {
+        towerDrive("d1", "6-3.2.3.1", {
           hasDriveDisappeared: true,
         }),
-        towerDrive("d2", "6-3.1.2.2", {
+        towerDrive("d2", "6-3.2.3.2", {
           hasDriveDisappeared: true,
         }),
         towerDrive("d3", "3-4.1", {
@@ -557,7 +557,7 @@ describe("evaluateHealth — correlation across drives", () => {
     })
 
     expect(result.hubFault).toEqual({
-      hubPath: "6-3.1.2",
+      hubPath: "6-3.2.3",
       driveCount: 2,
     })
     expect(result.verdictsByDriveId.get("d1")?.kind).toBe(
@@ -578,10 +578,10 @@ describe("evaluateHealth — correlation across drives", () => {
       towerRootPortPath,
       baselines: new Map(),
       observations: [
-        towerDrive("d1", "6-3.1.2.1", {
+        towerDrive("d1", "6-3.2.3.1", {
           hasDriveDisappeared: true,
         }),
-        towerDrive("d1", "6-3.1.2.1", {
+        towerDrive("d1", "6-3.2.3.1", {
           hasDriveDisappeared: true,
         }),
       ],
@@ -600,12 +600,12 @@ describe("evaluateHealth — correlation across drives", () => {
       towerRootPortPath,
       baselines: new Map(),
       observations: [
-        towerDrive("d1", "6-3.1.2.1", {
+        towerDrive("d1", "6-3.2.3.1", {
           hasDriveDisappeared: true,
           recentThroughput: [0],
           msSinceProgress: 600_000,
         }),
-        towerDrive("d1", "6-3.1.2.1", {
+        towerDrive("d1", "6-3.2.3.1", {
           recentThroughput: [0],
           msSinceProgress: 600_000,
         }),
@@ -627,10 +627,10 @@ describe("evaluateHealth — correlation across drives", () => {
       // One drive, two observations: a genuine read error, and
       // the drive leaving. Once it left, nothing it reported is
       // disc evidence, whichever observation came first.
-      const readError = towerDrive("d1", "6-3.1.2.1", {
+      const readError = towerDrive("d1", "6-3.2.3.1", {
         errorLbas: [40_000],
       })
-      const lost = towerDrive("d1", "6-3.1.2.1", {
+      const lost = towerDrive("d1", "6-3.2.3.1", {
         hasDriveDisappeared: true,
       })
 
@@ -653,10 +653,10 @@ describe("evaluateHealth — correlation across drives", () => {
       towerRootPortPath,
       baselines: baselineFor("d1"),
       observations: [
-        towerDrive("d1", "6-3.1.2.1", {
+        towerDrive("d1", "6-3.2.3.1", {
           hasDriveDisappeared: true,
         }),
-        towerDrive("d2", "6-3.1.2.2"),
+        towerDrive("d2", "6-3.2.3.2"),
       ],
     })
 
@@ -676,7 +676,7 @@ describe("evaluateHealth — correlation across drives", () => {
       towerRootPortPath,
       baselines: new Map(),
       observations: ["1", "2", "3"].map((bay) =>
-        towerDrive(`d${bay}`, `6-3.1.2.${bay}`, {
+        towerDrive(`d${bay}`, `6-3.2.3.${bay}`, {
           hasVolumeKeyUnknown: true,
           recentThroughput: [0],
           msSinceProgress: 600_000,
@@ -699,12 +699,12 @@ describe("evaluateHealth — correlation across drives", () => {
   ])(
     "keeps a disc with no key over %s, in either order",
     (_, other) => {
-      const keyUnknown = towerDrive("d1", "6-3.1.2.1", {
+      const keyUnknown = towerDrive("d1", "6-3.2.3.1", {
         hasVolumeKeyUnknown: true,
       })
       const otherObservation = towerDrive(
         "d1",
-        "6-3.1.2.1",
+        "6-3.2.3.1",
         other,
       )
 
@@ -733,14 +733,14 @@ describe("evaluateHealth — correlation across drives", () => {
       towerRootPortPath,
       baselines: new Map(),
       observations: [
-        towerDrive("d1", "6-3.1.2.1", {
+        towerDrive("d1", "6-3.2.3.1", {
           recentThroughput: [0],
           msSinceProgress: 600_000,
         }),
-        towerDrive("d1", "6-3.1.2.1", {
+        towerDrive("d1", "6-3.2.3.1", {
           hasVolumeKeyUnknown: true,
         }),
-        towerDrive("d2", "6-3.1.2.2", {
+        towerDrive("d2", "6-3.2.3.2", {
           recentThroughput: [0],
           msSinceProgress: 600_000,
         }),
@@ -758,10 +758,10 @@ describe("evaluateHealth — correlation across drives", () => {
       towerRootPortPath,
       baselines: new Map(),
       observations: [
-        towerDrive("d1", "6-3.1.2.1", {
+        towerDrive("d1", "6-3.2.3.1", {
           hasVolumeKeyUnknown: true,
         }),
-        towerDrive("d1", "6-3.1.2.1", {
+        towerDrive("d1", "6-3.2.3.1", {
           enumerationEvents: 99,
         }),
       ],
@@ -777,10 +777,10 @@ describe("evaluateHealth — correlation across drives", () => {
       towerRootPortPath,
       baselines: new Map(),
       observations: [
-        towerDrive("d1", "6-3.1.2.1", {
+        towerDrive("d1", "6-3.2.3.1", {
           hasKeyExpired: true,
         }),
-        towerDrive("d2", "6-3.1.2.2", {
+        towerDrive("d2", "6-3.2.3.2", {
           hasVolumeKeyUnknown: true,
         }),
       ],
@@ -798,11 +798,11 @@ describe("evaluateHealth — correlation across drives", () => {
       towerRootPortPath,
       baselines: new Map(),
       observations: [
-        towerDrive("d1", "6-3.1.2.1", {
+        towerDrive("d1", "6-3.2.3.1", {
           hasKeyExpired: true,
           recentThroughput: [0],
         }),
-        towerDrive("d2", "6-3.1.2.2", {
+        towerDrive("d2", "6-3.2.3.2", {
           recentThroughput: [0],
         }),
       ],

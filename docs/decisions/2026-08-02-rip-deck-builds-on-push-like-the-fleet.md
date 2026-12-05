@@ -13,12 +13,11 @@ Rip Deck is a real product now, so it deploys the **same way as every other
 fleet app**. Hand-built `docker build`/`docker push` on Tower is retired.
 
 - CI (`.forgejo/workflows/ci.yml`) gains a `docker-deploy` job — a direct mirror
-  of gallery-downloader's `.gitea/workflows/ci.yml` — that `needs: [check]`,
+  of another fleet app's deploy job — that `needs: [check]`,
   is skipped on `pull_request`, and on a push to `main` builds the image once
   and pushes it to `ghcr.io/sawtaytoes/rip-deck`.
 - The app **consumes the moving `:latest` tag with `pull_policy: always`**, the
-  way the running `gallery-downloader` app does
-  (`repository: …/gallery-downloader`, `tag: latest`, `pull_policy: always`).
+  way the other fleet apps do.
   TrueNAS is pull-based
   (a 2026-05-07 decision recorded outside this repository), so a
   redeploy force-pulls the newest build. `RIP_DECK_RIP_ISOLATION_IMAGE` moves to
@@ -29,7 +28,7 @@ fleet app**. Hand-built `docker build`/`docker push` on Tower is retired.
 Rip Deck previously carried a **hand-bumped semver** image tag (`1.2.5`) pinned
 in `deploy/docker-compose.yaml`, built and pushed by hand. That is the thing
 "deploy exactly like the fleet, hand-built images are out" retires. The fleet
-convention (gallery-downloader) is moving-`:latest` + force-pull, with immutable
+convention is moving-`:latest` + force-pull, with immutable
 `:<sha>` / `:<branch>` tags for audit.
 
 Two owner instructions had to be reconciled: "deploy exactly like the fleet"
@@ -52,9 +51,9 @@ Rip-deck keeps its semver line for rollback; consumption matches the fleet.
 
 ## Evidence
 
-- Another fleet app's running config: `image.tag latest` and
-  `image.pull_policy always` (TrueNAS `app.query`, 2026-08-02).
+- Another fleet app's running config used the moving `latest` tag with an
+  always-pull policy (checked 2026-08-02).
 - That app's `docker-deploy` CI job served as the template.
 - Owner (coordinator, 2026-08-02): *"rip-deck is now treated as a real product…
   it must deploy the EXACT same way as the other fleet apps. Hand-built images
-  are out. Mirror gallery-downloader's deploy exactly."*
+  are out. Mirror [a reference fleet app]'s deploy exactly."*

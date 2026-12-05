@@ -31,7 +31,7 @@ const writeVector = async (input: {
     JSON.stringify({
       schemaVersion: 1,
       jobId: input.jobUuid,
-      driveId: input.driveId ?? "3-1.1.2.4.2",
+      driveId: input.driveId ?? "3-1.2.3.6.2",
       kernelName: "sr4",
       discBytes: input.discBytes ?? 45_000_000_000,
       startedAtMs: input.startedAtMs ?? 1_000,
@@ -50,7 +50,7 @@ const writeVector = async (input: {
 }
 
 const registry = {
-  towerRootPortPath: "3-1.1",
+  towerRootPortPath: "3-1.2",
   entries: [
     {
       bay: 5,
@@ -58,7 +58,7 @@ const registry = {
       firmwareSerial: "SERIAL",
       trueModel: "BDR-212U",
       reportedModel: "BDR-212U",
-      usbPortPath: "3-1.1.2.4.2",
+      usbPortPath: "3-1.2.3.6.2",
       bridgeSerial: "",
       isUhdCapable: true,
       readOffsetSamples: null,
@@ -116,7 +116,7 @@ describe("rebuilding history from the job files", () => {
       record: {
         v: RIP_HISTORY_VERSION,
         jobUuid: "job-a",
-        driveId: "3-1.1.2.4.2",
+        driveId: "3-1.2.3.6.2",
         bay: 5,
         bayName: "05 - Pioneer BDR-212U",
         discName: "THE ORBIT",
@@ -186,13 +186,13 @@ describe("rebuilding history from the job files", () => {
   })
 
   it("⚠️ leaves the bay null for a port path the tower has moved off", async () => {
-    // Not hypothetical: the July rips sit on `3-2.3.4.x` and
-    // this tower is on `3-1.1.2.x` because it was re-cabled.
+    // Not hypothetical: the July rips sit on `3-2.5.7.x` and
+    // this tower is on `3-1.2.3.x` because it was re-cabled.
     // Claiming a bay from a port path that now belongs to a
     // different bay would be an invented fact.
     await writeVector({
       jobUuid: "job-a",
-      driveId: "3-2.3.4.4.4",
+      driveId: "3-2.5.7.6.5",
     })
 
     await backfillRipHistory({
@@ -206,7 +206,7 @@ describe("rebuilding history from the job files", () => {
 
     expect(row.bay).toBeNull()
     expect(row.bayName).toBeNull()
-    expect(row.driveId).toBe("3-2.3.4.4.4")
+    expect(row.driveId).toBe("3-2.5.7.6.5")
   })
 
   it("carries the failure reason into the row's sentence", async () => {

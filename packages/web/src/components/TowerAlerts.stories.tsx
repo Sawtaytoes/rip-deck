@@ -29,7 +29,7 @@ const disconnectAlert = (
   message,
   confidence: "confirmed",
   is_announceable: false,
-  drive_ids: bays.map((bay) => `6-3.1.2.${String(bay)}`),
+  drive_ids: bays.map((bay) => `6-3.2.3.${String(bay)}`),
   labels: bays.map(
     (bay) => `Bay ${String(bay)} - Example drive`,
   ),

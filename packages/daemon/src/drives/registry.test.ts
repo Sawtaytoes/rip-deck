@@ -13,44 +13,46 @@ import {
 } from "./registry.ts"
 
 /**
- * The real tower, as correlated on 2026-07-24 from three
- * independent sources: the operator's physical bay callout,
- * MakeMKV's DRV lines, and sysfs.
+ * An example tower, in the same shape as `config/drives.json`.
+ * The models, serials, and port paths are made up. The real
+ * map is correlated from three independent sources: the
+ * operator's physical bay callout, MakeMKV's DRV lines, and
+ * sysfs.
  */
 const registry: DriveRegistry = {
-  towerRootPortPath: "3-1.1.2",
+  towerRootPortPath: "3-1.2.3",
   entries: [
     {
       bay: 1,
-      name: "01 - ASUS BW-16D1HT",
+      name: "01 - Example BD-U100",
       firmwareSerial: "EXAMPLE00001",
-      trueModel: "ASUS BW-16D1HT",
-      reportedModel: "BW-16D1HT",
-      usbPortPath: "3-1.1.2.4.4.4",
+      trueModel: "Example BD-U100",
+      reportedModel: "BD-U100",
+      usbPortPath: "3-1.2.3.6.5.4",
       bridgeSerial: "A00000000001",
       isUhdCapable: true,
       readOffsetSamples: null,
     },
     {
       bay: 5,
-      name: "05 - Pioneer BDR-212U",
+      name: "05 - Example BD-X300",
       firmwareSerial: "EXAMPLE00005",
-      trueModel: "Pioneer BDR-212U",
-      reportedModel: "BD-RW BDR-212U",
-      usbPortPath: "3-1.1.2.4.2",
+      trueModel: "Example BD-X300",
+      reportedModel: "BD-X300",
+      usbPortPath: "3-1.2.3.6.2",
       bridgeSerial: "A00000000005",
       isUhdCapable: true,
       readOffsetSamples: null,
     },
     {
       bay: 9,
-      name: "09 - Pioneer BDR-211M",
+      name: "09 - Example DVD-M10",
       firmwareSerial: "EXAMPLE00009",
-      trueModel: "Pioneer BDR-211M",
-      reportedModel: "BD-RW BDR-211M",
-      usbPortPath: "3-1.1.2.1",
+      trueModel: "Example DVD-M10",
+      reportedModel: "DVD-M10",
+      usbPortPath: "3-1.2.3.1",
       bridgeSerial: "A00000000009",
-      isUhdCapable: true,
+      isUhdCapable: false,
       readOffsetSamples: null,
     },
   ],
@@ -61,7 +63,7 @@ describe("resolveDrive", () => {
     // The 2-second sampler takes this path. It must never need
     // a makemkvcon call.
     const resolved = resolveDrive(registry, {
-      usbPortPath: "3-1.1.2.4.2",
+      usbPortPath: "3-1.2.3.6.2",
       bridgeSerial: "A00000000005",
     })
 
@@ -71,7 +73,7 @@ describe("resolveDrive", () => {
 
   it("prefers the firmware serial over the port path", () => {
     const resolved = resolveDrive(registry, {
-      usbPortPath: "3-1.1.2.4.2",
+      usbPortPath: "3-1.2.3.6.2",
       bridgeSerial: "A00000000005",
       firmwareSerial: "EXAMPLE00009",
     })
@@ -85,7 +87,7 @@ describe("resolveDrive", () => {
     // on the port path would silently attribute bay 9's rip
     // history and health baseline to the wrong physical unit.
     const resolved = resolveDrive(registry, {
-      usbPortPath: "3-1.1.2.4.4.4",
+      usbPortPath: "3-1.2.3.6.5.4",
       bridgeSerial: "A00000000009",
       firmwareSerial: "EXAMPLE00009",
     })
@@ -142,7 +144,7 @@ describe("resolveDrive", () => {
 
 describe("drivesSharingHub", () => {
   it("groups the drives behind one internal hub chip", () => {
-    const shared = drivesSharingHub(registry, "3-1.1.2.4.4")
+    const shared = drivesSharingHub(registry, "3-1.2.3.6.5")
 
     expect(shared.map((entry) => entry.bay)).toEqual([1])
   })
@@ -221,11 +223,11 @@ const driveEntry = (
   readOffsetSamples: unknown,
 ): Record<string, unknown> => ({
   bay: 3,
-  name: "03 - LG WH14NS40",
+  name: "03 - Example BD-R200",
   firmwareSerial: "EXAMPLE00003",
-  trueModel: "LG WH14NS40",
-  reportedModel: "BW-16D1HT",
-  usbPortPath: "3-1.1.2.4.4.2",
+  trueModel: "Example BD-R200",
+  reportedModel: "BD-U100",
+  usbPortPath: "3-1.2.3.6.5.2",
   bridgeSerial: "A00000000003",
   isUhdCapable: true,
   readOffsetSamples,
@@ -242,7 +244,7 @@ const loadWithOffset = async (
   await writeFile(
     path,
     JSON.stringify({
-      towerRootPortPath: "3-1.1.2",
+      towerRootPortPath: "3-1.2.3",
       drives: [driveEntry(readOffsetSamples)],
     }),
   )

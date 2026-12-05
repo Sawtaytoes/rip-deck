@@ -513,7 +513,7 @@ describe("RipCard", () => {
       screen.getByRole("button", { name: "Cancel" }),
     )
     expect(onAction).toHaveBeenCalledWith({
-      driveId: "usb-3-1-1-2-4-4-7",
+      driveId: "usb-3-1-2-3-6-5-7",
       label: "07 - Pioneer BDR-211M",
       action: "cancel",
     })
@@ -578,7 +578,7 @@ describe("RipCard", () => {
     // inference. Next press opens it.
     expect(runTrayCommand).toHaveBeenCalledWith({
       command: "open_bay",
-      driveId: "usb-3-1-1-2-4-4-7",
+      driveId: "usb-3-1-2-3-6-5-7",
     })
   })
 

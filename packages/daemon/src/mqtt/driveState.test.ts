@@ -14,7 +14,7 @@ const NOW_MS = 1_780_000_000_000
 
 const bay = (overrides: Partial<BayState>): BayState => ({
   ...createBayState({
-    driveId: "usb-3-1-1-2-3",
+    driveId: "usb-3-1-2-3-3",
     atMs: NOW_MS,
   }),
   ...overrides,
@@ -22,7 +22,7 @@ const bay = (overrides: Partial<BayState>): BayState => ({
 
 const job = (overrides: Partial<Job> = {}): Job => ({
   id: "job-1",
-  driveId: "usb-3-1-1-2-3",
+  driveId: "usb-3-1-2-3-3",
   state: "ripping",
   startedAt: 0,
   finishedAt: null,

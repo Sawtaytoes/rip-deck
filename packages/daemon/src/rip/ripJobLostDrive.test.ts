@@ -173,7 +173,7 @@ const startLostDriveRip = (signals: {
   }
   const rip = runRipJob(
     {
-      driveId: "6-3.1.2.1",
+      driveId: "6-3.2.3.1",
       devPath: "/dev/null",
       discIndex: 0,
       jobUuid: "00000000-0000-4000-8000-000000000001",
@@ -488,8 +488,8 @@ describe("a disc MakeMKV could not decrypt, through the supervisor", () => {
       const settling = deferred()
       const release = deferred()
       const peer = {
-        driveId: "6-3.1.2.2",
-        usbPortPath: "6-3.1.2.2",
+        driveId: "6-3.2.3.2",
+        usbPortPath: "6-3.2.3.2",
         atMs: Date.now(),
         atMonoMs: performance.now(),
         jobId: "job-peer",
@@ -501,8 +501,8 @@ describe("a disc MakeMKV could not decrypt, through the supervisor", () => {
         closeLog: () => release.promise,
         readPhysicalHubChain: async () => [
           "6-3",
-          "6-3.1",
-          "6-3.1.2",
+          "6-3.2",
+          "6-3.2.3",
         ],
         peers: [peer],
         script: printing([
@@ -555,8 +555,8 @@ describe("a disc MakeMKV could not decrypt, through the supervisor", () => {
     const cancel = new AbortController()
     const settling = deferred()
     const peer = {
-      driveId: "6-3.1.2.2",
-      usbPortPath: "6-3.1.2.2",
+      driveId: "6-3.2.3.2",
+      usbPortPath: "6-3.2.3.2",
       atMs: Date.now(),
       atMonoMs: performance.now(),
       jobId: "job-peer",
@@ -568,8 +568,8 @@ describe("a disc MakeMKV could not decrypt, through the supervisor", () => {
         onSettling: settling.resolve,
         readPhysicalHubChain: async () => [
           "6-3",
-          "6-3.1",
-          "6-3.1.2",
+          "6-3.2",
+          "6-3.2.3",
         ],
         peers: [peer],
         script: printing([
@@ -623,7 +623,7 @@ describe("a disc MakeMKV could not decrypt, through the supervisor", () => {
         {
           v: RIP_HISTORY_VERSION,
           jobUuid,
-          driveId: "6-3.1.2.1",
+          driveId: "6-3.2.3.1",
           bay: 1,
           bayName: "Bay 1",
           discName: "TEST",
@@ -670,13 +670,13 @@ describe("a disc MakeMKV could not decrypt, through the supervisor", () => {
       // Both drives under one made-up hub.
       readPhysicalHubChain: async () => [
         "6-3",
-        "6-3.1",
-        "6-3.1.2",
+        "6-3.2",
+        "6-3.2.3",
       ],
       peers: [
         {
-          driveId: "6-3.1.2.2",
-          usbPortPath: "6-3.1.2.2",
+          driveId: "6-3.2.3.2",
+          usbPortPath: "6-3.2.3.2",
           atMs: Date.now(),
           atMonoMs: performance.now(),
           jobId: "job-peer",

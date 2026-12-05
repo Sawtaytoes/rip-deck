@@ -58,7 +58,7 @@ rather than immediately.
   `custom_app: true`; container `ix-rip-deck-rip-deck-1` on the registry image.
 - Health after cutover: `[mqtt] connected`, `GET /` → 200, `/json` served,
   cgroup rules present on the container.
-- Image pushed: `example.com/v2/rip-deck/tags/list` → `["0.7.3"]`.
+- Image pushed: the private registry's tag list for `rip-deck` showed `0.7.3`.
 - Owner directive + chat: 2026-07-28 — *"it should be a TrueNAS docker-compose
   app and have an app icon"* / *"docker-compose … necessary here because we need
   cgroups"*.

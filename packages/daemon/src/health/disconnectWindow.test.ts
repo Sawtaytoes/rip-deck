@@ -35,18 +35,18 @@ const peerIds = (
 describe("the window of recent lost drives", () => {
   it("joins drives under one root that left close together", () => {
     const window = createDisconnectWindow()
-    const first = disconnect("6-3.1.2.1", 1_000_000)
-    const second = disconnect("6-3.1.2.2", 1_000_400)
+    const first = disconnect("6-3.2.3.1", 1_000_000)
+    const second = disconnect("6-3.2.3.2", 1_000_400)
 
     window.record(first)
     window.record(second)
 
-    expect(peerIds(window, first)).toEqual(["6-3.1.2.2"])
+    expect(peerIds(window, first)).toEqual(["6-3.2.3.2"])
     expect(window.listEvents()).toEqual([
       {
-        id: "disconnect:job-6-3.1.2.1-1000000",
+        id: "disconnect:job-6-3.2.3.1-1000000",
         rootPath: "6-3",
-        hubPath: "6-3.1.2",
+        hubPath: "6-3.2.3",
         atMs: 1_000_000,
         hasKeyExpired: false,
         drives: [first, second],
@@ -56,9 +56,9 @@ describe("the window of recent lost drives", () => {
 
   it("keeps drives that left far apart as separate", () => {
     const window = createDisconnectWindow()
-    const first = disconnect("6-3.1.2.1", 1_000_000)
+    const first = disconnect("6-3.2.3.1", 1_000_000)
     const later = disconnect(
-      "6-3.1.2.2",
+      "6-3.2.3.2",
       1_000_000 + DISCONNECT_WINDOW_MS + 1,
     )
 
@@ -74,29 +74,29 @@ describe("the window of recent lost drives", () => {
     // root port at the same moment. The pair is still one event
     // under its own hub.
     const window = createDisconnectWindow()
-    const first = disconnect("6-3.1.2.1", 1_000_000)
-    const second = disconnect("6-3.1.2.2", 1_000_100)
+    const first = disconnect("6-3.2.3.1", 1_000_000)
+    const second = disconnect("6-3.2.3.2", 1_000_100)
     const unrelated = disconnect("3-4.1", 1_000_050)
 
     window.record(first)
     window.record(second)
     window.record(unrelated)
 
-    expect(peerIds(window, first)).toEqual(["6-3.1.2.2"])
+    expect(peerIds(window, first)).toEqual(["6-3.2.3.2"])
     expect(peerIds(window, unrelated)).toEqual([])
     expect(
       window.listEvents().map((event) => event.hubPath),
-    ).toEqual(["6-3.1.2"])
+    ).toEqual(["6-3.2.3"])
   })
 
   it("keeps two events under one hub apart, with their own ids", () => {
     const window = createDisconnectWindow()
 
     for (const entry of [
-      disconnect("6-3.1.2.1", 1_000_000),
-      disconnect("6-3.1.2.2", 1_000_100),
-      disconnect("6-3.1.2.1", 2_000_000),
-      disconnect("6-3.1.2.3", 2_000_100),
+      disconnect("6-3.2.3.1", 1_000_000),
+      disconnect("6-3.2.3.2", 1_000_100),
+      disconnect("6-3.2.3.1", 2_000_000),
+      disconnect("6-3.2.3.3", 2_000_100),
     ]) {
       window.record(entry)
     }
@@ -104,8 +104,8 @@ describe("the window of recent lost drives", () => {
     expect(
       window.listEvents().map((event) => event.id),
     ).toEqual([
-      "disconnect:job-6-3.1.2.1-1000000",
-      "disconnect:job-6-3.1.2.1-2000000",
+      "disconnect:job-6-3.2.3.1-1000000",
+      "disconnect:job-6-3.2.3.1-2000000",
     ])
   })
 
@@ -115,27 +115,27 @@ describe("the window of recent lost drives", () => {
     // or the dashboard would see a new alert.
     const window = createDisconnectWindow()
 
-    window.record(disconnect("6-3.1.2.4.1", 1_000_000))
-    window.record(disconnect("6-3.1.2.4.2", 1_000_100))
+    window.record(disconnect("6-3.2.3.6.1", 1_000_000))
+    window.record(disconnect("6-3.2.3.6.2", 1_000_100))
 
     const [before] = window.listEvents()
 
-    window.record(disconnect("6-3.1.2.1", 1_003_000))
+    window.record(disconnect("6-3.2.3.1", 1_003_000))
 
     const [after] = window.listEvents()
 
-    expect(before?.hubPath).toBe("6-3.1.2.4")
-    expect(after?.hubPath).toBe("6-3.1.2")
+    expect(before?.hubPath).toBe("6-3.2.3.6")
+    expect(after?.hubPath).toBe("6-3.2.3")
     expect(after?.id).toBe(before?.id)
     expect(after?.drives).toHaveLength(3)
   })
 
   it("never counts one drive twice", () => {
     const window = createDisconnectWindow()
-    const first = disconnect("6-3.1.2.1", 1_000_000)
+    const first = disconnect("6-3.2.3.1", 1_000_000)
 
     window.record(first)
-    window.record(disconnect("6-3.1.2.1", 1_000_100))
+    window.record(disconnect("6-3.2.3.1", 1_000_100))
 
     expect(peerIds(window, first)).toEqual([])
     expect(window.listEvents()).toEqual([])
@@ -150,11 +150,11 @@ describe("the window of recent lost drives", () => {
 
     window.setShownJobIdsReader(() => shown)
     window.record({
-      ...disconnect("6-3.1.2.1", 1_000_000),
+      ...disconnect("6-3.2.3.1", 1_000_000),
       jobId: "job-a",
     })
     window.record({
-      ...disconnect("6-3.1.2.2", 1_000_100),
+      ...disconnect("6-3.2.3.2", 1_000_100),
       jobId: "job-b",
     })
 
@@ -173,11 +173,11 @@ describe("the window of recent lost drives", () => {
 
     window.setShownJobIdsReader(() => shown)
     window.record({
-      ...disconnect("6-3.1.2.1", 1_000_000),
+      ...disconnect("6-3.2.3.1", 1_000_000),
       jobId: "job-a",
     })
     window.record({
-      ...disconnect("6-3.1.2.2", 1_000_100),
+      ...disconnect("6-3.2.3.2", 1_000_100),
       jobId: "job-b",
     })
 
@@ -199,8 +199,8 @@ describe("the window of recent lost drives", () => {
     // Nothing is shown any more: the bays were reset.
     const window = createDisconnectWindow({ maxEntries: 3 })
 
-    window.record(disconnect("6-3.1.2.1", 1_000_000))
-    window.record(disconnect("6-3.1.2.2", 1_000_100))
+    window.record(disconnect("6-3.2.3.1", 1_000_000))
+    window.record(disconnect("6-3.2.3.2", 1_000_100))
     window.record(
       disconnect("3-4.1", 1_000_000 + 25 * 60 * 60 * 1000),
     )
@@ -211,10 +211,10 @@ describe("the window of recent lost drives", () => {
       maxEntries: 3,
     })
 
-    byCount.record(disconnect("6-3.1.2.1", 1_000_000))
-    byCount.record(disconnect("6-3.1.2.2", 1_000_100))
-    byCount.record(disconnect("3-1.1", 2_000_000))
-    byCount.record(disconnect("3-2.1", 3_000_000))
+    byCount.record(disconnect("6-3.2.3.1", 1_000_000))
+    byCount.record(disconnect("6-3.2.3.2", 1_000_100))
+    byCount.record(disconnect("3-1.2", 2_000_000))
+    byCount.record(disconnect("3-2.2", 3_000_000))
     byCount.record(disconnect("3-3.1", 4_000_000))
 
     expect(byCount.listEvents()).toEqual([])
@@ -222,10 +222,10 @@ describe("the window of recent lost drives", () => {
 
   it("merges a job's final facts into its first record", () => {
     const window = createDisconnectWindow()
-    const first = disconnect("6-3.1.2.1", 1_000_000)
+    const first = disconnect("6-3.2.3.1", 1_000_000)
 
     window.record(first)
-    window.record(disconnect("6-3.1.2.2", 1_000_100))
+    window.record(disconnect("6-3.2.3.2", 1_000_100))
     window.record({ ...first, hasKeyExpired: true })
 
     const [event] = window.listEvents()
@@ -233,7 +233,7 @@ describe("the window of recent lost drives", () => {
     expect(event?.drives).toHaveLength(2)
     expect(
       event?.drives.find(
-        (drive) => drive.driveId === "6-3.1.2.1",
+        (drive) => drive.driveId === "6-3.2.3.1",
       )?.hasKeyExpired,
     ).toBe(true)
   })
@@ -244,12 +244,12 @@ describe("the window of recent lost drives", () => {
     // reset. The event still knows: bay B cannot rip either.
     const window = createDisconnectWindow()
     const first = {
-      ...disconnect("6-3.1.2.1", 1_000_000),
+      ...disconnect("6-3.2.3.1", 1_000_000),
       hasKeyExpired: true,
     }
 
     window.record(first)
-    window.record(disconnect("6-3.1.2.2", 1_000_100))
+    window.record(disconnect("6-3.2.3.2", 1_000_100))
     window.record({ ...first, hasKeyExpired: false })
 
     expect(window.listEvents()[0]?.hasKeyExpired).toBe(true)
@@ -305,7 +305,7 @@ describe("the window of recent lost drives", () => {
       physicalHubChain: ["1-4"],
     }
     // No companion read: its raw chain shares no path either.
-    const unread = disconnect("3-1.2.2", 1_000_200)
+    const unread = disconnect("3-1.3.3", 1_000_200)
 
     window.record(onHub)
     window.record(elsewhere)
@@ -345,12 +345,12 @@ describe("the window of recent lost drives", () => {
 
     window.setShownJobIdsReader(() => shown)
     window.record({
-      ...disconnect("6-3.1.2.1", 1_000_000),
+      ...disconnect("6-3.2.3.1", 1_000_000),
       jobId: "job-a1",
       hasKeyExpired: true,
     })
     window.record({
-      ...disconnect("6-3.1.2.2", 1_000_100),
+      ...disconnect("6-3.2.3.2", 1_000_100),
       jobId: "job-b1",
     })
 
@@ -358,7 +358,7 @@ describe("the window of recent lost drives", () => {
     shown.add("job-a2")
 
     const again = {
-      ...disconnect("6-3.1.2.1", 1_010_000),
+      ...disconnect("6-3.2.3.1", 1_010_000),
       jobId: "job-a2",
     }
 
@@ -379,9 +379,9 @@ describe("the window of recent lost drives", () => {
     // Three bays at 0, 29, and 35 seconds. The event starts at the
     // first and lasts 30 seconds, whatever order they were recorded.
     const entries = [
-      disconnect("6-3.1.2.1", 1_000_000),
-      disconnect("6-3.1.2.2", 1_029_000),
-      disconnect("6-3.1.2.3", 1_035_000),
+      disconnect("6-3.2.3.1", 1_000_000),
+      disconnect("6-3.2.3.2", 1_029_000),
+      disconnect("6-3.2.3.3", 1_035_000),
     ]
     const orders = [
       [0, 1, 2],
@@ -403,9 +403,9 @@ describe("the window of recent lost drives", () => {
 
       expect(window.listEvents()).toEqual([
         {
-          id: "disconnect:job-6-3.1.2.1-1000000",
+          id: "disconnect:job-6-3.2.3.1-1000000",
           rootPath: "6-3",
-          hubPath: "6-3.1.2",
+          hubPath: "6-3.2.3",
           atMs: 1_000_000,
           hasKeyExpired: false,
           drives: [entries[0], entries[1]],
@@ -419,10 +419,10 @@ describe("the window of recent lost drives", () => {
     // were 200 ms apart: still one event. Two drops a minute apart
     // whose wall-clock times happen to be close: still two.
     const stepped = createDisconnectWindow()
-    const first = disconnect("6-3.1.2.1", 5_000_000)
+    const first = disconnect("6-3.2.3.1", 5_000_000)
     const second = {
       ...disconnect(
-        "6-3.1.2.2",
+        "6-3.2.3.2",
         5_000_000 - 60 * 60 * 1000,
       ),
       atMonoMs: 5_000_200,
@@ -431,12 +431,12 @@ describe("the window of recent lost drives", () => {
     stepped.record(first)
     stepped.record(second)
 
-    expect(peerIds(stepped, first)).toEqual(["6-3.1.2.2"])
+    expect(peerIds(stepped, first)).toEqual(["6-3.2.3.2"])
 
     const apart = createDisconnectWindow()
-    const early = disconnect("6-3.1.2.1", 5_000_000)
+    const early = disconnect("6-3.2.3.1", 5_000_000)
     const late = {
-      ...disconnect("6-3.1.2.2", 5_000_100),
+      ...disconnect("6-3.2.3.2", 5_000_100),
       atMonoMs: 5_060_000,
     }
 
@@ -496,20 +496,20 @@ describe("the window of recent lost drives", () => {
     // its event gets its own id.
     const window = createDisconnectWindow()
     const first = {
-      ...disconnect("6-3.1.2.1", 1_000_000),
+      ...disconnect("6-3.2.3.1", 1_000_000),
       jobId: "job-1",
     }
     const sibling = {
-      ...disconnect("6-3.1.2.2", 1_000_100),
+      ...disconnect("6-3.2.3.2", 1_000_100),
       jobId: "job-2",
     }
     const later = {
-      ...disconnect("6-3.1.2.1", 1_000_000),
+      ...disconnect("6-3.2.3.1", 1_000_000),
       atMonoMs: 2_000_000,
       jobId: "job-3",
     }
     const laterSibling = {
-      ...disconnect("6-3.1.2.2", 1_000_100),
+      ...disconnect("6-3.2.3.2", 1_000_100),
       atMonoMs: 2_000_100,
       jobId: "job-4",
     }
@@ -523,7 +523,7 @@ describe("the window of recent lost drives", () => {
       window.record(entry)
     }
 
-    expect(peerIds(window, first)).toEqual(["6-3.1.2.2"])
+    expect(peerIds(window, first)).toEqual(["6-3.2.3.2"])
     expect(window.peersOf(first)[0]?.atMs).toBe(1_000_100)
     expect(
       window.listEvents().map((event) => event.id),
@@ -540,13 +540,13 @@ describe("the window of recent lost drives", () => {
 
     window.setShownJobIdsReader(() => shown)
     window.record({
-      ...disconnect("6-3.1.2.1", 1_000_000),
+      ...disconnect("6-3.2.3.1", 1_000_000),
       jobId: "job-a1",
       jobStartedAtMonoMs: 0,
       hasKeyExpired: true,
     })
     window.record({
-      ...disconnect("6-3.1.2.2", 1_000_000),
+      ...disconnect("6-3.2.3.2", 1_000_000),
       jobId: "job-b1",
       jobStartedAtMonoMs: 0,
     })
@@ -555,19 +555,19 @@ describe("the window of recent lost drives", () => {
     shown.add("job-c1")
 
     const c = {
-      ...disconnect("6-3.1.2.3", 1_005_000),
+      ...disconnect("6-3.2.3.3", 1_005_000),
       jobId: "job-c1",
       jobStartedAtMonoMs: 1_003_000,
     }
 
     window.record({
-      ...disconnect("6-3.1.2.1", 1_005_000),
+      ...disconnect("6-3.2.3.1", 1_005_000),
       jobId: "job-a2",
       jobStartedAtMonoMs: 1_002_000,
     })
     window.record(c)
 
-    expect(peerIds(window, c)).toEqual(["6-3.1.2.1"])
+    expect(peerIds(window, c)).toEqual(["6-3.2.3.1"])
     expect(window.listEvents()).toMatchObject([
       {
         id: "disconnect:job-a1",
@@ -595,16 +595,16 @@ describe("the window of recent lost drives", () => {
 
     window.setShownJobIdsReader(() => shown)
     window.record({
-      ...disconnect("6-3.1.2.1", 1_000_000),
+      ...disconnect("6-3.2.3.1", 1_000_000),
       jobId: "job-a",
     })
     window.record({
-      ...disconnect("6-3.1.2.2", 1_000_000),
+      ...disconnect("6-3.2.3.2", 1_000_000),
       jobId: "job-b0",
     })
 
     const [original] = window.listEvents()
-    let latest = disconnect("6-3.1.2.2", 1_000_000)
+    let latest = disconnect("6-3.2.3.2", 1_000_000)
 
     for (let retry = 1; retry <= 80; retry += 1) {
       shown.clear()
@@ -612,7 +612,7 @@ describe("the window of recent lost drives", () => {
       shown.add(`job-b${String(retry)}`)
       latest = {
         ...disconnect(
-          "6-3.1.2.2",
+          "6-3.2.3.2",
           1_000_000 + retry * 29_000,
         ),
         jobId: `job-b${String(retry)}`,
@@ -628,7 +628,7 @@ describe("the window of recent lost drives", () => {
       window
         .listEvents()[0]
         ?.drives.map((drive) => drive.driveId),
-    ).toEqual(["6-3.1.2.1", "6-3.1.2.2"])
+    ).toEqual(["6-3.2.3.1", "6-3.2.3.2"])
   })
 })
 
@@ -771,7 +771,7 @@ describe("waiting for the siblings of a lost drive", () => {
 
   it("returns the drives that left while it waited", async () => {
     const window = createDisconnectWindow()
-    const mine = disconnect("6-3.1.2.1", 1_000_000)
+    const mine = disconnect("6-3.2.3.1", 1_000_000)
     let monoMs = 0
 
     window.record(mine)
@@ -785,17 +785,17 @@ describe("waiting for the siblings of a lost drive", () => {
     })
 
     // A sibling notices during the wait.
-    window.record(disconnect("6-3.1.2.2", 1_000_300))
+    window.record(disconnect("6-3.2.3.2", 1_000_300))
     monoMs = 21
 
     expect(
       (await settled).peers.map((peer) => peer.driveId),
-    ).toEqual(["6-3.1.2.2"])
+    ).toEqual(["6-3.2.3.2"])
   })
 
   it("does not wait once the deadline has passed", async () => {
     const window = createDisconnectWindow()
-    const mine = disconnect("6-3.1.2.1", 1_000_000)
+    const mine = disconnect("6-3.2.3.1", 1_000_000)
 
     window.record(mine)
 
@@ -816,7 +816,7 @@ describe("waiting for the siblings of a lost drive", () => {
 
   it("waits again when its timer fires before the clock is past the cutoff", async () => {
     const window = createDisconnectWindow()
-    const mine = disconnect("6-3.1.2.1", 1_000_000)
+    const mine = disconnect("6-3.2.3.1", 1_000_000)
     // A timer fired a fraction early.
     let monoMs = DISCONNECT_WINDOW_MS - 0.4
     let isSettled = false
@@ -838,7 +838,7 @@ describe("waiting for the siblings of a lost drive", () => {
     monoMs = DISCONNECT_WINDOW_MS
     window.record(
       disconnect(
-        "6-3.1.2.2",
+        "6-3.2.3.2",
         1_000_000 + DISCONNECT_WINDOW_MS,
       ),
     )
@@ -850,7 +850,7 @@ describe("waiting for the siblings of a lost drive", () => {
 
     expect(
       (await settled).peers.map((peer) => peer.driveId),
-    ).toEqual(["6-3.1.2.2"])
+    ).toEqual(["6-3.2.3.2"])
   })
 
   it("lets a cancelled rip go at once, while the wait goes on", async () => {
@@ -877,9 +877,9 @@ describe("waiting for the siblings of a lost drive", () => {
     // A termination of `drive_disappeared` with no lost-drive
     // line: the drive is recorded when the rip ends.
     const window = createDisconnectWindow()
-    const mine = disconnect("6-3.1.2.1", 1_000_000)
+    const mine = disconnect("6-3.2.3.1", 1_000_000)
 
-    window.record(disconnect("6-3.1.2.2", 1_000_100))
+    window.record(disconnect("6-3.2.3.2", 1_000_100))
 
     const { peers } = await settleDisconnect({
       window,
@@ -889,7 +889,7 @@ describe("waiting for the siblings of a lost drive", () => {
     })
 
     expect(peers.map((peer) => peer.driveId)).toEqual([
-      "6-3.1.2.2",
+      "6-3.2.3.2",
     ])
     expect(window.listEvents()).toHaveLength(1)
   })
@@ -902,7 +902,7 @@ describe("a rip's own lost drive, line by line", () => {
       atMs: number,
       atMonoMs: number,
     ): DriveDisconnect => ({
-      ...disconnect("6-3.1.2.1", atMs),
+      ...disconnect("6-3.2.3.1", atMs),
       atMonoMs,
       jobId: "job-a",
     })
@@ -919,7 +919,7 @@ describe("a rip's own lost drive, line by line", () => {
         monoMs: input.atMs,
       })
 
-    window.record(disconnect("6-3.1.2.2", 1_000_000))
+    window.record(disconnect("6-3.2.3.2", 1_000_000))
 
     // A line before the drive left records nothing.
     let tracker = line({

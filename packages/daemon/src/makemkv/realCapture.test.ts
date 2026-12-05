@@ -113,22 +113,22 @@ describe("a real Blu-ray backup, replayed", () => {
       name: "Scanning CD-ROM devices",
     })
 
-    // Each operation's first PRGV really is a zero start.
-    const firstProgressAfterEachOperation = events.flatMap(
+    // Each operation's own first PRGV is a zero start. The
+    // search stops at the next PRGT, so it cannot borrow the
+    // next operation's zero.
+    const operationStarts = events.flatMap(
       (event, index) =>
-        event.type === "PRGT"
-          ? events
-              .slice(index + 1)
-              .filter((next) => next.type === "PRGV")
-              .slice(0, 1)
-          : [],
+        event.type === "PRGT" ? [index] : [],
     )
+    operationStarts.forEach((start, position) => {
+      const end =
+        operationStarts[position + 1] ?? events.length
+      const firstProgress = events
+        .slice(start + 1, end)
+        .find((event) => event.type === "PRGV")
 
-    expect(firstProgressAfterEachOperation).toHaveLength(
-      operations.length,
-    )
-    firstProgressAfterEachOperation.forEach((progress) => {
-      expect(progress).toMatchObject({
+      expect(firstProgress).toMatchObject({
+        type: "PRGV",
         current: 0,
         total: 0,
       })
@@ -139,19 +139,36 @@ describe("a real Blu-ray backup, replayed", () => {
     // MakeMKV does not promise a final PRGV at max. A tracker
     // that waits for 100% before it trusts "Backup done" would
     // wait forever on this rip.
+    const copyStart = events.findIndex(
+      (event) =>
+        event.type === "PRGT" &&
+        event.name === "Copying all files",
+    )
     const doneIndex = events.findIndex(
       (event) =>
         event.type === "MSG" &&
         event.code === makemkvMessageCode.BACKUP_DONE,
     )
+
+    expect(copyStart).toBeGreaterThan(0)
+    expect(doneIndex).toBeGreaterThan(copyStart)
+    // No other operation starts between the copy and the end.
+    expect(
+      events
+        .slice(copyStart + 1, doneIndex)
+        .some((event) => event.type === "PRGT"),
+    ).toBe(false)
+
     const lastProgress = events
-      .slice(0, doneIndex)
+      .slice(copyStart + 1, doneIndex)
       .findLast((event) => event.type === "PRGV")
 
-    expect(doneIndex).toBeGreaterThan(0)
     expect(lastProgress?.type).toBe("PRGV")
     if (lastProgress?.type !== "PRGV") return
     expect(lastProgress.total).toBeLessThan(
+      lastProgress.max,
+    )
+    expect(lastProgress.current).toBeLessThan(
       lastProgress.max,
     )
   })

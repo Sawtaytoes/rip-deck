@@ -58,7 +58,7 @@ import {
  * different clothes.
  */
 
-const SLOT_9 = "3-1.1.2.4.4.2"
+const SLOT_9 = "3-1.2.3.6.5.2"
 const BLURAY_SECTORS = 66_000_000
 
 /** The capture id a previous daemon left in the ledger. */
@@ -715,7 +715,7 @@ const watcherDeps = (input: {
 const nineLoadedDrives = (): ProbedDrive[] =>
   Array.from({ length: 9 }, (_unused, index) =>
     probedDrive({
-      driveId: `3-1.1.${index}`,
+      driveId: `3-1.2.${index}`,
       kernelName: `sr${index}`,
       sizeSectors: BLURAY_SECTORS,
     }),
@@ -789,7 +789,7 @@ describe("startWatcher", () => {
     await watcher.tickNow()
     expect(ripper.started).toHaveLength(3)
 
-    ripper.finish("3-1.1.0")
+    ripper.finish("3-1.2.0")
     await flush()
 
     await watcher.tickNow()
@@ -858,7 +858,7 @@ describe("startWatcher", () => {
     expect(ripper.started).toHaveLength(9)
 
     for (let index = 1; index < 9; index += 1) {
-      ripper.finish(`3-1.1.${index}`)
+      ripper.finish(`3-1.2.${index}`)
     }
     await flush()
 
@@ -2445,7 +2445,7 @@ describe("startWatcher tray commands", () => {
   it("opens every safe tray on the first press", async () => {
     const ripper = controllableRipper()
     const tray = trayRecorder()
-    const SLOT_8 = "3-1.1.2.4.4.3"
+    const SLOT_8 = "3-1.2.3.6.5.3"
 
     const watcher = startWatcher(
       {
@@ -2524,7 +2524,7 @@ describe("startWatcher tray commands", () => {
       reportsRipStarted: true,
     })
     const tray = trayRecorder()
-    const SLOT_8 = "3-1.1.2.4.4.3"
+    const SLOT_8 = "3-1.2.3.6.5.3"
 
     const watcher = startWatcher(
       {
@@ -2628,12 +2628,12 @@ describe("startWatcher tray commands", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: "3-1.1.0",
+            driveId: "3-1.2.0",
             kernelName: "sr0",
             sizeSectors: BLURAY_SECTORS,
           }),
           probedDrive({
-            driveId: "3-1.1.1",
+            driveId: "3-1.2.1",
             kernelName: "sr1",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -2645,7 +2645,7 @@ describe("startWatcher tray commands", () => {
 
     await watcher.tickNow()
 
-    ripper.finish("3-1.1.0")
+    ripper.finish("3-1.2.0")
     await flush()
 
     const report = await watcher.runTrayCommand({
@@ -2898,12 +2898,12 @@ describe("startWatcher tray commands", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: "3-1.1.0",
+            driveId: "3-1.2.0",
             kernelName: "sr0",
             sizeSectors: EMPTY_TRAY_SECTORS,
           }),
           probedDrive({
-            driveId: "3-1.1.1",
+            driveId: "3-1.2.1",
             kernelName: "sr1",
             sizeSectors: CD_SECTORS,
           }),
@@ -2985,12 +2985,12 @@ describe("startWatcher tray commands", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: "3-1.1.0",
+            driveId: "3-1.2.0",
             kernelName: "sr0",
             sizeSectors: EMPTY_TRAY_SECTORS,
           }),
           probedDrive({
-            driveId: "3-1.1.1",
+            driveId: "3-1.2.1",
             kernelName: "sr1",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -3033,17 +3033,17 @@ describe("startWatcher tray commands", () => {
     expect(report.counts.closed).toBe(1)
     expect(report.counts.refused).toBe(0)
     expect(report.message).toBe(
-      "Closed 1 drive: bay 3-1.1.0.",
+      "Closed 1 drive: bay 3-1.2.0.",
     )
     expect(report.spoken_message).toBe("Closed 1 tray.")
     expect(
       report.bays.find(
-        (entry) => entry.drive_id === "3-1.1.0",
+        (entry) => entry.drive_id === "3-1.2.0",
       )?.result,
     ).toBe("closed")
     expect(
       report.bays.find(
-        (entry) => entry.drive_id === "3-1.1.1",
+        (entry) => entry.drive_id === "3-1.2.1",
       )?.result,
     ).toBe("skipped_untouched")
 
@@ -3067,12 +3067,12 @@ describe("startWatcher tray commands", () => {
       watcherDeps({
         probeDrives: async () => [
           probedDrive({
-            driveId: "3-1.1.0",
+            driveId: "3-1.2.0",
             kernelName: "sr0",
             sizeSectors: EMPTY_TRAY_SECTORS,
           }),
           probedDrive({
-            driveId: "3-1.1.1",
+            driveId: "3-1.2.1",
             kernelName: "sr1",
             sizeSectors: BLURAY_SECTORS,
           }),
@@ -3451,7 +3451,7 @@ describe("startWatcher tray memory", () => {
 
 describe("startWatcher sightings", () => {
   const towerRegistry: DriveRegistry = {
-    towerRootPortPath: "3-1.1",
+    towerRootPortPath: "3-1.2",
     entries: [
       {
         bay: 2,
@@ -3629,7 +3629,7 @@ describe("startWatcher sightings", () => {
  * `ripAudioCd` hands it the same `BayRipInput` this test does.
  */
 describe("the drive read offset reaches cyanrip", () => {
-  const OFFSET_DRIVE = "3-1.7"
+  const OFFSET_DRIVE = "3-1.8"
 
   /**
    * A bay map on disk, in the shape `config/drives.json`
@@ -3923,7 +3923,7 @@ describe("startWatcher reset_bay", () => {
  * `tray.test.ts` proves Node itself exits past an abandoned child.
  */
 describe("startWatcher stuck tray child", () => {
-  const SLOT_8 = "3-1.1.2.4.4.3"
+  const SLOT_8 = "3-1.2.3.6.5.3"
 
   /**
    * A `runTray` whose child on one device never exits and ignores
@@ -4882,7 +4882,7 @@ describe("startWatcher stuck tray child", () => {
     // daemon's four file-system threads, and the rips that land
     // during `stop()` still need one for the ledger. So `stop()`
     // goes one reset past the usual limit, and no further.
-    const SLOT_7 = "3-1.1.2.4.4.4"
+    const SLOT_7 = "3-1.2.3.6.5.4"
     const neverExits = new Promise<void>(() => {})
     const resetDrive = vi.fn(
       async () => await new Promise<void>(() => {}),
@@ -4961,7 +4961,7 @@ describe("startWatcher stuck tray child", () => {
     // was in flight comes back stuck and resets its drive on the
     // way out. `stop()` then finds two resets out, and the drive
     // that waited gets none.
-    const SLOT_7 = "3-1.1.2.4.4.4"
+    const SLOT_7 = "3-1.2.3.6.5.4"
     const neverExits = new Promise<void>(() => {})
     const resetDrive = vi.fn(
       async () => await new Promise<void>(() => {}),
@@ -7210,7 +7210,7 @@ describe("startWatcher rip_bay", () => {
     // Cap of one, two bays: bay 9 rips (and holds the only lease),
     // bay 8 is held and is the one the operator presses Rip on.
     const ripper = controllableRipper()
-    const SLOT_8 = "3-1.1.2.4.4.3"
+    const SLOT_8 = "3-1.2.3.6.5.3"
 
     const watcher = startWatcher(
       {

@@ -289,7 +289,7 @@ describe("drives that left the bus together", () => {
       <VerdictBadge
         confidence="suspected"
         evidence={[
-          "2 drives under 6-3.1.2 left the USB bus during their rips.",
+          "2 drives under 6-3.2.3 left the USB bus during their rips.",
           "The drive left the USB bus during the rip, so the rip " +
             "stopped. The disc is not at fault. MakeMKV's key has " +
             "expired: refresh it first, then press Reset bay to rip " +

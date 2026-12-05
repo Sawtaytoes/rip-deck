@@ -108,7 +108,7 @@ const startServer = async ({
 
   store.setBay({
     bay: createBaySnapshot({
-      driveId: "usb-3-1-1-2-4-4-2",
+      driveId: "usb-3-1-2-3-6-5-2",
       label: "02 - Pioneer BDR-211M",
       bay: 2,
       devPath: "/dev/sr7",
@@ -167,7 +167,7 @@ describe("the API server", () => {
 
     store.setBay({
       bay: createBaySnapshot({
-        driveId: "usb-3-1-1-2-4-4-3",
+        driveId: "usb-3-1-2-3-6-5-3",
         label: "03 - Pioneer BDR-211M",
         bay: 3,
       }),
@@ -333,7 +333,7 @@ describe("the port", () => {
 const buildBayState = (
   overrides: Partial<BayState> = {},
 ): BayState => ({
-  driveId: "usb-3-1-1-2-4-4-2",
+  driveId: "usb-3-1-2-3-6-5-2",
   phase: "done",
   sizeSectors: 24_000_000,
   outcome: {

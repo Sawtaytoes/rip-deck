@@ -171,7 +171,7 @@ describe("HeldBayCard", () => {
 
     expect(runTrayCommand).toHaveBeenCalledWith({
       command: "open_bay",
-      driveId: "usb-3-1-1-2-4-4-7",
+      driveId: "usb-3-1-2-3-6-5-7",
     })
   })
 
@@ -268,7 +268,7 @@ describe("HeldBayCard", () => {
 
       expect(runTrayCommand).toHaveBeenCalledWith({
         command: "rip_bay",
-        driveId: "usb-3-1-1-2-4-4-7",
+        driveId: "usb-3-1-2-3-6-5-7",
         name: "Amber Harvest - UHD",
       })
     })
@@ -306,7 +306,7 @@ describe("HeldBayCard", () => {
 
       expect(runTrayCommand).toHaveBeenCalledWith({
         command: "rip_bay",
-        driveId: "usb-3-1-1-2-4-4-7",
+        driveId: "usb-3-1-2-3-6-5-7",
         name: "",
       })
     })
@@ -365,7 +365,7 @@ describe("HeldBayCard", () => {
 
       expect(runTrayCommand).toHaveBeenCalledWith({
         command: "rip_bay",
-        driveId: "usb-3-1-1-2-4-4-7",
+        driveId: "usb-3-1-2-3-6-5-7",
         name: "",
       })
     })

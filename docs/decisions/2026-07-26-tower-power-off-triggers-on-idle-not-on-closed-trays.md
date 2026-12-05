@@ -95,5 +95,5 @@ the root cause of the flap-storm that killed valid rips on other drives."*
   suddenly make the tray rule safe. Tray state would still say nothing about
   whether a rip is running.
 
-Design detail: `../tower-auto-power-off.md`.
+The design detail was kept in a separate note that is not in this repository.
 The Home Assistant side is documented in the owner's private workspace.

@@ -32,7 +32,7 @@ export const buildRip = (
   start: "2026-07-26 12:00:00",
   stop: null,
   job_uuid: "fixture-job-7",
-  drive_id: "usb-3-1-1-2-4-4-7",
+  drive_id: "usb-3-1-2-3-6-5-7",
   bay: 7,
   disctype: "bluray",
   disctype_label: "Blu-ray",
@@ -58,7 +58,7 @@ export const buildBayView = (
   const verdict = makeVerdict("ok", "suspected", [])
 
   return {
-    drive_id: "usb-3-1-1-2-4-4-7",
+    drive_id: "usb-3-1-2-3-6-5-7",
     label: "07 - Pioneer BDR-211M",
     bay: 7,
     dev_path: "/dev/sr2",
@@ -80,10 +80,10 @@ export const buildBayView = (
       verdict: verdict.kind,
       updated_at: 0,
     },
-    state_topic: "rip-deck/tower/drive/usb_3_1_1_2_4_4_7",
+    state_topic: "rip-deck/tower/drive/usb_3_1_2_3_6_5_7",
     alert: null,
     alert_topic:
-      "rip-deck/tower/drive/usb_3_1_1_2_4_4_7/alert",
+      "rip-deck/tower/drive/usb_3_1_2_3_6_5_7/alert",
     verdict_confidence: "suspected",
     is_announceable: false,
     actions: ["cancel"],

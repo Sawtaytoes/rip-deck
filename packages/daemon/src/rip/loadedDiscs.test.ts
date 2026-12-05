@@ -56,7 +56,7 @@ describe("summariseLoadedDiscs", () => {
       bay({ bay: 2 }),
       // An unregistered bay has no bay and sorts LAST — a bare
       // `?? 0` would put it in front of bay 2.
-      bay({ bay: null, label: "3-1.3.2" }),
+      bay({ bay: null, label: "3-1.5.3" }),
       bay({ bay: 7 }),
     ])
 
@@ -205,7 +205,7 @@ describe("phantomLoadedBays", () => {
   const record = (
     input: Partial<LedgerLoadedRecord> = {},
   ): LedgerLoadedRecord => ({
-    driveId: "usb-3-1-3-4",
+    driveId: "usb-3-1-5-7",
     phase: "done",
     discName: "KITE - BONUS DISC",
     isRipped: true,
@@ -216,7 +216,7 @@ describe("phantomLoadedBays", () => {
   // for anything the registry never heard of — the same collapse
   // `placementForDriveId` makes.
   const placementOf = (driveId: string) =>
-    driveId === "usb-3-1-3-4"
+    driveId === "usb-3-1-5-7"
       ? { bay: 7, label: "07 - Pioneer BDR-211M" }
       : { bay: null, label: driveId }
 
@@ -271,7 +271,7 @@ describe("phantomLoadedBays", () => {
     expect(
       phantomLoadedBays({
         records: [record()],
-        liveDriveIds: new Set(["usb-3-1-3-4"]),
+        liveDriveIds: new Set(["usb-3-1-5-7"]),
         placementOf,
       }),
     ).toHaveLength(0)
@@ -335,7 +335,7 @@ describe("buildLoadedDiscsPayload", () => {
     // make the count disagree with the list.
     const payload = buildLoadedDiscsPayload({
       summary: summariseLoadedDiscs([
-        bay({ bay: null, label: "3-1.3.2" }),
+        bay({ bay: null, label: "3-1.5.3" }),
       ]),
       nowMs: NOW_MS,
     })

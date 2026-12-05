@@ -16,7 +16,7 @@ import {
  * AUDIO CD goes to cyanrip and a DATA CD-ROM goes to ddrescue
  * (requirement A4), because neither of the other two tools can
  * read one. That branch was a refusal until 2026-09-15
- * ([decision](../../../docs/decisions/2026-09-15-a-data-disc-is-imaged-with-ddrescue-and-an-image-is-judged-by-its-mapfile.md)).
+ * ([decision](../../../../docs/decisions/2026-09-15-a-data-disc-is-imaged-with-ddrescue-and-an-image-is-judged-by-its-mapfile.md)).
  *
  * The hard part is not the fork, it is deciding which side of it
  * a disc is on WITHOUT guessing — because the two mistakes are

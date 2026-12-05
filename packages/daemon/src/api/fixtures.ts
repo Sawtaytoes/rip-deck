@@ -51,7 +51,7 @@ const bayLabel = (bay: number): string =>
   `${String(bay).padStart(2, "0")} - Pioneer BDR-211M`
 
 const bayDriveId = (bay: number): string =>
-  `usb-3-1-1-2-4-4-${bay}`
+  `usb-3-1-2-3-6-5-${bay}`
 
 const buildFixtureJob = (input: {
   bay: number
@@ -319,7 +319,7 @@ const buildHubFault = (nowMs: number): TowerSnapshot => {
               verdictKind: "hub_fault",
               confidence: "confirmed",
               evidence: [
-                "4 drives under hub 3-1.1.2.4 stopped " +
+                "4 drives under hub 3-1.2.3.6 stopped " +
                   "together within 60s",
               ],
               progress: {

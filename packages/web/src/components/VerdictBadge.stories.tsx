@@ -79,7 +79,7 @@ export const SharedHubWithOwnLines: Story = {
     message:
       "Several drives on the same USB hub left the USB bus together.",
     evidence: [
-      "2 drives under 6-3.1.2 left the USB bus during their rips.",
+      "2 drives under 6-3.2.3 left the USB bus during their rips.",
       "The drive left the USB bus during the rip, so the rip " +
         "stopped. The disc is not at fault. Press Reset bay to " +
         "rip it again. Partial output KEPT at /made-up/incomplete",

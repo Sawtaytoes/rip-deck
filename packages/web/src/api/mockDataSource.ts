@@ -229,7 +229,7 @@ const bayLabel = (bay: number): string =>
   `${pad(bay)} - Pioneer BDR-211M`
 
 const bayDriveId = (bay: number): string =>
-  `usb-3-1-1-2-4-4-${bay}`
+  `usb-3-1-2-3-6-5-${bay}`
 
 const devPathOf = (bay: number): string =>
   `/dev/sr${9 - bay}`
@@ -946,7 +946,7 @@ const buildHubFault = (): RipDeckState => {
               verdictKind: "hub_fault" as VerdictKind,
               confidence: "confirmed" as VerdictConfidence,
               evidence: [
-                "4 drives under hub 3-1.1.2.4 stopped " +
+                "4 drives under hub 3-1.2.3.6 stopped " +
                   "together within 60s",
               ],
               etaSeconds: null,
@@ -1003,7 +1003,7 @@ const buildUsbFlap = (): RipDeckState => {
         "joined, is the usual cause.",
       confidence: "confirmed",
       is_announceable: false,
-      drive_ids: ["3-2.3", "3-2.4"],
+      drive_ids: ["3-2.5", "3-2.6"],
       labels: [
         "07 - Pioneer BDR-211M",
         "08 - Pioneer BDR-211M",
@@ -2377,7 +2377,7 @@ const mockHistoryFinishedAt = (daysAgo: number): number =>
 const mockHistory: HistoryRip[] = [
   {
     job_uuid: "a0000013-0000-4000-8000-000000000013",
-    drive_id: "3-1.1.2.4.2",
+    drive_id: "3-1.2.3.6.2",
     bay: 5,
     bay_name: "05 - Pioneer BDR-212U",
     disc_name: "THE ORBIT",
@@ -2403,7 +2403,7 @@ const mockHistory: HistoryRip[] = [
   },
   {
     job_uuid: "30000006-0000-4000-8000-000000000006",
-    drive_id: "3-1.1.2.4.1",
+    drive_id: "3-1.2.3.6.1",
     bay: 6,
     bay_name: "06 - Pioneer BDR-211M",
     disc_name: "QUIET OPEN SEA - 4K",
@@ -2435,7 +2435,7 @@ const mockHistory: HistoryRip[] = [
   },
   {
     job_uuid: "60000008-0000-4000-8000-000000000008",
-    drive_id: "3-1.1.2.3",
+    drive_id: "3-1.2.3.3",
     bay: 7,
     bay_name: "07 - Pioneer BDR-211M",
     disc_name: "Sample_Cartoon_Hero_Squad_V6",
@@ -2462,7 +2462,7 @@ const mockHistory: HistoryRip[] = [
   },
   {
     job_uuid: "90000012-0000-4000-8000-000000000012",
-    drive_id: "3-1.1.2.2",
+    drive_id: "3-1.2.3.2",
     bay: 8,
     bay_name: "08 - Pioneer BDR-211M",
     disc_name: null,
@@ -2488,9 +2488,9 @@ const mockHistory: HistoryRip[] = [
   },
   {
     job_uuid: "00000001-0000-4000-8000-000000000001",
-    drive_id: "3-2.3.4.2",
+    drive_id: "3-2.5.7.2",
     bay: null,
-    bay_name: "3-2.3.4.2",
+    bay_name: "3-2.5.7.2",
     disc_name: null,
     is_named: false,
     disctype: null,
@@ -2513,9 +2513,9 @@ const mockHistory: HistoryRip[] = [
   },
   {
     job_uuid: "20000004-0000-4000-8000-000000000004",
-    drive_id: "3-1.3.1",
+    drive_id: "3-1.5.1",
     bay: null,
-    bay_name: "3-1.3.1",
+    bay_name: "3-1.5.1",
     disc_name: null,
     is_named: false,
     disctype: null,

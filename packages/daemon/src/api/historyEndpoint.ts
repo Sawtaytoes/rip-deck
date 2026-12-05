@@ -322,7 +322,7 @@ export const parseHistoryQuery = (
  *
  * The drive id and the job uuid are in here on purpose. They are
  * not what the owner searches for — but they ARE what a support
- * question quotes ("what happened on 3-1.1.2.4.2"), and matching
+ * question quotes ("what happened on 3-1.2.3.6.2"), and matching
  * them costs a string concatenation.
  */
 const searchTextOf = (record: RipHistoryRecord): string =>

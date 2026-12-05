@@ -44,7 +44,7 @@ const buildRip = (overrides: Partial<Rip> = {}): Rip => ({
   start: "2026-07-26 12:00:00",
   stop: null,
   job_uuid: "a0000014-0000-4000-8000-000000000014",
-  drive_id: "3-1.3.3",
+  drive_id: "3-1.5.5",
   bay: 7,
   disctype: "bluray",
   disctype_label: "Blu-ray",

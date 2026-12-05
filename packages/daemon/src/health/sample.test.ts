@@ -136,7 +136,7 @@ describe("throughput", () => {
     const { sample } = take({
       state: first.state,
       atMs: 2_000,
-      // 2 s at 21 MB/s, the measured rate of the real rip.
+      // 2 s at an example rate of about 21 MB/s.
       counters: counters({ sectorsRead: 84_000 }),
     })
 
