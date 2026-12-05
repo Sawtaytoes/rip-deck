@@ -154,7 +154,7 @@ describe("the cyanrip command", () => {
   })
 
   it("omits the offset entirely when it is unknown", () => {
-    // Bays 2-4 are LG drives whose firmware reports them as
+    // A cross-flashed LG drive reports itself as
     // ASUS, so no offset can be looked up from the model string.
     // Passing a made-up 0 would look like a measured value.
     expect(args).not.toContain("-s")

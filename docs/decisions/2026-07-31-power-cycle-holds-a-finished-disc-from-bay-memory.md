@@ -42,18 +42,18 @@ loaded, the daemon **re-ripped it** — caught early, the finished backup
 untouched (rips stage to `.rip-deck-incomplete-<uuid>` and rename on success), and
 the errant rip stopped by `docker stop` on the sibling ripper container.
 
-Why 1.2.4 missed it, traced from the daemon log
-(`+0 s 9 drive(s) present → +10 s waiting to settle → +18 s makemkv`):
+Why 1.2.4 missed it, traced from the daemon log (the drives came back, the
+daemon waited for them to settle, and `makemkv` started during spin-up):
 
 1. **The daemon never restarted.** Only the tower's USB power cycled, so
    `adoptBayAtStartup` — the whole of the cold-power-on fix — never ran. It runs at
-   process start, and the process had been up ten hours.
+   process start, and the process had been up for hours.
 2. **The in-memory `ledger` is a startup snapshot.** It is read once, lazily, on
    the first tick and never refreshed as rips complete. That disc finished *during*
-   the ten-hour uptime, so it was simply not in that snapshot — and a disk re-read
+   the long uptime, so it was simply not in that snapshot — and a disk re-read
    would not have helped, because…
 3. **A re-arm erases the on-disk record before the disc reads.** The drive
-   enumerates ~10 s before its disc is readable, reporting an empty tray. Two such
+   enumerates during spin-up, before its disc is readable, reporting an empty tray. Two such
    present-empty polls re-arm the `done` bay to `idle` (`rearmEmptyObservations`,
    which the [12V-incident ADR](2026-07-28-empty-tray-clears-a-terminal-verdict.md)
    deliberately makes hold across an off-bus gap — untouched here), and `rearm`

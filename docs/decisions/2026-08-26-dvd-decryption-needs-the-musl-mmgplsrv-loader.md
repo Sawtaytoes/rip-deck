@@ -99,7 +99,7 @@ drive was never successfully opened for a DVD.
   MakeMKV fell back to reading scrambled sectors directly and the drive
   correctly refused. They disappear with this fix. An earlier reading of this
   incident blamed the drives for those errors; that was wrong.
-- **This does not fix the three cross-flashed LG drives.** Their `scsi_eh`
+- **This does not fix the cross-flashed LG drives.** Their `scsi_eh`
   threads sit in uninterruptible sleep and udev cannot even detect media in
   them — a separate, real fault on the same night. See the tower's own notes.
 - **A jlesage base bump can change the two library filenames.**

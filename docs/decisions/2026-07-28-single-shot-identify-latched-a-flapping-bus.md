@@ -69,7 +69,7 @@ flapping bus runs straight past it.
 - `makemkvcon -r --noscan --cache=1 info dev:/dev/sr2` x5: 4 failed to open the
   device, 1 read the disc cleanly (and reported the drive at `/dev/sr1` — the
   node reshuffled mid-test).
-- `dmesg`: `error -71 device not accepting address`, whole `2-2.*` tree
+- `dmesg`: `error -71 device not accepting address`, whole tree under the tower's root port (`<root>.*`)
   re-enumerating; `udevadm` showed `sr0..sr3` all Pioneers with shuffled bridge
   serials.
 - Owner confirmed the doubled passive cable and that it was **not** the setup

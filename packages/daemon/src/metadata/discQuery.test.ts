@@ -77,16 +77,16 @@ describe("parseDiscLabel", () => {
     expect(parseDiscLabel(label).title).toBe("kite")
   })
 
-  it("strips DIRECTOR_EDITION off a real tower label", () => {
-    // `STAR_TREK_TMP_DIRECTOR_EDITION` came off two drives on
-    // 2026-09-08 with no poster. Underscores were never the
-    // problem — they normalise away correctly. The label kept
-    // `director edition`, because only the `cut` spellings of
-    // that family were listed as noise.
+  it("strips DIRECTOR_EDITION off a tower-style label", () => {
+    // A made-up label in the shape the tower reported on
+    // 2026-09-08, when such a label had no poster. Underscores
+    // were never the problem — they normalise away correctly.
+    // The label kept `director edition`, because only the `cut`
+    // spellings of that family were listed as noise.
     expect(
-      parseDiscLabel("STAR_TREK_TMP_DIRECTOR_EDITION")
+      parseDiscLabel("SKY_HARBOR_TMP_DIRECTOR_EDITION")
         .title,
-    ).toBe("star trek tmp")
+    ).toBe("sky harbor tmp")
   })
 
   it("strips a disc number and an edition together", () => {

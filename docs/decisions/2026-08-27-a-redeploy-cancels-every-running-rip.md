@@ -35,7 +35,7 @@ gives them one answer, which is the same mistake as reading the container
 layout: a signal that cannot say "I do not know" will say "safe" instead. The
 command above pipes into a parser, so a failed fetch raises rather than
 printing zero. This was measured on 2026-08-27: a `grep -c` watch loop
-reported "0 bays ripping" while both bays were at 91%.
+reported "0 bays ripping" while both bays were still ripping.
 
 ## Context
 
@@ -63,8 +63,8 @@ The daemon says this on every start, in its own banner:
 Ctrl-C cancels every running rip.
 ```
 
-On 2026-08-27 an agent redeployed the app to test a fix. Two DVD rips were at
-80% and 87%. Both died. The partial output was kept, but a partial ISO is not a
+On 2026-08-27 an agent redeployed the app to test a fix. Two DVD rips were
+late in the rip. Both died. The partial output was kept, but a partial ISO is not a
 backup, and both discs had to start again from zero.
 
 ## Why

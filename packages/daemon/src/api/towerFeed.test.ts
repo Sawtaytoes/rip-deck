@@ -1349,8 +1349,8 @@ const nineBayTower = (input: { isPoweredOn: boolean }) =>
             hubPath: "3-1.1.2",
             hubChain: [],
             // What the drive says about ITSELF, which the
-            // registry overrules — bays 2-4 are the reflashed
-            // LGs.
+            // registry overrules — a reflashed LG says it is
+            // an ASUS.
             vendor: "ASUS",
             model: "BW-16D1HT",
             revision: "3.02",

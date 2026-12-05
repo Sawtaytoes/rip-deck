@@ -16,8 +16,8 @@ The owner approved deleting it outright. Removed 2026-07-27:
 
 | What | Identity confirmed before deletion |
 | --- | --- |
-| TrueNAS app `automatic-ripping-machine` | custom-compose app, `STOPPED`, service `arm`, image `automaticrippingmachine/automatic-ripping-machine:latest`, port `30080:8080` |
-| TrueNAS app `automatic-ripping-machine-viewer` | `STOPPED`, held all nine `/dev/sr0`–`/dev/sr8` passthroughs, ran the `arm_mqtt.py` bridge with `MQTT_USER=arm-viewer` |
+| TrueNAS app `automatic-ripping-machine` | custom-compose app, `STOPPED`, service `arm`, image `automaticrippingmachine/automatic-ripping-machine:latest`, with its web UI published on a host port |
+| TrueNAS app `automatic-ripping-machine-viewer` | `STOPPED`, held all nine `/dev/sr0`–`/dev/sr8` passthroughs, ran the `arm_mqtt.py` bridge under its own MQTT account |
 | A reverse-proxy host | the ARM web UI |
 | A second reverse-proxy host | the ARM viewer |
 
@@ -74,7 +74,7 @@ Tower, and Rip Deck still answers `200`.
 
 ## Consequences to watch
 
-- **The `arm-viewer` Mosquitto login is now unused.** It lives in the Home
+- **The ARM viewer's Mosquitto login is now unused.** It lives in the Home
   Assistant Mosquitto add-on's `logins` and nothing publishes with it any more.
   Removing it is the owner's call; it is not dangerous to leave.
 - **ARM's MakeMKV key directory is no longer the one in use.** Rip Deck has had

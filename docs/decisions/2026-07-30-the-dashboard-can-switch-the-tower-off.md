@@ -113,7 +113,7 @@ was updated **before** the daemon that publishes `off` was deployed.
 Live on `rip-deck:1.2.1`:
 
 - `homeassistant/sensor/rip-deck_tower/discs_loaded/config` discovered;
-  `sensor.rip_deck_discs_loaded` exists, `unknown` while the tower is
+  the discs-loaded sensor exists, `unknown` while the tower is
   dark and rip-deck knows nothing.
 - `rip-deck/tower/loaded` correctly has **no retained payload** after a
   restart against a powered-off tower.

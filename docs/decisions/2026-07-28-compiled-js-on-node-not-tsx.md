@@ -3,8 +3,8 @@
 Status: Accepted
 Date: 2026-07-28
 Type: deployment / resource use
-Supersedes:
-Superseded by:
+Supersedes: —
+Superseded by: —
 
 ## Decision
 

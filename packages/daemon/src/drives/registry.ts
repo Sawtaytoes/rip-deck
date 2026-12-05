@@ -11,9 +11,9 @@ import {
  *
  *  1. `firmwareSerial` — CANONICAL. The drive's own serial, and
  *     the only key that is genuinely unique per physical unit.
- *     It survives a firmware reflash (bays 2-4 are LG drives
- *     running OmniDrive firmware that reports them as ASUS, and
- *     their original serials came through intact) and it
+ *     It survives a firmware reflash (an LG drive
+ *     running OmniDrive firmware reports as ASUS, and its
+ *     original serial comes through intact) and it
  *     survives re-cabling. Its one cost: it is not in sysfs on
  *     this hardware, so reading it needs a `makemkvcon` call.
  *  2. `usbPortPath` — the RUNTIME key. Free from sysfs, needs
@@ -45,10 +45,10 @@ export type DriveRegistryEntry = {
    * **Keyed on THIS ENTRY'S `firmwareSerial`, never on a model
    * string, and that is not a stylistic preference.**
    * AccurateRip publishes its offsets per drive MODEL, so the
-   * obvious shortcut is a model table — and on this tower that
-   * shortcut is silently wrong for three of nine bays: bays
-   * 2-4 are LG drives running OmniDrive firmware that reports
-   * them as ASUS, so a model lookup would hand an ASUS offset
+   * obvious shortcut is a model table — and on a tower with
+   * cross-flashed drives that shortcut is silently wrong: an
+   * LG drive running OmniDrive firmware reports itself as
+   * ASUS, so a model lookup would hand an ASUS offset
    * to an LG drive. The only symptom would be AccurateRip
    * saying "not in database" forever, which reads as a metadata
    * bug rather than a configuration one. Do not "simplify" this
@@ -140,9 +140,9 @@ export const loadDriveRegistry = async (
  * single-token entry is all model and no maker, which is honest
  * rather than a maker invented out of half a model number.
  *
- * This is the ONLY trustworthy source for either field on this
- * tower: bays 2-4 are LG drives whose OmniDrive firmware
- * reports them as ASUS, so the drive's own answer is known to
+ * This is the ONLY trustworthy source for either field on a
+ * tower with cross-flashed drives: an LG drive with OmniDrive
+ * firmware reports itself as ASUS, so the drive's own answer is known to
  * lie and the operator's file is the truth.
  */
 export const parseTrueModel = (

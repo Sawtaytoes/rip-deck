@@ -32,5 +32,5 @@ state. The stable USB port id supplies a narrow hardware target that survives
 ## Evidence
 
 The owner said in the 2026-09-08 session: *"I would like some way for me to
-fix/clear that disc myself. It keeps trying to scan that STAR_TREK_TMP_... disc,
+fix/clear that disc myself. It keeps trying to scan that [disc label redacted] disc,
 but there's nothing there."*

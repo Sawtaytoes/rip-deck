@@ -29,7 +29,8 @@ The refusal logic stays in the daemon: `decideTrayBayAction` refuses a
 Stage 6 shipped a working dashboard with a per-bay "Open tray" button. Pressing
 it produced a red error box reading *"open tray failed: No REST endpoint for
 this, by design — tray commands go over MQTT. Publish
-`{"command":"open_bay","drive_id":"3-1.1.2.3"}` to `<base>/cmd/drive`…"*
+`{"command":"open_bay","drive_id":"<drive id>"}` to `<base>/cmd/drive`…"*
+(The drive id in this quote is replaced with a placeholder.)
 
 The unit that wrote it was following the rule as previously written down, and
 was explicitly told the refusal was correct. The rule was the problem, not the

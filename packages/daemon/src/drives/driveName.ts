@@ -10,9 +10,9 @@
  * Why the firmware serial matters more than the bridge serial:
  *
  *  - It is genuinely unique per physical drive, and it is
- *    RETAINED across a firmware reflash — three of these units
- *    are LG drives running OmniDrive firmware that makes them
- *    report as ASUS, and their original serials survived. So
+ *    RETAINED across a firmware reflash — an LG drive running
+ *    OmniDrive firmware reports as ASUS, and its original
+ *    serial survives. So
  *    the serial identifies the drive even when the model string
  *    lies about what it is.
  *  - The USB bridge serials all share a `123456789` vendor

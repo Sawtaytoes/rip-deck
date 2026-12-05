@@ -12,9 +12,8 @@ The fallback now uses Charcuterie's `getIsShellPath`; the reserved namespaces st
 ## Decision
 
 The dashboard renders a `<BrowserRouter>` with a `<Routes>` table — one route (`/`)
-today, plus a catch-all redirect — per the fleet decision
-`2026-08-16-owned-web-apps-use-react-router-with-path-urls` in the `agentic` root repo,
-which covers single-view apps deliberately.
+today, plus a catch-all redirect — per a fleet decision of 2026-08-16, kept in the owner's private workspace,
+that owned web apps use React Router with path URLs. It covers single-view apps deliberately.
 
 **The daemon's index fallback widened in the same change**, because the two are one
 feature. `router.ts` served the dashboard's HTML for exactly `/` and `/index.html` and

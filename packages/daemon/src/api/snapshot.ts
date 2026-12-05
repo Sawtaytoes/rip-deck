@@ -50,8 +50,8 @@ export type BaySnapshot = {
   vendor: string | null
   /**
    * Pass the REGISTRY's true model, not the drive's reported
-   * one: bays 2-4 are LG drives whose OmniDrive firmware
-   * reports them as ASUS.
+   * one: an LG drive with OmniDrive firmware reports
+   * itself as ASUS.
    */
   model: string | null
   /** Firmware serial — canonical identity, from makemkvcon. */

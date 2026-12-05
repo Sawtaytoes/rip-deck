@@ -174,7 +174,7 @@ describe("parseTrueModel", () => {
   })
 
   it("is the only honest source for a reflashed drive", () => {
-    // Bay 2 is an LG whose OmniDrive firmware reports it as
+    // An LG whose OmniDrive firmware reports it as
     // ASUS BW-16D1HT, so sysfs cannot answer this and the
     // operator's file is the truth.
     expect(parseTrueModel("LG WH14NS40")).toEqual({
@@ -353,37 +353,11 @@ describe("loadDriveRegistry read offsets", () => {
 
     expect(registry.entries).toHaveLength(9)
 
-    // ⚠️ These are MEASURED values, not a requirement, and the
-    // instruction from the version of this test that asserted
-    // nine nulls still stands: when a bay is measured, change
-    // this — do not delete it. It is what proves the number in
-    // the file reached the parser.
-    //
-    // Measured 2026-07-27 with `cyanrip -f` against the live
-    // tower, one real audio CD per bay. Bays 1-4 are the ASUS
-    // BW-16D1HT group — which INCLUDES the three LG drives
-    // running OmniDrive firmware that report as ASUS — and all
-    // four returned +6 independently, which is the strongest
-    // evidence in this file that a model string cannot be
-    // trusted here but the behaviour is still per-family.
-    // Bay 6 is a Pioneer BDR-211M at +667, confidence 87.
-    //
-    // The four nulls are honest gaps, not defaults: bay 5 is a
-    // BDR-212U (a DIFFERENT model, so +667 may not carry) whose
-    // disc had no AccurateRip entry, and every Pioneer -- the 212U in
-    // bay 5 as well as the four 211Ms -- returned +667, from
-    // five different discs.
-    //
-    // ⚠️ SLOT 7 (EXAMPLE00007) IS INFERRED, NOT MEASURED. That
-    // drive would not accept a tray-close command and reported
-    // no medium whatever was put in it, and it carries 77 I/O
-    // errors against a 26-38 baseline across its eight siblings
-    // -- the one drive on the tower showing a hardware signal.
-    // +667 is recorded because the alternative is null, which
-    // emits no `-s` at all and therefore rips at offset 0, and
-    // 0 is KNOWN wrong for a Pioneer. A marked inference beats a
-    // known-wrong default. Re-measure it if that drive is ever
-    // repaired or replaced.
+    // The shipped file is a made-up example, so these values
+    // prove only that the number in the file reached the parser.
+    // It covers a positive offset, a negative one, and the null
+    // that means "not measured yet". Change this with the file;
+    // do not delete it.
     expect(
       Object.fromEntries(
         registry.entries.map((entry) => [
@@ -392,15 +366,15 @@ describe("loadDriveRegistry read offsets", () => {
         ]),
       ),
     ).toEqual({
-      EXAMPLE00001: 6,
-      EXAMPLE00002: 6,
-      EXAMPLE00003: 6,
-      EXAMPLE00004: 6,
-      EXAMPLE00005: 667,
-      EXAMPLE00006: 667,
-      EXAMPLE00007: 667,
-      EXAMPLE00008: 667,
-      EXAMPLE00009: 667,
+      EXAMPLE00001: 102,
+      EXAMPLE00002: 102,
+      EXAMPLE00003: null,
+      EXAMPLE00004: 102,
+      EXAMPLE00005: 48,
+      EXAMPLE00006: 48,
+      EXAMPLE00007: null,
+      EXAMPLE00008: 48,
+      EXAMPLE00009: -12,
     })
 
     // Every entry keys on its own serial, which is the whole

@@ -20,10 +20,18 @@ import { describe, expect, it } from "vitest"
  * these tests is therefore something that could not be checked
  * before the ripper ran for real.
  *
- * Kept raw and complete rather than trimmed. A sampled capture
- * would invite the question of whether the interesting lines
- * survived the sampling, and 57k lines of highly repetitive text
- * costs almost nothing once packed.
+ * Kept complete rather than trimmed. A sampled capture would
+ * invite the question of whether the interesting lines survived
+ * the sampling, and 57k lines of highly repetitive text costs
+ * almost nothing once packed.
+ *
+ * ⚠️ The `PRGV:` counters are REWRITTEN with synthetic values,
+ * and the LibreDrive id and the drive serial are placeholders.
+ * Every line, every phase, and every message code is as
+ * captured. The synthetic counters keep the original's
+ * boundaries: each operation starts at zero, and the copy stops
+ * below the maximum before "Backup done". The tests below pin
+ * both.
  */
 
 const capture = readFileSync(
@@ -104,6 +112,48 @@ describe("a real Blu-ray backup, replayed", () => {
     expect(operations[0]).toMatchObject({
       name: "Scanning CD-ROM devices",
     })
+
+    // Each operation's first PRGV really is a zero start.
+    const firstProgressAfterEachOperation = events.flatMap(
+      (event, index) =>
+        event.type === "PRGT"
+          ? events
+              .slice(index + 1)
+              .filter((next) => next.type === "PRGV")
+              .slice(0, 1)
+          : [],
+    )
+
+    expect(firstProgressAfterEachOperation).toHaveLength(
+      operations.length,
+    )
+    firstProgressAfterEachOperation.forEach((progress) => {
+      expect(progress).toMatchObject({
+        current: 0,
+        total: 0,
+      })
+    })
+  })
+
+  it("stops the copy below the maximum before Backup done", () => {
+    // MakeMKV does not promise a final PRGV at max. A tracker
+    // that waits for 100% before it trusts "Backup done" would
+    // wait forever on this rip.
+    const doneIndex = events.findIndex(
+      (event) =>
+        event.type === "MSG" &&
+        event.code === makemkvMessageCode.BACKUP_DONE,
+    )
+    const lastProgress = events
+      .slice(0, doneIndex)
+      .findLast((event) => event.type === "PRGV")
+
+    expect(doneIndex).toBeGreaterThan(0)
+    expect(lastProgress?.type).toBe("PRGV")
+    if (lastProgress?.type !== "PRGV") return
+    expect(lastProgress.total).toBeLessThan(
+      lastProgress.max,
+    )
   })
 
   it("confirms MakeMKV verified the M2TS hashes itself", () => {

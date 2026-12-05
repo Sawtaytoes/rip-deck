@@ -3470,8 +3470,8 @@ describe("startWatcher sightings", () => {
 
   it("says what the drive is, not what it claims", async () => {
     // The probe reports vendor ASUS / model BD-RW BDR-211M for
-    // every fake drive here. Bays 2-4 really are LG drives
-    // running OmniDrive firmware that reports them as ASUS, so
+    // every fake drive here. A cross-flashed LG drive
+    // running OmniDrive firmware reports itself as ASUS, so
     // a self-reported model is the one fact on this tower that
     // is known to lie — the registry overrules it.
     const watcher = startWatcher(

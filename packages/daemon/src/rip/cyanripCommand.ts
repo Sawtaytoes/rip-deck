@@ -123,8 +123,8 @@ export type CyanripCommandInput = {
    * forever, and looks like a metadata problem rather than a
    * configuration one.
    *
-   * Offsets are per drive MODEL, and this tower is not uniform:
-   * bays 2-4 are LG units whose OmniDrive firmware reports them
+   * Offsets are per drive MODEL, and a tower need not be uniform:
+   * an LG unit with OmniDrive firmware reports itself
    * as ASUS, so the model string cannot be used to look one up.
    * Omitted until a real value exists per serial — cyanrip's
    * `-f` finds it from a disc with an AccurateRip entry.

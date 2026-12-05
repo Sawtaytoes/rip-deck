@@ -27,12 +27,14 @@ import {
  * about the SHAPE at the two ends: what arrives before the
  * backup starts, and what arrives after it finishes. The 51,700
  * `PRGV:` lines in between prove nothing this file needs, so the
- * middle is dropped and the ends are byte-for-byte.
+ * middle is dropped and the ends are kept line for line.
  *
- * The job uuid in `MSG:5072` is rewritten to a nil-ish one and
- * the drive's firmware serial to `EXAMPLE00001`, matching the
- * redaction the Blu-ray fixture beside it already carries.
- * Nothing here reads either.
+ * The job uuid in `MSG:5072` is rewritten to a nil-ish one, the
+ * drive's firmware serial to `EXAMPLE00001`, and the probe's
+ * read offset to a made-up value, matching the redaction the
+ * Blu-ray fixture beside it already carries. Nothing here reads
+ * the uuid or the serial, and the offset only has to be a
+ * number.
  */
 
 const capture = readFileSync(

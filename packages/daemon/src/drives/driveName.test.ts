@@ -36,7 +36,7 @@ describe("parseDriveName", () => {
   })
 
   it("extracts a serial even when the model lies", () => {
-    // Bay 2 is an LG WH14NS40 running OmniDrive firmware that
+    // An LG WH14NS40 running OmniDrive firmware that
     // makes it report as ASUS. The model string is unusable for
     // identity; the serial is intact and is what we key on.
     const parsed = parseDriveName(

@@ -96,5 +96,4 @@ the root cause of the flap-storm that killed valid rips on other drives."*
   whether a rip is running.
 
 Design detail: `../tower-auto-power-off.md`.
-The Home Assistant side is `home-assistant/optical-ripper-auto-power-off.md` in
-the `agentic` repo.
+The Home Assistant side is documented in the owner's private workspace.

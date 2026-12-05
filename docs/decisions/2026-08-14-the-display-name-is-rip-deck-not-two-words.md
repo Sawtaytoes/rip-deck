@@ -5,9 +5,8 @@ Date: 2026-08-14
 Type: naming / branding
 Supersedes: the "Prose / display / UI = `Rip Deck` (two words, title-cased)" row
 of [2026-07-28-rename-to-rip-deck.md](2026-07-28-rename-to-rip-deck.md)
-Superseded by: the workspace record
-`agentic/docs/decisions/2026-08-23-display-names-are-spaced-words-the-hyphen-belongs-to-the-slug.md`
-— the display name is **Rip Deck**, with no hyphen. This file's rule is dead;
+Superseded by: a later naming record in the owner's private workspace, dated
+2026-08-23 — the display name is **Rip Deck**, with no hyphen. This file's rule is dead;
 its identifier list still stands.
 
 ## Decision

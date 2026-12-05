@@ -18,9 +18,9 @@ opens Charcuterie's `Lightbox` when tapped; title is no longer truncated away.
 
 - Replace the full-bleed "tap card → MakeMKV log" overlay on narrow cards with a
   poster-first or detail-sheet gesture (logs demoted to an explicit control).
-- Options explored with the owner as an interactive phone-frame mockup:
-  [`docs/previews/2026-08-09-mobile-poster-tap-options.html`](../previews/2026-08-09-mobile-poster-tap-options.html)
-  (Current / A lightbox / B detail sheet / D split gestures / C banner-only).
+- Options explored with the owner as an interactive phone-frame mockup, which is
+  no longer in this repository: Current / A lightbox / B detail sheet / D split
+  gestures / C banner-only.
 
 Until someone reopens this with a picked option, leave the gesture as shipped.
 
@@ -48,8 +48,8 @@ devshared. Owner:
 - Identity on phone is "title + cover when we have one" — that already ships.
 - Rewiring the full-bleed log overlay is real product work with tradeoffs; no
   urgency once the cover is visible.
-- Keeping the mock under `docs/previews/` means a future session does not re-argue
-  options from prose alone.
+- Recording the options here means a future session does not have to
+  rediscover them.
 
 ## PR screenshots note
 
