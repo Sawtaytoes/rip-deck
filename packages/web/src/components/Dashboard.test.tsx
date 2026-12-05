@@ -329,10 +329,14 @@ describe("discs held at startup", () => {
       ),
     ).toBeInTheDocument()
 
-    for (const bay of [7, 8, 9]) {
+    for (const title of [
+      "KITE - BONUS DISC",
+      "KITE - DIRECTOR'S CUT",
+      "KITE - THEATRICAL CUT",
+    ]) {
       expect(
-        screen.getByText(String(bay)),
-      ).toBeInTheDocument()
+        screen.getAllByText(new RegExp(`${title} · held`)),
+      ).not.toHaveLength(0)
     }
 
     expect(

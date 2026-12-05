@@ -16,11 +16,11 @@ const loaded = (
   overrides: Partial<LoadedDiscsView> = {},
 ): LoadedDiscsView => ({
   count: 2,
-  bays: [7, 9],
+  bays: [2, 9],
   discs: [
     {
-      bay: 7,
-      label: "07 - Example BD-X300",
+      bay: 2,
+      label: "02 - Example BD-X300",
       title: "KITE - BONUS DISC",
       is_ripped: true,
     },
@@ -33,7 +33,7 @@ const loaded = (
   ],
   is_tower_on: false,
   message:
-    "2 discs are still in the tower — bays 7 and 9. The " +
+    "2 discs are still in the tower — bays 2 and 9. The " +
     "tower is off, so the trays cannot open until it is " +
     "powered back on.",
   spoken_message:
@@ -59,7 +59,7 @@ describe("LoadedDiscsBanner", () => {
     render(<LoadedDiscsBanner loaded={loaded()} />)
 
     expect(
-      screen.getByText("KITE - BONUS DISC · bay 7"),
+      screen.getByText("KITE - BONUS DISC · bay 2"),
     ).toBeInTheDocument()
 
     // A bay whose disc was never named still earns its bay —

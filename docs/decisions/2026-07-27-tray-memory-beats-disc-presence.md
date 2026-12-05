@@ -38,8 +38,9 @@ The tower disagrees.
 
 ## Evidence
 
-Measured on real hardware, immediately after a deploy, with three finished discs
-held in three slots. The slot numbers below are illustrative:
+Measured on real hardware, immediately after a deploy, with finished discs held
+in several bays. Both transcripts below are illustrative: their slot numbers and
+counts are examples.
 
 ```
 POST /api/tray {"command":"open_completed"}
@@ -51,10 +52,10 @@ POST /api/tray {"command":"close_open"}
 → slot 6  skipped_has_disc
 ```
 
-All three bays went on reporting `hasMedia: true` **after** being opened. So:
+Those bays went on reporting `hasMedia: true` **after** being opened. So:
 
 1. **The owner's two bulk gestures did not round-trip.** Short-▲ (`open_completed`)
-   opened three trays and short-▼ (`close_open`) refused to close them. Only a
+   opened the trays and short-▼ (`close_open`) refused to close them. Only a
    per-bay `close_bay` would, and the physical button has no such gesture.
 2. **The toggle could never send its second press.** With a disc present
    `nextTrayCommandFor` returned `open_bay` unconditionally, so a loaded bay
@@ -65,14 +66,14 @@ than measuring the drive. One test asserted the defect explicitly
 (*"opens a bay holding a disc, whatever it last did"*); it has been rewritten
 rather than deleted, since it is the clearest statement of what was believed.
 
-After the fix, on the same hardware:
+After the fix, on the same hardware (illustrative):
 
 ```
 open_completed → opened_not_ripped: 3   (slots 2, 4, 6)
 close_open     → closed: 9              (slots 1-9, including 2, 4 and 6)
 ```
 
-Nothing re-ripped: no `.rip-deck-incomplete-*`, no rip container, and all three
+Nothing re-ripped: no `.rip-deck-incomplete-*`, no rip container, and the
 Rip folders byte-identical to the pre-deploy listing.
 
 ## Why

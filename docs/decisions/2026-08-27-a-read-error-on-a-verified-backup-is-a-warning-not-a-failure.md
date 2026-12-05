@@ -60,7 +60,7 @@ of the capture and **before** copying had started:
 ```
 MSG:2003,0,3,"Error 'Scsi error - ILLEGAL REQUEST:READ OF SCRAMBLED SECTOR
 WITHOUT AUTHENTICATION' occurred while reading 'BD-RE EXAMPLE BD-U100 2.00
-EXAMPLE00001' at offset '1048576'", …
+EXAMPLE00001' at offset '6291456'", …
 
 (The drive's firmware serial and the read offset are replaced with
 placeholders here and in the fixture, the same way the Blu-ray capture

@@ -1178,22 +1178,24 @@ const buildHeldAtStartup = (): RipDeckState =>
           throughputBytesPerSec: null,
         },
       },
-      ...idleBays([2, 3, 4, 5, 6]),
       buildHeldBay({
-        bay: 7,
+        bay: 2,
         title: "KITE - BONUS DISC",
         discType: "bluray",
       }),
+      ...idleBays([3]),
       buildHeldBay({
-        bay: 8,
+        bay: 4,
         title: "KITE - DIRECTOR'S CUT",
         discType: "uhd",
       }),
+      ...idleBays([5]),
       buildHeldBay({
-        bay: 9,
+        bay: 6,
         title: "KITE - THEATRICAL CUT",
         discType: "uhd",
       }),
+      ...idleBays([7, 8, 9]),
     ],
   })
 
@@ -1249,10 +1251,13 @@ const buildUnmeasured = (): RipDeckState =>
   buildState({
     fixture: "unmeasured",
     bays: [
-      ...idleBays([1, 2, 3, 4, 5, 6]),
-      buildUnmeasuredBay(7),
-      buildUnmeasuredBay(8),
-      buildUnmeasuredBay(9),
+      ...idleBays([1]),
+      buildUnmeasuredBay(2),
+      ...idleBays([3]),
+      buildUnmeasuredBay(4),
+      ...idleBays([5]),
+      buildUnmeasuredBay(6),
+      ...idleBays([7, 8, 9]),
     ],
   })
 

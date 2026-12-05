@@ -169,7 +169,7 @@ const createFakeBroker = () => {
 
 const brokerConfig: MqttConnectionConfig = {
   url: "mqtts://broker.invalid:8883",
-  username: "rip-deck",
+  username: "example-mqtt-user",
   password: "not-a-real-password",
   caFile: undefined,
   isRejectUnauthorized: true,

@@ -13,10 +13,8 @@ The host USB port that was suspected after a USB power incident is **good**. The
 whole USB failure history is attributed to **cabling, not the port**:
 
 - The port was never the fault. Both the earlier wedge and the later
-  USB-2.1-only flapping were cable faults: first a cable without enough power,
-  then a cable that the power fault damaged.
-- A replacement cable with its own power enumerates the full bank cleanly at
-  SuperSpeed.
+  USB-2.1-only flapping were cable faults.
+- With a working cable, the full bank enumerates cleanly at SuperSpeed.
 
 Consequently:
 
@@ -38,19 +36,19 @@ Two cable failures, one port, read as three things over several days:
    `scsi_eh` D-state). Diagnosed as a cable without enough power; once its power
    was restored it stopped recurring
    ([decision](2026-07-24-active-usb-extension-aux-power-explains-the-wedge.md)).
-2. **Then** — a power fault damaged that cable's SuperSpeed pairs; the bank then
-   enumerated USB-2.1-only and flapped. The port was *suspected* but "not proven
-   guilty," because the dead cable alone explained every symptom.
-3. **Finally** — a replacement cable brings the whole bank back at SuperSpeed.
+2. **Then** — after a USB power incident, the bank enumerated USB-2.1-only and
+   flapped. The port was *suspected* but "not proven guilty," because a faulty
+   cable alone explained every symptom.
+3. **Finally** — with a working cable, the whole bank is back at SuperSpeed.
    That is the clean test the incident note asked for, and it clears the port.
 
-The through-line: every USB fault this tower has thrown was a cable — first
-underpowered, then damaged by over-voltage — never the port. The 2026-07-24
+The through-line: every USB fault this tower has thrown was a cable fault,
+never the port. The 2026-07-24
 decision's core claim (the cable's power is the thing that bites) holds.
 
 ## Why
 
-A dead or underpowered cable and a good one are easy to tell apart at the link
+A faulty cable and a good one are easy to tell apart at the link
 layer, and the good one wins cleanly: `lsusb -t` shows the whole tower attached at
 5000M (SuperSpeed), every mass-storage device present, no USB-2.1 fallback and
 no flap. A dead controller or port would not enumerate SuperSpeed at all; a dead

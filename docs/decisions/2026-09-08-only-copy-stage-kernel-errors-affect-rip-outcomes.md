@@ -16,9 +16,9 @@ A real MakeMKV `MSG:2003` read error remains a warning on a verified backup. A k
 
 ## Context
 
-Three completed UHD cards showed 3, 3 and 4 `read errors`. Their saved evidence showed a different result: MakeMKV recorded zero read errors, content-hash verification passed, and all kernel increments occurred during `Scanning CD-ROM devices` or `Opening Blu-ray disc`. Those intervals completed zero reads and transferred zero sectors. `Copying all files` recorded no kernel increment.
+Several completed UHD cards showed a few `read errors` each. Their saved evidence showed a different result: MakeMKV recorded zero read errors, content-hash verification passed, and all kernel increments occurred during `Scanning CD-ROM devices` or `Opening Blu-ray disc`. Those intervals completed zero reads and transferred zero sectors. `Copying all files` recorded no kernel increment.
 
-`describeRipOutcome` took `Math.max(makemkvReadErrors, wholeJobKernelErrors)`. That erased the source and timing distinction. It also persisted the false count in `bays.json`, so correcting only future rip completion would leave the three existing cards wrong after the deployment restart.
+`describeRipOutcome` took `Math.max(makemkvReadErrors, wholeJobKernelErrors)`. That erased the source and timing distinction. It also persisted the false count in `bays.json`, so correcting only future rip completion would leave the existing cards wrong after the deployment restart.
 
 ## Why
 

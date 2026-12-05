@@ -51,7 +51,8 @@ const events = capture
 describe("a real Blu-ray backup, replayed", () => {
   it("parses every line without a single malformed one", () => {
     // The strongest parser assertion available: tens of
-    // thousands of captured lines, no invented shapes.
+    // thousands of synthetic replay lines in the captured
+    // message formats, no invented shapes.
     const malformed = events.filter(
       (event) => event.type === "MALFORMED",
     )

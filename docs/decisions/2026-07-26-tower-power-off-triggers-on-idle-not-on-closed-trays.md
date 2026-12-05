@@ -50,8 +50,7 @@ wearing the costume of a condition.
 **It was measurably true and dangerous at the moment it was proposed.** On real
 hardware, all nine trays were closed while several discs were actively ripping.
 Wired as stated, the automation's second branch would have been true at that
-instant and would have cut mains power to rips in progress, some of them an
-hour from completion. Full UHD and Blu-ray backups, lost to a condition that
+instant and would have cut mains power to rips in progress. Full UHD and Blu-ray backups, lost to a condition that
 was supposed to be a convenience.
 
 **"Idle" has to mean work, and work has to be positively reported.** A rip in

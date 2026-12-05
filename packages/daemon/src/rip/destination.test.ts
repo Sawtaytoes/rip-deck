@@ -272,7 +272,7 @@ describe("output ownership (§2.7)", () => {
   it("defaults to the uid/gid the library already uses", () => {
     // TrueNAS SCALE `apps:apps` is 568:568.
     // rip-deck runs as root, so without this the output is
-    // root:root and Plex cannot read it.
+    // root:root and the configured media server cannot read it.
     expect(DEFAULT_OUTPUT_UID).toBe(568)
     expect(DEFAULT_OUTPUT_GID).toBe(568)
 
@@ -453,12 +453,14 @@ describe("finalising a rip", () => {
     ).resolves.toBeDefined()
 
     // ...and says so, naming where the rip actually is and
-    // warning off chmod, which fails on this NFSv4-ACL pool.
+    // warning off chmod, which fails on an NFSv4-ACL dataset.
     expect(finalised.ownershipError).toContain(
       "Landed Anyway",
     )
     expect(finalised.ownershipError).toContain("chown -R")
-    expect(finalised.ownershipError).toContain("NOT chmod")
+    expect(finalised.ownershipError).toContain(
+      "Do not use chmod",
+    )
   })
 
   it("never clobbers an existing folder", async () => {

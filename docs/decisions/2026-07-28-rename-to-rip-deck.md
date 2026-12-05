@@ -26,7 +26,7 @@ on **every** axis:
 | MQTT discovery nodeId | `ripdeck_tower` | `rip-deck_tower` |
 | Inner state path | `/var/lib/ripdeck` | `/var/lib/rip-deck` |
 | Incomplete-rip temp dir | `.ripdeck-incomplete-*` | `.rip-deck-incomplete-*` |
-| TrueNAS app + config dir | `ripdeck` | `rip-deck` |
+| TrueNAS app + config dir | the app's old name | the app's new name |
 | Subdomain | `ripdeck.example.com` | `rip-deck.example.com` |
 | MQTT broker user | the app's old account | the app's new account |
 | HA device name / manufacturer | `ripdeck` | `Rip Deck` |

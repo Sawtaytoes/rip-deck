@@ -2252,7 +2252,7 @@ const publishAlbum = async (input: {
         : "") +
       (ownershipError === null
         ? ""
-        : ` — WRONG OWNER: ${ownershipError}. Plex cannot ` +
+        : ` — WRONG OWNER: ${ownershipError}. The configured media server cannot ` +
           `read it until you chown it.`),
   }
 }
@@ -3134,7 +3134,7 @@ export const startWatcher = (
   const shutdown = new AbortController()
   /**
    * One guarded reset is started at a time, on any drive: the
-   * drives share one powered USB tree, and the bus events this
+   * drives can share upstream USB power, and the bus events this
    * code causes by itself stay serial while the daemon runs.
    *
    * ⚠️ Serial is not the same as one at a time once `stop()`
@@ -5337,9 +5337,9 @@ export const startWatcher = (
    *
    * ## Why the bays are moved in sequence
    *
-   * The devices share one powered USB tree. Measured on real
-   * hardware: parallel tray-close motors reset that tree,
-   * disconnected the drives and killed running DVD rips.
+   * The drives can share upstream USB power. On real hardware,
+   * parallel tray-close motors reset the shared bus, disconnected
+   * the drives, and killed running rips.
    * A slow report is recoverable; destroyed rips are not.
    * The per-drive watchdog still bounds each move.
    *

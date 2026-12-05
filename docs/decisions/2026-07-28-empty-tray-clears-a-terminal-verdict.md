@@ -55,8 +55,8 @@ reached `2`. The tray was empty; the debounce simply kept getting reset by the
 flap before it could complete. The verdict latched forever.
 
 The re-cabling that night then spawned a *second*, duplicate bay under the
-drive's new USB port path, so the board showed both the frozen `05 failed`
-ghost and a live `05 idle`. Two distinct problems stacked; this ADR fixes the
+drive's new USB port path, so the board showed both a frozen `failed` ghost
+and a live `idle` card for the same bay. Two distinct problems stacked; this ADR fixes the
 first.
 
 ## Why

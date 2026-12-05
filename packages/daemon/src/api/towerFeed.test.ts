@@ -1319,7 +1319,7 @@ describe("the feed", () => {
 /**
  * A tower after a restart.
  *
- * Nine drives on the bus, discs in bays 7-9, and a ledger that
+ * Nine drives on the bus, discs in bays 2, 4, and 6, and a ledger that
  * latched those three as finished by the daemon that ran before
  * this one. The 0.4.0 answer to this state was
  * `drive_count: 3` with all three reading `idle`/`ok`, which no
@@ -1328,11 +1328,14 @@ describe("the feed", () => {
  */
 const BLURAY_SECTORS = 23_000_000
 
+/** The bays whose discs the previous daemon finished. */
+const LOADED_BAYS = [2, 4, 6]
+
 const nineBayTower = (input: { isPoweredOn: boolean }) =>
   input.isPoweredOn
     ? Array.from({ length: 9 }, (_unused, index) => {
         const bay = index + 1
-        const isLoaded = bay >= 7
+        const isLoaded = LOADED_BAYS.includes(bay)
 
         return {
           address: {
@@ -1389,10 +1392,10 @@ const towerRegistry = {
   }),
 }
 
-/** Bays 7-9, held by the daemon that ran before this one. */
+/** Bays 2, 4, and 6, held by the daemon that ran before this one. */
 const heldLedger = {
   version: BAY_LEDGER_VERSION,
-  records: [7, 8, 9].map((bay) => ({
+  records: LOADED_BAYS.map((bay) => ({
     driveId: `7-4.3.4.${String(bay)}`,
     phase: "done" as const,
     sizeSectors: BLURAY_SECTORS,
@@ -1500,7 +1503,7 @@ describe("the watcher, feeding the store", () => {
     const { store, watcher } = startFedWatcher({
       probeDrives: async () =>
         nineBayTower({ isPoweredOn: true }).map((drive) =>
-          drive.identity.usbPortPath === "7-4.3.4.7" &&
+          drive.identity.usbPortPath === "7-4.3.4.2" &&
           !isLoaded
             ? {
                 ...drive,
@@ -1520,7 +1523,7 @@ describe("the watcher, feeding the store", () => {
     const report = await watcher.runTrayCommand({
       request: {
         kind: "open_bay",
-        target: { driveId: "7-4.3.4.7" },
+        target: { driveId: "7-4.3.4.2" },
       },
     })
 
@@ -1535,7 +1538,7 @@ describe("the watcher, feeding the store", () => {
     const bay = buildTowerView({
       snapshot: store.readSnapshot(),
       nowMs: NOW_MS,
-    }).bays[6]
+    }).bays[1]
 
     expect(bay.disc_size_sectors).toBeNull()
     expect(bay.last_tray_command).toBe("open_bay")
@@ -1569,7 +1572,7 @@ describe("the watcher, feeding the store", () => {
     const report = await watcher.runTrayCommand({
       request: {
         kind: "open_bay",
-        target: { driveId: "7-4.3.4.7" },
+        target: { driveId: "7-4.3.4.2" },
       },
     })
 
@@ -1581,7 +1584,7 @@ describe("the watcher, feeding the store", () => {
       buildTowerView({
         snapshot: store.readSnapshot(),
         nowMs: NOW_MS,
-      }).bays[6].last_tray_command,
+      }).bays[1].last_tray_command,
     ).toBe("open_bay")
 
     // And the second press closes, which is the whole of the
@@ -1589,7 +1592,7 @@ describe("the watcher, feeding the store", () => {
     await watcher.runTrayCommand({
       request: {
         kind: "close_bay",
-        target: { driveId: "7-4.3.4.7" },
+        target: { driveId: "7-4.3.4.2" },
       },
     })
 
@@ -1597,7 +1600,7 @@ describe("the watcher, feeding the store", () => {
       buildTowerView({
         snapshot: store.readSnapshot(),
         nowMs: NOW_MS,
-      }).bays[6].last_tray_command,
+      }).bays[1].last_tray_command,
     ).toBe("close_bay")
 
     await watcher.stop()
@@ -1651,17 +1654,19 @@ describe("the watcher, feeding the store", () => {
 
     // Every one of them named and addressable, from the
     // registry — never the drive's self-reported model.
-    expect(snapshot.bays[6]).toMatchObject({
-      label: "07 - Example BD-X300",
-      devPath: "/dev/sr6",
+    expect(snapshot.bays[1]).toMatchObject({
+      label: "02 - Example BD-X300",
+      devPath: "/dev/sr1",
       vendor: "Example",
       model: "BD-X300",
-      serial: "EXAMPLE00007",
+      serial: "EXAMPLE00002",
       isPresent: true,
     })
 
     // The three held discs, as held discs.
-    for (const bay of snapshot.bays.slice(6)) {
+    for (const bay of snapshot.bays.filter((bay) =>
+      LOADED_BAYS.includes(bay.bay ?? 0),
+    )) {
       expect(bay.job?.state).toBe("completed")
       expect(bay.job?.isAdopted).toBe(true)
       expect(bay.discSizeSectors).toBe(BLURAY_SECTORS)
@@ -1671,9 +1676,9 @@ describe("the watcher, feeding the store", () => {
     // Named, and pointing at their folders. Both come off the
     // ledger as FIELDS — nothing here parses the outcome
     // sentence, which is the `MSG:5072` mistake.
-    expect(snapshot.bays[6].job?.identity).toMatchObject({
-      title: "KITE 7",
-      volumeLabel: "KITE 7",
+    expect(snapshot.bays[1].job?.identity).toMatchObject({
+      title: "KITE 2",
+      volumeLabel: "KITE 2",
       // Read off the media, not looked up anywhere.
       source: "disc",
       // `decideDiscType`'s answer, carried by the ledger — the
@@ -1684,16 +1689,16 @@ describe("the watcher, feeding the store", () => {
       year: null,
       posterUrl: null,
     })
-    expect(snapshot.bays[6].job?.destinationPath).toBe(
-      "/media/Disc-Rips/[BACKUP] KITE 7",
+    expect(snapshot.bays[1].job?.destinationPath).toBe(
+      "/media/Disc-Rips/[BACKUP] KITE 2",
     )
 
     // The capture the previous daemon wrote. Without it this
     // adopted bay falls back to `<driveId>@<ms>`, `armView`
     // refuses to name a file from that, and the card loses its
     // log button on every restart.
-    expect(snapshot.bays[6].job?.id).toBe(
-      "0b1e5c7a-4d3f-42a8-9e6b-000000000007",
+    expect(snapshot.bays[1].job?.id).toBe(
+      "0b1e5c7a-4d3f-42a8-9e6b-000000000002",
     )
 
     // Which is the point, said at the surface the dashboard
@@ -1713,18 +1718,20 @@ describe("the watcher, feeding the store", () => {
     // MQTT publishes: a held disc must not read as an empty bay.
     const view = buildTowerView({ snapshot, nowMs: NOW_MS })
 
-    expect(view.bays[6].state).toMatchObject({
+    expect(view.bays[1].state).toMatchObject({
       has_disc: true,
       is_holding_finished_disc: true,
       is_adopted: true,
-      disc_name: "KITE 7",
-      destination_path: "/media/Disc-Rips/[BACKUP] KITE 7",
+      disc_name: "KITE 2",
+      destination_path: "/media/Disc-Rips/[BACKUP] KITE 2",
     })
     // Nothing has moved this drawer, so the ⏏ toggle opens.
-    expect(view.bays[6].last_tray_command).toBeNull()
+    expect(view.bays[1].last_tray_command).toBeNull()
 
     // And the six empty ones are empty, not held.
-    for (const bay of snapshot.bays.slice(0, 6)) {
+    for (const bay of snapshot.bays.filter(
+      (bay) => !LOADED_BAYS.includes(bay.bay ?? 0),
+    )) {
       expect(bay.job).toBeNull()
       expect(bay.discSizeSectors).toBeNull()
     }

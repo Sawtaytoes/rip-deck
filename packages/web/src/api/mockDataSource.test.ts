@@ -348,7 +348,7 @@ describe("a quarantined drive", () => {
 
 describe("discs held at startup", () => {
   /**
-   * An illustrative state: three Kite discs in bays 7–9,
+   * An illustrative state: three Kite discs in bays 2, 4, and 6,
    * held by `adoptBayAtStartup`'s
    * fail-closed branch because there was no `bays.json` yet.
    * Bay 1 is a genuinely failed rip in the same document,
@@ -358,7 +358,7 @@ describe("discs held at startup", () => {
   it("holds three discs and rips none of them", () => {
     const state = createFixtureState("held-at-startup")
 
-    for (const bayNumber of [7, 8, 9]) {
+    for (const bayNumber of [2, 4, 6]) {
       const bay = bayOf(state, bayNumber)
 
       expect(bay.state.state).toBe("needs_attention")
@@ -376,7 +376,7 @@ describe("discs held at startup", () => {
     // bay.
     const rip = ripOf(
       createFixtureState("held-at-startup"),
-      8,
+      4,
     )
 
     expect(rip.percent).toBe(0)
@@ -392,7 +392,7 @@ describe("discs held at startup", () => {
     // `rip/bayLedger.ts`. It names the physical next step, which
     // is the whole reason it is worth showing on the card.
     const evidence =
-      bayOf(createFixtureState("held-at-startup"), 7).alert
+      bayOf(createFixtureState("held-at-startup"), 2).alert
         ?.evidence ?? []
 
     expect(evidence.join(" ")).toContain(
@@ -427,25 +427,25 @@ describe("discs held at startup", () => {
     // reads empty and re-arms
     // (`docs/decisions/2026-07-26-bay-memory-survives-a-restart.md`).
     expect(
-      bayOf(createFixtureState("held-at-startup"), 7).state
+      bayOf(createFixtureState("held-at-startup"), 2).state
         .state,
     ).toBe("needs_attention")
 
     // A tray command is answered against the scenario this
     // source last SERVED — the mock has no other memory of which
-    // rack the caller is looking at, and bay 7 is mid-rip in the
+    // rack the caller is looking at, and bay 2 is mid-rip in the
     // default one. The app always polls before it can offer a
     // control, so this is the app's own ordering.
     await mockDataSource.fetchState("held-at-startup")
 
     const result = await mockDataSource.runBayAction({
-      driveId: "usb-7-4-3-4-6-5-7",
+      driveId: "usb-7-4-3-4-6-5-2",
       action: "open_bay",
     })
 
     expect(result.ok).toBe(true)
     expect(
-      bayOf(createFixtureState("held-at-startup"), 7).state
+      bayOf(createFixtureState("held-at-startup"), 2).state
         .state,
     ).toBe("idle")
   })

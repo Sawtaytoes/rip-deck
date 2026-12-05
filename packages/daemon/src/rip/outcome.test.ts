@@ -84,10 +84,10 @@ const CSS_PROBE_ERROR =
   "MSG:2003,0,3,\"Error 'Scsi error - ILLEGAL REQUEST:READ " +
   "OF SCRAMBLED SECTOR WITHOUT AUTHENTICATION' occurred " +
   "while reading 'BD-RE EXAMPLE BD-U100 2.00 EXAMPLE00001' at " +
-  "offset '1048576'\",\"Error '%1' occurred while reading " +
+  "offset '6291456'\",\"Error '%1' occurred while reading " +
   "'%2' at offset '%3'\",\"Scsi error - ILLEGAL " +
   'REQUEST:READ OF SCRAMBLED SECTOR WITHOUT AUTHENTICATION",' +
-  '"BD-RE EXAMPLE BD-U100 2.00 EXAMPLE00001","1048576"'
+  '"BD-RE EXAMPLE BD-U100 2.00 EXAMPLE00001","6291456"'
 
 const READ_ERROR =
   "MSG:2003,16,3,\"Error 'Scsi error - MEDIUM ERROR:" +

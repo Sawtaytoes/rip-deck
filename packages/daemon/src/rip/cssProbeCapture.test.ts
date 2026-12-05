@@ -26,15 +26,15 @@ import {
  * stream — "no line is malformed", "no read error anywhere". The
  * claim here is about the SHAPE at the two ends: what arrives
  * before the backup starts, and what arrives after it finishes.
- * The `PRGV:` lines in between prove nothing this file needs, so
- * the middle is dropped and the ends are kept line for line.
+ * The `PRGV:` lines in between prove nothing this file needs.
  *
- * The job uuid in `MSG:5072` is rewritten to a nil-ish one, the
- * drive's firmware serial to `EXAMPLE00001`, and the probe's
- * read offset to a made-up value, matching the redaction the
- * Blu-ray fixture beside it already carries. Nothing here reads
- * the uuid or the serial, and the offset only has to be a
- * number.
+ * This is a synthetic replay derived from the capture. The event
+ * order is kept: the scan, the drive list, the probe error before
+ * the backup starts, the copy phases, and "Backup done". The
+ * progress values, the number of progress lines, the job uuid in
+ * `MSG:5072`, the drive's firmware serial, and the probe's read
+ * offset are made up. Nothing here reads the uuid or the serial,
+ * and the offset only has to be a number.
  */
 
 const capture = readFileSync(

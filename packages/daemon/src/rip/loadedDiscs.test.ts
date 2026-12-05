@@ -26,8 +26,8 @@ const NOW_MS = 1_780_000_000_000
 const bay = (
   input: Partial<LoadedDiscBay> = {},
 ): LoadedDiscBay => ({
-  bay: 7,
-  label: "07 - Example BD-X300",
+  bay: 2,
+  label: "02 - Example BD-X300",
   isDrivePresent: true,
   hasDisc: true,
   isLatched: true,
@@ -212,12 +212,12 @@ describe("phantomLoadedBays", () => {
     ...input,
   })
 
-  // Bay 7 for the one driveId the tests use, driveId as the label
+  // Bay 2 for the one driveId the tests use, driveId as the label
   // for anything the registry never heard of — the same collapse
   // `placementForDriveId` makes.
   const placementOf = (driveId: string) =>
     driveId === "usb-7-4-6-8"
-      ? { bay: 7, label: "07 - Example BD-X300" }
+      ? { bay: 2, label: "02 - Example BD-X300" }
       : { bay: null, label: driveId }
 
   it("rebuilds a loaded disc from a ledger record alone", () => {
@@ -231,8 +231,8 @@ describe("phantomLoadedBays", () => {
 
     expect(rest).toHaveLength(0)
     expect(phantom).toEqual({
-      bay: 7,
-      label: "07 - Example BD-X300",
+      bay: 2,
+      label: "02 - Example BD-X300",
       // ⚠️ Never on the bus — a phantom is a display fact, never a
       // rip input, and this false is what keeps it out of every
       // probe-driven path.
@@ -302,7 +302,7 @@ describe("buildLoadedDiscsPayload", () => {
     // composing an English list out of a bay array in Jinja.
     const payload = buildLoadedDiscsPayload({
       summary: summariseLoadedDiscs([
-        bay({ bay: 7, title: "KITE - BONUS DISC" }),
+        bay({ bay: 2, title: "KITE - BONUS DISC" }),
         bay({
           bay: 9,
           title: null,
@@ -314,12 +314,12 @@ describe("buildLoadedDiscsPayload", () => {
     })
 
     expect(payload.count).toBe(2)
-    expect(payload.bays).toEqual([7, 9])
-    expect(payload.slots).toEqual([7, 9])
+    expect(payload.bays).toEqual([2, 9])
+    expect(payload.slots).toEqual([2, 9])
     expect(payload.discs[0]).toEqual({
-      bay: 7,
-      slot: 7,
-      label: "07 - Example BD-X300",
+      bay: 2,
+      slot: 2,
+      label: "02 - Example BD-X300",
       title: "KITE - BONUS DISC",
       is_ripped: true,
     })

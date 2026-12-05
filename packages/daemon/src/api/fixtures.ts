@@ -220,6 +220,11 @@ const buildFixtureBay = (input: {
 const buildIdleBays = (bays: number[]): BaySnapshot[] =>
   bays.map((bay) => buildFixtureBay({ bay }))
 
+const byBayNumber = (
+  left: BaySnapshot,
+  right: BaySnapshot,
+): number => (left.bay ?? 0) - (right.bay ?? 0)
+
 const ALL_SLOTS = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 
 const buildEmptyTower = (): TowerSnapshot =>
@@ -478,17 +483,17 @@ const buildHeldAtStartup = (
     discType: DiscType
   }[] = [
     {
-      bay: 7,
+      bay: 2,
       title: "KITE - BONUS DISC",
       discType: "bluray",
     },
     {
-      bay: 8,
+      bay: 4,
       title: "KITE - DIRECTOR'S CUT",
       discType: "uhd",
     },
     {
-      bay: 9,
+      bay: 6,
       title: "KITE - THEATRICAL CUT",
       discType: "uhd",
     },
@@ -518,7 +523,7 @@ const buildHeldAtStartup = (
           },
         }),
       }),
-      ...buildIdleBays([2, 3, 4, 5, 6]),
+      ...buildIdleBays([3, 5, 7, 8, 9]),
       ...heldDiscs.map(({ bay, title, discType }) =>
         buildFixtureBay({
           bay,
@@ -548,7 +553,7 @@ const buildHeldAtStartup = (
           }),
         }),
       ),
-    ],
+    ].sort(byBayNumber),
   })
 }
 
@@ -577,22 +582,22 @@ const buildHeldAtStartup = (
  * These bays are `isAdopted` and they are NAMED. That is the
  * second half of the same defect: the cards used to fall back to
  * the bay label because `identity` was null, so finished discs
- * read as "07 - Example BD-X300". The bay
+ * read as "02 - Example BD-X300". The bay
  * ledger carries the disc name and the destination as fields
  * now, so an adopted bay has both — with no disc type, no year
  * and no poster, because nothing looked this disc up.
  */
 const buildUnmeasured = (nowMs: number): TowerSnapshot => {
   const adoptedDiscs = [
-    { bay: 7, title: "KITE - BONUS DISC" },
-    { bay: 8, title: "KITE - DIRECTOR'S CUT" },
-    { bay: 9, title: "KITE - THEATRICAL CUT" },
+    { bay: 2, title: "KITE - BONUS DISC" },
+    { bay: 4, title: "KITE - DIRECTOR'S CUT" },
+    { bay: 6, title: "KITE - THEATRICAL CUT" },
   ]
 
   return createTowerSnapshot({
     isMqttEnabled: true,
     bays: [
-      ...buildIdleBays([1, 2, 3, 4, 5, 6]),
+      ...buildIdleBays([1, 3, 5, 7, 8, 9]),
       ...adoptedDiscs.map(({ bay, title }) =>
         buildFixtureBay({
           bay,
@@ -630,7 +635,7 @@ const buildUnmeasured = (nowMs: number): TowerSnapshot => {
           }),
         }),
       ),
-    ],
+    ].sort(byBayNumber),
   })
 }
 

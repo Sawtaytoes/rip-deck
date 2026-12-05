@@ -27,8 +27,8 @@ import {
  * succeeds. That rename is atomic and costs zero bytes.
  *
  * The alternative — stage somewhere else, copy on success — is
- * wrong twice over here. ZFS dedup is OFF on this pool, so a
- * copy silently doubles the space a full-disc UHD rip occupies; and
+ * wrong twice over. Unless the dataset deduplicates, a copy
+ * silently doubles the space a full-disc UHD rip occupies; and
  * staging inside a container's overlay is abcde's old wart,
  * where a mid-rip kill left zero output because the work
  * directory died with the container.
@@ -416,10 +416,9 @@ const parseId = (
 /**
  * Hand the whole tree to the library's owner.
  *
- * `chown` only, and deliberately no `chmod`: measured on an
- * NFSv4-ACL dataset, `chmod` FAILS outright because the dataset is
- * NFSv4-ACL, and it is also unnecessary — the inherited ACL
- * supplies the mode. Adding one "for safety" would turn every
+ * `chown` only, and deliberately no `chmod`: on an NFSv4-ACL
+ * dataset, `chmod` FAILS outright, and it is also unnecessary —
+ * the inherited ACL supplies the mode. Adding one "for safety" would turn every
  * successful rip into a thrown error.
  *
  * Symlink-safe in both directions, which costs nothing and rules
@@ -552,8 +551,9 @@ export const finaliseDestination = async (
           `${prepared.incompletePath} and ${finalPath} are on ` +
           `different filesystems, so the atomic rename failed. ` +
           `The incomplete directory MUST live on the ` +
-          `destination dataset — copying would silently double ` +
-          `the space this rip uses, because ZFS dedup is off.`,
+          `destination dataset — unless the dataset ` +
+          `deduplicates, copying would silently double the ` +
+          `space this rip uses.`,
         { cause: error },
       )
     }
@@ -575,11 +575,11 @@ export const finaliseDestination = async (
         ? null
         : `This rip landed with the wrong owner: could not ` +
           `chown it to ${ownership.uid}:${ownership.gid}, so ` +
-          `Plex and anything else running as that account ` +
-          `cannot read it. Fix with ` +
-          `\`chown -R ${ownership.uid}:${ownership.gid} ` +
-          `"${path}"\` — NOT chmod, which fails on this ` +
-          `NFSv4-ACL pool. (${ownershipFailure})`,
+          `the configured media server cannot read it. Fix ` +
+          `with \`chown -R ${ownership.uid}:${ownership.gid} ` +
+          `"${path}"\`. Do not use chmod if the dataset uses ` +
+          `NFSv4 ACLs, because chmod fails there. ` +
+          `(${ownershipFailure})`,
   }
 }
 
