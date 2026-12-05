@@ -5,6 +5,7 @@ import {
   type JobFeatureOutcome,
   type JobFeatureVector,
   makeVerdict,
+  VERDICT_TEMPLATES,
   type VerdictConfidence,
   type VerdictKind,
 } from "@rip-deck/contracts"
@@ -159,6 +160,90 @@ describe("the loop", () => {
     await vi.advanceTimersByTimeAsync(SAMPLE_MS * 5)
 
     expect(samples).toHaveLength(1)
+  })
+
+  it("takes no samples after a freeze, and ends the job there", async () => {
+    // The rip's child has exited. The structure check and a
+    // lost drive's settle wait come after it, and must not add
+    // rows or time to the job.
+    const { store, samples } = recordingStore()
+
+    const sampler = startSampler(
+      {
+        driveId: "bay-09",
+        kernelName: "sr0",
+        jobId: "job-1",
+        discBytes: 1,
+        startedAtMs: Date.now(),
+        store,
+      },
+      {
+        readCounters: async () => healthyCounters(1_000),
+        now: () => Date.now(),
+      },
+    )
+
+    await vi.advanceTimersByTimeAsync(SAMPLE_MS)
+    sampler.freeze()
+    const frozenAtMs = Date.now()
+    await vi.advanceTimersByTimeAsync(SAMPLE_MS * 5)
+
+    const features = await sampler.stop(okOutcome)
+
+    expect(samples).toHaveLength(1)
+    expect(features.endedAtMs).toBe(frozenAtMs)
+  })
+
+  it("keeps a read error logged after the last sample", async () => {
+    // The freeze stops the samples when the child exits. A read
+    // error MakeMKV logged between the last tick and the exit is
+    // only in the final count, and History must still show it.
+    let readErrorCount = 0
+    const { store } = recordingStore()
+
+    const sampler = startSampler(
+      {
+        driveId: "bay-09",
+        kernelName: "sr0",
+        jobId: "job-1",
+        discBytes: 1,
+        startedAtMs: Date.now(),
+        store,
+        readRipContext: () => ({
+          stageLabel: "Backing up disc",
+          progressFraction: 0.5,
+          currentFraction: null,
+          bytesWritten: null,
+          ripThroughputBytesPerSec: null,
+          etaSeconds: null,
+          etaTrend: null,
+          filesAdded: null,
+          readErrorCount,
+          msSinceProgress: 0,
+          msSinceEvent: 0,
+          livenessKind: null,
+        }),
+      },
+      {
+        readCounters: async () => healthyCounters(1_000),
+        now: () => Date.now(),
+      },
+    )
+
+    await vi.advanceTimersByTimeAsync(SAMPLE_MS)
+    // After the last tick, before the child exits.
+    readErrorCount = 1
+    sampler.freeze()
+
+    const features = await sampler.stop(
+      okOutcome,
+      undefined,
+      {
+        readErrorCount,
+      },
+    )
+
+    expect(features.readErrorCount).toBe(1)
   })
 
   it("closes the store and returns the feature row", async () => {
@@ -527,6 +612,7 @@ const judgeSaying = (input: {
       msSinceProgress: 0,
       enumerationEvents: 0,
       hasKeyExpired: false,
+      hasDriveDisappeared: false,
       hasSecondDriveAgreement: false,
       hasCrossDiscHistory: false,
     },
@@ -550,17 +636,10 @@ const samplerWith = (store: SampleStore) =>
     },
   )
 
-const ALL_KINDS: VerdictKind[] = [
-  "ok",
-  "hub_fault",
-  "key_expired",
-  "drive_failing",
-  "enumeration_flap",
-  "disc_scratched",
-  "disc_dirty",
-  "disc_marginal_slow",
-  "unknown",
-]
+// Derived, so a new kind cannot be left out of this suite.
+const ALL_KINDS = Object.keys(
+  VERDICT_TEMPLATES,
+) as VerdictKind[]
 
 describe("the health engine wire", () => {
   it("runs the judge against the sealed vector", async () => {

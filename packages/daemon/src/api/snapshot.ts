@@ -4,6 +4,7 @@ import {
   type Job,
   type Verdict,
 } from "@rip-deck/contracts"
+import type { DisconnectEvent } from "../health/disconnectWindow.ts"
 import type { BayDiscFacts } from "../mqtt/driveState.ts"
 import type { BayStall } from "../rip/liveness.ts"
 import type { LoadedDiscSummary } from "../rip/loadedDiscs.ts"
@@ -137,6 +138,12 @@ export type TowerSnapshot = {
    * watcher, where `buildTowerView` falls back to folding `bays`.
    */
   loadedDiscs?: LoadedDiscSummary
+  /**
+   * Drives that left the USB bus together, from the daemon's
+   * disconnect window. Optional and folded in per request, like
+   * `loadedDiscs`; absent for a fixture.
+   */
+  disconnectEvents?: DisconnectEvent[]
 }
 
 export const DEFAULT_HOST_LABEL = "tower"

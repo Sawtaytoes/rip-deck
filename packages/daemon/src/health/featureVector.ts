@@ -481,6 +481,12 @@ export const buildJobFeatureVector = (input: {
   accumulator: FeatureAccumulator
   endedAtMs: number
   outcome: JobFeatureOutcome
+  /**
+   * MakeMKV's own read-error count when the job ended. The
+   * samples only see the count as of their last tick, so an
+   * error logged after it would otherwise be lost.
+   */
+  finalReadErrorCount?: number
 }): JobFeatureVector => {
   const { accumulator, endedAtMs, outcome } = input
 
@@ -563,7 +569,10 @@ export const buildJobFeatureVector = (input: {
     ),
 
     ioErrorTotalDelta: accumulator.ioErrorTotalDelta,
-    readErrorCount: accumulator.readErrorCount,
+    readErrorCount: Math.max(
+      accumulator.readErrorCount,
+      input.finalReadErrorCount ?? 0,
+    ),
     longestNoProgressMs: accumulator.longestNoProgressMs,
     longestSilenceMs: accumulator.longestSilenceMs,
 

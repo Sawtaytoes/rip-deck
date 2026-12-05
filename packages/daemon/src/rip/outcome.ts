@@ -65,6 +65,21 @@ export type RipObservations = {
    * can be audited against the rule.
    */
   cssProbeErrorCount: number
+  /**
+   * Reads that failed because the drive was no longer there —
+   * `MSG:2003` carrying "Posix error - No such device" (ENODEV)
+   * or "No such device or address" (ENXIO).
+   *
+   * Counted apart from `readErrorCount`, and never given an
+   * offset in `errorLbas`, because neither number is about the
+   * disc. The kernel removed the drive from the USB bus while
+   * MakeMKV was reading it; every read after that fails, at
+   * whatever offset MakeMKV happened to ask for next. Counted as
+   * read errors, a hub reset turns healthy discs into
+   * "scratched" and "retry in another drive" verdicts. See
+   * `getIsMakemkvDriveDisappearedError`.
+   */
+  driveDisappearedErrorCount: number
   /** MakeMKV said so itself — `MSG:5070` / `MSG:5081`. */
   hasBackupCompleted: boolean
   /** MakeMKV said the backup FAILED — `MSG:5069` / `MSG:5080`. */
@@ -100,6 +115,7 @@ export const createRipObservations =
     errorLbas: [],
     hasBackupStarted: false,
     cssProbeErrorCount: 0,
+    driveDisappearedErrorCount: 0,
     hasBackupCompleted: false,
     hasFailureMessage: false,
     hasContentHashTable: false,
@@ -108,6 +124,49 @@ export const createRipObservations =
     interactivePrompt: null,
     malformedLineCount: 0,
   })
+
+/**
+ * The `%1` of a `MSG:2003` that means the drive is gone.
+ *
+ * MakeMKV renders the POSIX error with `strerror`, so these are
+ * the C library's own words for ENODEV and ENXIO:
+ *
+ *  - **ENODEV, "No such device"** — captured. Rips cut short by
+ *    a hub reset end in a run of these, on the drive itself and
+ *    on files at offset 0.
+ *  - **ENXIO, "No such device or address"** — not captured yet.
+ *    It is what Linux returns when a block device is opened after
+ *    its disk was deleted (`bdev_open` refuses a disk that is no
+ *    longer live), which is the same event seen through an open
+ *    instead of a read.
+ *
+ * "Input/output error" (EIO) is deliberately NOT here. That is
+ * the error a drive returns when it is present and a sector would
+ * not read, which is exactly the disc evidence the health engine
+ * needs. Neither are the `Scsi error - …` sense-code messages.
+ *
+ * Matched against the whole parameter, anchored, so a future
+ * message that merely mentions a device cannot match.
+ */
+const DRIVE_DISAPPEARED_ERRORS: readonly string[] = [
+  "Posix error - No such device",
+  "Posix error - No such device or address",
+]
+
+/**
+ * Did this read fail because the drive left the bus?
+ *
+ * Reads `params[0]`, the `%1` of "Error '%1' occurred while
+ * reading '%2' at offset '%3'", rather than the rendered message.
+ */
+export const getIsMakemkvDriveDisappearedError = (
+  event: MakemkvEvent,
+): boolean =>
+  event.type === "MSG" &&
+  event.code === makemkvMessageCode.READ_ERROR &&
+  DRIVE_DISAPPEARED_ERRORS.includes(
+    (event.params[0] ?? "").trim(),
+  )
 
 /** Bytes per optical sector, for offset -> LBA conversion. */
 const SECTOR_BYTES = 2048
@@ -209,6 +268,17 @@ export const observeOutcomeEvent = (input: {
   }
 
   if (event.code === makemkvMessageCode.READ_ERROR) {
+    // The drive is gone. Not a sector the disc refused, so it
+    // is neither a read error nor an offset — see
+    // `driveDisappearedErrorCount`.
+    if (getIsMakemkvDriveDisappearedError(event)) {
+      return {
+        ...observations,
+        driveDisappearedErrorCount:
+          observations.driveDisappearedErrorCount + 1,
+      }
+    }
+
     // The CSS handshake artefact: a scrambled-sector complaint
     // raised before the copy started. Every protected DVD makes
     // one and every one of them is benign, so it is recorded
@@ -272,6 +342,23 @@ export type RipSummary = {
   failureReason: FailureReason | null
   titlesSaved: number | null
   readErrorCount: number
+  /**
+   * The drive left the USB bus during this rip.
+   *
+   * Carried apart from `failureReason`, because a higher-ranked
+   * reason can win — the stall watchdog stopping a rip whose drive
+   * had already gone, or a prompt — and the lost drive must still
+   * keep the disc out of the verdict and off the read-error count.
+   */
+  hasDriveDisappeared: boolean
+  /**
+   * MakeMKV reported an expired or invalid key during this rip.
+   *
+   * Carried apart from `failureReason` for the same reason: a
+   * termination or a prompt can win the reason, and the key must
+   * still outrank a lost drive in the verdict and on the card.
+   */
+  hasKeyExpired: boolean
   /**
    * Trouble worth reporting on a rip that still worked.
    *
@@ -399,19 +486,31 @@ export const buildRipWarnings = (
  *
  *  1. An externally-known termination outranks everything — if
  *     we killed it, that is the reason, whatever the exit code.
- *  2. A key problem is next, because it makes every rip fail and
- *     mistaking it for a disc problem sends the owner to clean
- *     nine perfectly good discs (D8).
- *  3. Read errors outrank zero-titles, because when both are
+ *  2. An interactive prompt, then a key problem. A key problem
+ *     makes every rip fail, and mistaking it for a disc problem
+ *     sends the owner to clean nine perfectly good discs (D8).
+ *     It outranks a lost drive for the same reason the health
+ *     engine lets key expiry outrank every other signal, so the
+ *     reason and the verdict of one job always agree.
+ *  3. The drive leaving the USB bus. MakeMKV reports it as read
+ *     errors ("No such device"), and it can still say "Backup
+ *     done" afterwards, so without this rule the rip was
+ *     reported as `read_errors` and the health engine blamed the
+ *     disc. A copy made while the drive was gone is never a
+ *     success: nothing verified that it is complete, whatever
+ *     MakeMKV or the structure check said. The health engine
+ *     reads this reason back from the sealed vector, so it is
+ *     the one source for the `drive_disappeared` verdict.
+ *  4. Read errors outrank zero-titles, because when both are
  *     true the errors are the CAUSE and zero-titles is the
  *     symptom.
- *  4. Zero titles saved with no errors at all is its own
+ *  5. Zero titles saved with no errors at all is its own
  *     distinct failure, and pointing at the disc would be wrong.
  *
- * ⚠️ Reason 3 is reached ONLY once the rip has already failed
+ * ⚠️ Reason 4 is reached ONLY once the rip has already failed
  * the success test. Read errors no longer fail a rip by
  * themselves — a backup that verified is a success that carries
- * a `RipWarning` (see `isRipSuccessful`). What reason 3 still
+ * a `RipWarning` (see `isRipSuccessful`). What reason 4 still
  * does is name the better cause when there is genuinely no
  * output: "read_errors" explains an empty result and
  * "empty_output" does not.
@@ -440,6 +539,10 @@ export const summariseRip = (input: {
     failureReason,
     titlesSaved,
     readErrorCount,
+    hasDriveDisappeared:
+      observations.driveDisappearedErrorCount > 0 ||
+      termination === "drive_disappeared",
+    hasKeyExpired: observations.hasKeyExpired,
     // A warning describes a copy that exists but may contain
     // damage. A failed backup has no verified copy to describe.
     // Building this unconditionally made `Backup failed` claim
@@ -463,6 +566,10 @@ export const summariseRip = (input: {
 
   if (observations.hasKeyExpired)
     return summary("key_expired")
+
+  if (observations.driveDisappearedErrorCount > 0) {
+    return summary("drive_disappeared")
+  }
 
   if (
     isRipSuccessful({

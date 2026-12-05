@@ -1,6 +1,8 @@
 import {
+  deepestSharedHub,
   HEALTH_THRESHOLDS,
   makeVerdict,
+  normalizeHubChains,
   type Verdict,
   type VerdictConfidence,
 } from "@rip-deck/contracts"
@@ -50,6 +52,13 @@ export type DriveObservation = {
   enumerationEvents: number
   /** MakeMKV reported a key problem (MSG 5021/5052/5055). */
   hasKeyExpired: boolean
+  /**
+   * The drive left the USB bus during the job: MakeMKV's reads
+   * failed with "No such device". A direct observation, so it
+   * outranks every disc verdict — nothing about the disc was
+   * measured after the drive was gone.
+   */
+  hasDriveDisappeared: boolean
   /** This exact disc already failed on a different drive. */
   hasSecondDriveAgreement: boolean
   /** This drive has struggled across multiple distinct discs. */
@@ -62,6 +71,26 @@ export type EngineInput = {
   /** Common ancestor of every drive — the tower's own root. */
   towerRootPortPath: string
 }
+
+/**
+ * The tower alert's sentence when several drives left the bus
+ * together. Exported so the alert and its tests use one string.
+ */
+export const HUB_DISCONNECT_MESSAGE =
+  "Several drives on the same USB hub left the USB bus " +
+  "together — this is the hub or its power, not your discs. " +
+  "Press Reset bay on each of them to rip its disc again."
+
+/**
+ * The same alert when a bay of the event also reported an
+ * expired key: a new rip cannot work until the key is refreshed,
+ * so the retry waits for it.
+ */
+export const HUB_DISCONNECT_KEY_MESSAGE =
+  "Several drives on the same USB hub left the USB bus " +
+  "together — this is the hub or its power, not your discs. " +
+  "MakeMKV's key has also expired: refresh it first, then " +
+  "press Reset bay on each of them to rip its disc again."
 
 /** True when throughput has collapsed against the baseline. */
 const isCollapsed = (
@@ -89,6 +118,87 @@ const isCollapsed = (
 }
 
 /**
+ * The deepest hub above every drive that left the bus, per root
+ * port.
+ *
+ * Not `findFaultyHub`'s rule. Collapse is a noisy signal, so
+ * that function names the most specific hub that explains at
+ * least two drives. A disappearance is not noisy: every drive in
+ * a group really did leave, so the hub to name is the one they
+ * all share. When drives under one hub leave together and some
+ * of them sit behind an internal chip further down, "deepest with
+ * two drives" would name that chip and leave the rest
+ * unexplained.
+ *
+ * Grouped by root port first, because drives on different root
+ * ports share no hub at all: one unrelated drive dropping on
+ * another port must not hide the hub the others share.
+ */
+const findSharedHubs = (
+  gone: DriveObservation[],
+): { hubPath: string; driveIds: Set<string> }[] => {
+  // One name per hub across every chain, so a raw path and its
+  // confirmed pair compare equal, whatever order they come in.
+  const chains = normalizeHubChains(
+    gone.map((observation) => observation.hubChain),
+  )
+  const byRoot = new Map<
+    string,
+    { group: DriveObservation[]; chains: string[][] }
+  >()
+
+  gone.forEach((observation, index) => {
+    const chain = chains[index] ?? []
+    const root = chain[0]
+
+    // No hub above it, so nothing to share with another drive.
+    if (root === undefined) return
+
+    const known = byRoot.get(root) ?? {
+      group: [],
+      chains: [],
+    }
+
+    known.group.push(observation)
+    known.chains.push(chain)
+    byRoot.set(root, known)
+  })
+
+  return [...byRoot.values()].flatMap(
+    ({ group, chains: groupChains }) => {
+      // Counted by DRIVE. Two observations of one drive are one
+      // drive that left, not two drives agreeing on a hub.
+      const driveIds = new Set(
+        group.map((observation) => observation.driveId),
+      )
+
+      if (
+        driveIds.size <
+        HEALTH_THRESHOLDS.hubCorrelationMinDrives
+      ) {
+        return []
+      }
+
+      const shared = deepestSharedHub(groupChains)
+
+      return shared === null
+        ? []
+        : [{ hubPath: shared, driveIds }]
+    },
+  )
+}
+
+/** Is this hub the tower's shared cable and hub, not a chip? */
+const getIsTowerWideHub = (
+  hubPath: string,
+  towerRootPortPath: string,
+): boolean =>
+  hubPath === towerRootPortPath ||
+  towerRootPortPath.startsWith(`${hubPath}.`) ||
+  hubPath.split(".").length <=
+    towerRootPortPath.split(".").length
+
+/**
  * Find the hub that best explains a set of collapsed drives.
  *
  * Walks each collapsed drive's hub chain and counts how many
@@ -100,13 +210,25 @@ const isCollapsed = (
 const findFaultyHub = (
   collapsed: DriveObservation[],
 ): { hubPath: string; driveCount: number } | null => {
-  const countsByHub = new Map<string, number>()
+  // Counted by DRIVE. Two observations of one drive are one
+  // drive, not two drives agreeing on a hub.
+  const drivesByHub = new Map<string, Set<string>>()
 
   for (const observation of collapsed) {
     for (const hub of observation.hubChain) {
-      countsByHub.set(hub, (countsByHub.get(hub) ?? 0) + 1)
+      const drives =
+        drivesByHub.get(hub) ?? new Set<string>()
+      drives.add(observation.driveId)
+      drivesByHub.set(hub, drives)
     }
   }
+
+  const countsByHub = new Map(
+    [...drivesByHub].map(([hub, drives]) => [
+      hub,
+      drives.size,
+    ]),
+  )
 
   let best: { hubPath: string; driveCount: number } | null =
     null
@@ -164,30 +286,55 @@ export const evaluateHealth = (
     return { verdictsByDriveId, hubFault: null }
   }
 
+  // --- Drives that left the bus together. ---------------
+  // The most direct hub evidence there is: the kernel removed
+  // several drives at once. One hub fault, and no disc verdict
+  // for any of them.
+  const gone = observations.filter(
+    (observation) => observation.hasDriveDisappeared,
+  )
+
+  const sharedHubs = findSharedHubs(gone)
+
+  for (const sharedHub of sharedHubs) {
+    const verdict: Verdict = {
+      ...makeVerdict("hub_fault", "confirmed", [
+        `${sharedHub.driveIds.size} drives under ${sharedHub.hubPath}` +
+          " left the USB bus during their rips.",
+      ]),
+      // The template says the drives "stopped responding". These
+      // were removed from the bus, which is more specific and
+      // has a different next step, so the message says so.
+      message: HUB_DISCONNECT_MESSAGE,
+    }
+
+    for (const driveId of sharedHub.driveIds) {
+      verdictsByDriveId.set(driveId, verdict)
+    }
+  }
+
   // --- Hub correlation, before any per-disc judgement. ----
   // Several drives failing together is one hardware fault, not
   // several bad discs. Getting this backwards is how a health
   // feature tells you to clean nine perfectly good discs.
   const collapsed = observations.filter(
     (observation) =>
-      isCollapsed(observation, baselines) ||
-      observation.msSinceProgress >
-        HEALTH_THRESHOLDS.stallTimeoutMs,
+      !verdictsByDriveId.has(observation.driveId) &&
+      (isCollapsed(observation, baselines) ||
+        observation.msSinceProgress >
+          HEALTH_THRESHOLDS.stallTimeoutMs),
   )
 
-  const hubFault = findFaultyHub(collapsed)
+  const collapsedHub = findFaultyHub(collapsed)
 
-  if (hubFault !== null) {
-    const isTowerWide =
-      hubFault.hubPath === towerRootPortPath ||
-      towerRootPortPath.startsWith(
-        `${hubFault.hubPath}.`,
-      ) ||
-      hubFault.hubPath.split(".").length <=
-        towerRootPortPath.split(".").length
+  if (collapsedHub !== null) {
+    const isTowerWide = getIsTowerWideHub(
+      collapsedHub.hubPath,
+      towerRootPortPath,
+    )
 
     const evidence = [
-      `${hubFault.driveCount} drives under ${hubFault.hubPath}` +
+      `${collapsedHub.driveCount} drives under ${collapsedHub.hubPath}` +
         ` collapsed together.`,
       isTowerWide
         ? "That node is the tower's shared USB extension and " +
@@ -201,7 +348,9 @@ export const evaluateHealth = (
     const affected = new Set(
       collapsed
         .filter((observation) =>
-          observation.hubChain.includes(hubFault.hubPath),
+          observation.hubChain.includes(
+            collapsedHub.hubPath,
+          ),
         )
         .map((observation) => observation.driveId),
     )
@@ -216,6 +365,21 @@ export const evaluateHealth = (
     }
   }
 
+  // --- A lost drive alone, before any disc judgement. ------
+  // Seeded here, not left to the loop below, because one drive
+  // can have several observations. A genuine read error in one
+  // and a lost drive in another must give the lost drive in
+  // either order: once the drive has left, nothing it reported
+  // is evidence about the disc.
+  for (const observation of gone) {
+    if (verdictsByDriveId.has(observation.driveId)) continue
+
+    verdictsByDriveId.set(
+      observation.driveId,
+      evaluateDrive(observation, baselines),
+    )
+  }
+
   // --- Per-drive judgement for everyone still unexplained.
   for (const observation of observations) {
     if (verdictsByDriveId.has(observation.driveId)) continue
@@ -226,7 +390,16 @@ export const evaluateHealth = (
     )
   }
 
-  return { verdictsByDriveId, hubFault }
+  return {
+    verdictsByDriveId,
+    hubFault:
+      sharedHubs[0] === undefined
+        ? collapsedHub
+        : {
+            hubPath: sharedHubs[0].hubPath,
+            driveCount: sharedHubs[0].driveIds.size,
+          },
+  }
 }
 
 /** Judge one drive in isolation. Exported for testing. */
@@ -244,6 +417,20 @@ export const evaluateDrive = (
     return makeVerdict("enumeration_flap", "confirmed", [
       `${observation.enumerationEvents} connect/disconnect ` +
         "events in the last few minutes.",
+    ])
+  }
+
+  // The drive left the USB bus mid-rip. Whatever MakeMKV
+  // reported after that was the kernel saying "no such device",
+  // not the disc refusing a sector, so no disc verdict below may
+  // run on it. One drive alone is not a hub fault: a hub needs
+  // two drives (`evaluateHealth`).
+  if (observation.hasDriveDisappeared) {
+    return makeVerdict("drive_disappeared", "confirmed", [
+      'MakeMKV\'s reads failed with "No such device": the ' +
+        "drive was removed from the USB bus while it was " +
+        "reading.",
+      "No disc evidence was collected after that point.",
     ])
   }
 

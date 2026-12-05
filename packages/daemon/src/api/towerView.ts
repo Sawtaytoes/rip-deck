@@ -1,12 +1,19 @@
 import {
   isAnnounceable,
   isJobActive,
+  KEY_FIRST_RESET_INSTRUCTION,
+  RESET_BAY_INSTRUCTION,
+  VERDICT_TEMPLATES,
   type Verdict,
   type VerdictAction,
   type VerdictConfidence,
   type VerdictKind,
   type VerdictSubject,
 } from "@rip-deck/contracts"
+import {
+  HUB_DISCONNECT_KEY_MESSAGE,
+  HUB_DISCONNECT_MESSAGE,
+} from "../health/engine.ts"
 import {
   buildDriveAlertPayload,
   buildRipEventPayload,
@@ -144,6 +151,21 @@ export type BayView = {
  * verdict model was built to prevent.
  */
 export type TowerAlert = {
+  /**
+   * Stable for the life of the trouble, so the dashboard can key
+   * on it: `verdict:<kind>` for a group of bay verdicts (with a
+   * suffix when the message is not the kind's template), the
+   * event id for drives that left the bus together, and
+   * `usb-flap` for the bus alert.
+   */
+  id: string
+  /**
+   * True for drives that left the bus together: one event the
+   * daemon observed, not a group of bay verdicts. The banner keeps
+   * it while any of its bays still shows the lost rip, even once
+   * only one is left.
+   */
+  is_shared_event: boolean
   verdict: VerdictKind
   subject: VerdictSubject
   action: VerdictAction
@@ -258,14 +280,51 @@ const buildBayActions = (bay: BaySnapshot): BayAction[] => {
   return actions
 }
 
+/**
+ * A key-blocked bay's lines, with one recovery instruction: the
+ * key-first one. Kept when the rip already gave it, put in place
+ * of "Press Reset bay", or added when no line gave one.
+ */
+const withKeyFirst = (evidence: string[]): string[] =>
+  evidence.some((line) =>
+    line.includes(KEY_FIRST_RESET_INSTRUCTION),
+  )
+    ? evidence
+    : evidence.some((line) =>
+          line.includes(RESET_BAY_INSTRUCTION),
+        )
+      ? evidence.map((line) =>
+          line.replace(
+            RESET_BAY_INSTRUCTION,
+            KEY_FIRST_RESET_INSTRUCTION,
+          ),
+        )
+      : [...evidence, `${KEY_FIRST_RESET_INSTRUCTION}.`]
+
 const buildBayView = (input: {
   bay: BaySnapshot
   topics: ReturnType<typeof buildTopics>
   nowMs: number
+  /** Bays whose disconnect event also has an expired key. */
+  keyBlockedDriveIds: ReadonlySet<string>
 }): BayView => {
   const { bay, topics, nowMs } = input
   const slug = driveSlug(bay.driveId)
-  const verdict: Verdict | null = bay.job?.verdict ?? null
+  const ownVerdict: Verdict | null =
+    bay.job?.verdict ?? null
+  // The card's own lines may say "Press Reset bay", written when
+  // this rip ended, before it knew another bay's key had expired.
+  // The event knows, so the card gives the alert's one
+  // instruction instead, and keeps the rest of its lines: what
+  // happened, and where a partial copy was kept.
+  const verdict: Verdict | null =
+    ownVerdict !== null &&
+    input.keyBlockedDriveIds.has(bay.driveId)
+      ? {
+          ...ownVerdict,
+          evidence: withKeyFirst(ownVerdict.evidence),
+        }
+      : ownVerdict
 
   return {
     drive_id: bay.driveId,
@@ -314,21 +373,127 @@ const buildBayView = (input: {
   }
 }
 
-const buildTowerAlerts = (
-  bays: BaySnapshot[],
-): TowerAlert[] => {
-  const alertsByKind = new Map<VerdictKind, TowerAlert>()
+/**
+ * A short, stable tag for a message that is not its kind's
+ * template. Not a security hash: it only has to keep two
+ * different sentences of one kind apart, across polls.
+ */
+const messageTag = (message: string): string => {
+  let hash = 5381
 
-  for (const bay of bays) {
+  for (const character of message) {
+    hash = ((hash * 33) ^ character.charCodeAt(0)) >>> 0
+  }
+
+  return hash.toString(36)
+}
+
+const verdictAlertId = (verdict: Verdict): string =>
+  verdict.message ===
+  VERDICT_TEMPLATES[verdict.kind].message
+    ? `verdict:${verdict.kind}`
+    : `verdict:${verdict.kind}:${messageTag(verdict.message)}`
+
+/**
+ * Drives that left the bus together, one alert per event.
+ *
+ * Built from the daemon's record of the event, not from the bays'
+ * saved verdicts, for two reasons. A verdict may not exist yet: a
+ * lost-drive job is sealed only when its event closes, up to 30
+ * seconds after its drive left, and a cancelled one too, while its
+ * bay already shows the failed rip. The alert names every bay of
+ * the event from the first drop. And the verdicts are hidden
+ * until the publish gate opens, while the alert does not read the
+ * gate at all: the drop is an observed fact, like the USB flap
+ * alert, so it shows on a fresh install too.
+ *
+ * A bay stays in its event's alert only while it still shows the
+ * job that lost its drive. Reset bay starts a new job and takes
+ * the bay out, so the alert ends when the last bay is reset.
+ * `is_announceable: false`, like the flap alert: a screen banner,
+ * never a spoken announcement.
+ */
+const buildDisconnectAlerts = (
+  snapshot: TowerSnapshot,
+): TowerAlert[] =>
+  (snapshot.disconnectEvents ?? []).flatMap((event) => {
+    const bays = event.drives.flatMap((drive) => {
+      const bay = snapshot.bays.find(
+        (candidate) => candidate.driveId === drive.driveId,
+      )
+
+      return bay !== undefined &&
+        drive.jobId !== null &&
+        bay.job?.id === drive.jobId
+        ? [bay]
+        : []
+    })
+
+    if (bays.length === 0) return []
+
+    // An expired key makes every rip fail until it is refreshed,
+    // so the alert must not send the owner straight to Reset bay.
+    // The event remembers it even after the bay that reported it
+    // is reset: the bays left still cannot rip. It knows it with
+    // the publish gate shut; a published verdict says it too. The
+    // bays shown now only choose the labels.
+    const isKeyBlocked =
+      event.hasKeyExpired ||
+      bays.some(
+        (bay) => bay.job?.verdict.kind === "key_expired",
+      )
+
+    return [
+      {
+        id: event.id,
+        is_shared_event: true,
+        verdict: "hub_fault",
+        subject: "hub",
+        action: "check_hub",
+        message: isKeyBlocked
+          ? HUB_DISCONNECT_KEY_MESSAGE
+          : HUB_DISCONNECT_MESSAGE,
+        confidence: "confirmed",
+        is_announceable: false,
+        drive_ids: bays.map((bay) => bay.driveId),
+        labels: bays.map((bay) => bay.label),
+      } satisfies TowerAlert,
+    ]
+  })
+
+const buildTowerAlerts = (
+  snapshot: TowerSnapshot,
+): TowerAlert[] => {
+  const disconnectAlerts = buildDisconnectAlerts(snapshot)
+
+  // A bay in a disconnect event is told by that event's alert,
+  // whatever its own verdict says.
+  const eventDriveIds = new Set(
+    disconnectAlerts.flatMap((alert) => alert.drive_ids),
+  )
+
+  // Keyed by kind AND message. Every kind has one template
+  // sentence, so this is one alert per kind, except where the
+  // engine words a verdict its own way. This path still sees a
+  // shared-disconnect `hub_fault` after a restart, when the
+  // daemon's record of the event is gone, and must not fold it
+  // into a hub whose drives only slowed down.
+  const alertsByKey = new Map<string, TowerAlert>()
+
+  for (const bay of snapshot.bays) {
     const verdict = bay.job?.verdict
 
     // `ok` is the default verdict and carries no news.
     if (!verdict || verdict.kind === "ok") continue
+    if (eventDriveIds.has(bay.driveId)) continue
 
-    const existing = alertsByKind.get(verdict.kind)
+    const key = verdictAlertId(verdict)
+    const existing = alertsByKey.get(key)
 
     if (!existing) {
-      alertsByKind.set(verdict.kind, {
+      alertsByKey.set(key, {
+        id: key,
+        is_shared_event: false,
         verdict: verdict.kind,
         subject: verdict.subject,
         action: verdict.action,
@@ -356,7 +521,7 @@ const buildTowerAlerts = (
       existing.is_announceable || isAnnounceable(verdict)
   }
 
-  return [...alertsByKind.values()]
+  return [...disconnectAlerts, ...alertsByKey.values()]
 }
 
 /**
@@ -389,6 +554,8 @@ const buildUsbAlert = (
     .map((bay) => bay.label)
 
   return {
+    id: "usb-flap",
+    is_shared_event: false,
     verdict: "hub_fault",
     subject: "hub",
     action: "check_hub",
@@ -422,6 +589,16 @@ export const buildTowerView = (input: {
   } = input
 
   const topics = buildTopics(topicConfig)
+  const alerts = buildTowerAlerts(snapshot)
+  const keyBlockedDriveIds = new Set(
+    alerts
+      .filter(
+        (alert) =>
+          alert.is_shared_event &&
+          alert.message === HUB_DISCONNECT_KEY_MESSAGE,
+      )
+      .flatMap((alert) => alert.drive_ids),
+  )
 
   return {
     schema_version: 1,
@@ -439,9 +616,14 @@ export const buildTowerView = (input: {
         bay.job !== null && isJobActive(bay.job.state),
     ).length,
     bays: snapshot.bays.map((bay) =>
-      buildBayView({ bay, topics, nowMs }),
+      buildBayView({
+        bay,
+        topics,
+        nowMs,
+        keyBlockedDriveIds,
+      }),
     ),
-    alerts: buildTowerAlerts(snapshot.bays),
+    alerts,
     usb_alert: buildUsbAlert(snapshot),
     loaded_discs: buildLoadedDiscsPayload({
       // The watcher's own summary when it provided one — the SAME

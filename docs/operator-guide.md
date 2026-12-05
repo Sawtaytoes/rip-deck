@@ -14,6 +14,29 @@ A finished rip has three operator outcomes:
 
 A warning is not downgraded to a pass and is not promoted to a failure when a verified copy exists. See the [read-error decision](decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md).
 
+### When a drive leaves the USB bus
+
+A rip fails with "The drive left the USB bus during the rip" when the drive
+disconnected while it was reading. The disc is not at fault, so do not clean or
+replace it. When the drive is back, press Reset bay to rip the disc again. The
+rip shows as running for 30 seconds after the drive left, so that every drive
+that left with it is counted.
+
+When two or more drives on the same USB hub disconnect within 30 seconds of the
+first one, the tower shows one alert: "Several drives on the same USB hub left the
+USB bus together". It names every affected bay, even before health verdicts are
+published, and each of those cards points to it. Each card still shows its own
+way back and where a partial copy was kept. The fault is the hub or its
+power. Check the hub, then press Reset bay on each affected bay. A bay leaves
+the alert when you reset it, and the alert stays until the last one is reset.
+If MakeMKV also reported an expired key in any of those bays, the alert and
+the bay both say so: refresh the key first, because every rip fails until it
+is refreshed, and then press Reset bay. The alert, and the card of every bay
+in it, keep saying it after that bay is reset. A copy made while the drive was gone is
+still a failure, even when MakeMKV says the backup is done, because nothing has
+verified that it is complete. See the
+[lost-drive decision](decisions/2026-12-04-a-drive-that-leaves-the-usb-bus-is-not-a-disc-fault.md).
+
 ## Rip a data CD-ROM
 
 Rip Deck reads a data CD-ROM with GNU ddrescue and publishes a folder named

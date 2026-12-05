@@ -76,10 +76,16 @@ export function VerdictBadge({
   // the grouped alert was added to say. So the card defers: it
   // marks itself affected and points at the sentence, rather
   // than repeating it.
+  //
+  // The evidence stays under the pointer. It ends with this rip's
+  // own outcome sentence, which the banner cannot state: the way
+  // back for this bay, a blocker such as an expired key, and
+  // where a partial copy was kept.
   if (isShared) {
     return (
       <Alert
         className="mt-1.5"
+        details={evidence}
         heading={
           // Regular weight, like the version this replaced. It is
           // a POINTER at the sentence above, not a finding of its
@@ -135,13 +141,26 @@ export function VerdictBadge({
               the absence of a measurement, so a second drive has
               nothing to agree with — and printing "retry in
               another drive to confirm" under three finished
-              backups is an invitation to re-rip 225 GB. */}
-          {confidence === "suspected" && !isUnmeasured && (
-            <span className="ml-1.5 font-normal opacity-80">
-              (suspected — retry in another drive to
-              confirm)
-            </span>
-          )}
+              backups is an invitation to re-rip all of them.
+              A lost drive has nothing to confirm either: it is
+              an observed fact, and "retry in another drive" after
+              "this drive left the USB bus" would send the disc
+              away from a drive that reads it after Reset bay.
+              An expired key fails every rip in every drive, so
+              another drive cannot confirm anything. Nor can it
+              confirm a hub fault: the hub is the suspect, not the
+              disc, and a published hub verdict is always marked
+              suspected by the gate. */}
+          {confidence === "suspected" &&
+            !isUnmeasured &&
+            verdict !== "drive_disappeared" &&
+            verdict !== "key_expired" &&
+            verdict !== "hub_fault" && (
+              <span className="ml-1.5 font-normal opacity-80">
+                (suspected — retry in another drive to
+                confirm)
+              </span>
+            )}
         </span>
       }
       intent={intent}

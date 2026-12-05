@@ -287,3 +287,93 @@ export const hubChainOf = (
 
   return chain
 }
+
+/**
+ * The port paths one hub is known by.
+ *
+ * A hub in a physical hub chain is either its own port path
+ * (`1-5.2`) or, when the kernel's `peer` links confirmed its
+ * companion on the other USB bus, both paths joined with "/"
+ * (`1-5.2/2-5.2`).
+ */
+export const hubPathsOf = (hub: string): string[] =>
+  hub.split("/")
+
+/**
+ * Give every hub one name across all of these chains.
+ *
+ * A confirmed pair in any chain names both of its paths
+ * everywhere: a drive whose companion read failed (`1-5`), one
+ * on the other speed whose read also failed (`2-5`), and one
+ * whose read worked (`1-5/2-5`) then all say `1-5/2-5`. So
+ * grouping and the deepest shared hub compare names exactly, and
+ * do not depend on the order the chains come in.
+ */
+export const normalizeHubChains = (
+  hubChains: string[][],
+): string[][] => {
+  const parentOf = new Map<string, string>()
+  const find = (path: string): string => {
+    const parent = parentOf.get(path) ?? path
+
+    if (parent === path) return path
+
+    const root = find(parent)
+
+    parentOf.set(path, root)
+
+    return root
+  }
+
+  for (const hub of hubChains.flat()) {
+    const [first, ...rest] = hubPathsOf(hub)
+
+    for (const path of rest) {
+      parentOf.set(find(path), find(first))
+    }
+  }
+
+  const pathsByRoot = new Map<string, Set<string>>()
+
+  for (const path of hubChains.flat().flatMap(hubPathsOf)) {
+    const root = find(path)
+    const paths = pathsByRoot.get(root) ?? new Set<string>()
+
+    paths.add(path)
+    pathsByRoot.set(root, paths)
+  }
+
+  const nameOf = (path: string): string =>
+    [...(pathsByRoot.get(find(path)) ?? [path])]
+      .sort()
+      .join("/")
+
+  return hubChains.map((chain) =>
+    chain.map((hub) => nameOf(hubPathsOf(hub)[0] ?? hub)),
+  )
+}
+
+/**
+ * The deepest hub in every one of these hub chains, or null.
+ *
+ * Hub chains are root-first, so the last hub every chain still
+ * has is the deepest shared one. Pass chains through
+ * `normalizeHubChains` first.
+ */
+export const deepestSharedHub = (
+  hubChains: string[][],
+): string | null => {
+  const [first, ...rest] = hubChains
+
+  if (first === undefined) return null
+
+  let shared: string | null = null
+
+  for (const hub of first) {
+    if (!rest.every((chain) => chain.includes(hub))) break
+
+    shared = hub
+  }
+
+  return shared
+}

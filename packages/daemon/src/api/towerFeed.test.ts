@@ -41,12 +41,14 @@ import {
   readBayLedger,
 } from "../rip/bayLedger.ts"
 import { createGovernor } from "../rip/governor.ts"
+import { createRipObservations } from "../rip/outcome.ts"
 import {
   type BayOutcome,
   type BayPhase,
   type BaySighting,
   type BayState,
   createBayState,
+  describeRipOutcome,
   startWatcher,
   type WatcherHandlers,
 } from "../rip/watcher.ts"
@@ -2047,6 +2049,83 @@ describe("showing the health engine's answer", () => {
       "unknown",
     )
   })
+
+  /**
+   * A lost drive's outcome, as `describeRipOutcome` writes it.
+   *
+   * With no verdict on the card, this sentence is all the owner
+   * reads, so it has to carry the diagnosis itself.
+   */
+  const lostDriveOutcome = (): BayOutcome =>
+    describeRipOutcome({
+      result: {
+        isSuccessful: false,
+        failureReason: "drive_disappeared",
+        titlesSaved: null,
+        readErrorCount: 0,
+        hasDriveDisappeared: true,
+        hasKeyExpired: false,
+        warnings: [],
+        termination: "exited",
+        exitCode: 0,
+        observations: {
+          ...createRipObservations(),
+          driveDisappearedErrorCount: 2,
+        },
+        kernelIoErrorCount: 1,
+        progress: EMPTY_PROGRESS,
+        destinationPath: null,
+        incompletePath: null,
+        hasCollision: false,
+        wrongDriveDevPath: null,
+        verificationFailure: null,
+        stderr: "",
+      },
+      destinationPath: "/media/Disc-Rips",
+    })
+
+  it.each([
+    // A SAVED verdict, kept off the card by the shut gate. An
+    // empty store could not prove the verdict is withheld.
+    ["the gate is shut over a saved verdict", false],
+    ["the gate is open and no verdict was saved", true],
+  ])(
+    "explains a lost drive on the card when %s",
+    async (_, isGateOpen) => {
+      if (isGateOpen) await seedCorpus()
+
+      const harness = createHarness({
+        verdicts: isGateOpen
+          ? createNullComputedVerdictStore()
+          : storeHolding(
+              makeVerdict(
+                "drive_disappeared",
+                "confirmed",
+                ["Saved engine evidence."],
+              ),
+            ),
+      })
+
+      harness.handlers.onBayOutcome?.({
+        ...bayEvent,
+        outcome: lostDriveOutcome(),
+      })
+
+      const job = harness.readBay()?.job
+      const evidence = job?.verdict.evidence.join(" ") ?? ""
+
+      expect(job?.failureReason).toBe("drive_disappeared")
+      expect(job?.verdict.kind).toBe("unknown")
+      expect(evidence).toContain("left the USB bus")
+      expect(evidence).toContain("The disc is not at fault")
+      expect(evidence).toContain("Reset bay")
+      expect(evidence).not.toContain("silent-success")
+      expect(evidence).not.toContain(
+        "Saved engine evidence",
+      )
+      expect(job?.readErrorCount).toBe(0)
+    },
+  )
 
   it("asks for the file only once the bay has an outcome", () => {
     const request = vi.fn()
