@@ -25,8 +25,9 @@ Consequently:
   check the power to the shared upstream cable or hub before anything else.
 - **A re-cabled tower moves port paths.** Update `towerRootPortPath` in the
   host's own `config/drives.json` (the repo copy holds made-up paths) and re-run
-  `rip-deck probe` after any re-cable. Identity is still the firmware serial, so
-  slot mapping is unaffected.
+  `rip-deck probe` after any re-cable. The probe can identify a moved drive by
+  its firmware serial, but it does not update the watcher configuration. Update
+  each moved drive's `usbPortPath` in the host registry.
 
 ## Context
 
