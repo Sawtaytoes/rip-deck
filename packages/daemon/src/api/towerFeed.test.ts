@@ -2271,6 +2271,10 @@ describe("showing the health engine's answer", () => {
       // live event, the card must not give two first steps.
       if (gate === "open") await seedCorpus()
 
+      // A made-up kept folder whose name repeats both
+      // instructions, which an operator's path may do.
+      const incompletePath = `/made-up/${KEY_DATABASE_RESET_INSTRUCTION}. ${RESET_BAY_INSTRUCTION}/.rip-deck-incomplete-0a1b`
+
       const harness = createHarness({
         verdicts: storeHolding({
           ...makeVerdict("hub_fault", "confirmed", []),
@@ -2295,7 +2299,7 @@ describe("showing the health engine's answer", () => {
           kernelIoErrorCount: 0,
           progress: EMPTY_PROGRESS,
           destinationPath: null,
-          incompletePath: null,
+          incompletePath,
           hasCollision: false,
           wrongDriveDevPath: null,
           verificationFailure: null,
@@ -2304,9 +2308,15 @@ describe("showing the health engine's answer", () => {
         destinationPath: "/made-up",
       })
 
-      expect(outcome.detail).toContain(
-        KEY_DATABASE_RESET_INSTRUCTION,
+      // The clause exactly as the outcome wrote it.
+      const clause = outcome.detail.slice(
+        outcome.detail.indexOf("Partial output"),
       )
+
+      expect(clause).toContain(incompletePath)
+      expect(
+        outcome.detail.slice(0, -clause.length),
+      ).toContain(KEY_DATABASE_RESET_INSTRUCTION)
 
       harness.handlers.onBayOutcome?.({
         ...bayEvent,
@@ -2324,7 +2334,10 @@ describe("showing the health engine's answer", () => {
       expect(card).toContain(
         KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION,
       )
-      expect(card).not.toContain(
+      // The key goes first in the instruction, and the path is
+      // kept byte for byte.
+      expect(card).toContain(clause)
+      expect(card.replace(clause, "")).not.toContain(
         KEY_DATABASE_RESET_INSTRUCTION,
       )
     },
