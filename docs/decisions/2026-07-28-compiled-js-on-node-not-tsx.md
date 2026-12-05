@@ -3,8 +3,8 @@
 Status: Accepted
 Date: 2026-07-28
 Type: deployment / resource use
-Supersedes:
-Superseded by:
+Supersedes: —
+Superseded by: —
 
 ## Decision
 
@@ -12,7 +12,7 @@ The image runs the daemon as a **single esbuild bundle on plain `node`**
 (`node /app/packages/daemon/dist/cli.js watch`), built in a throwaway stage.
 **`tsx`, the TypeScript source, and `node_modules` never reach the runtime
 image.** This closes the "Stage 6 should build" note in
-`../HANDOFF.md` §7.
+[the own-image decision](2026-07-25-rip-deck-ships-its-own-makemkv.md).
 
 - **Build stage** (`node:24-trixie-slim AS build`): full `yarn install`, builds
   the dashboard (`@rip-deck/web`) and bundles the daemon (`yarn build:daemon` →

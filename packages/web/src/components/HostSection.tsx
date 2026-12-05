@@ -134,8 +134,8 @@ export function HostSection({
    * already handles the hub fault.
    *
    * The comparison is EQUALITY of the whole sentence, not a
-   * pattern over it. Matching daemon prose is the mistake §4.4
-   * warns about; noticing that two strings are the same string
+   * pattern over it. Matching daemon prose is a known mistake;
+   * noticing that two strings are the same string
    * is not.
    */
   const sharedDetails = new Set<string>()
@@ -201,8 +201,8 @@ export function HostSection({
    * Alerts worth a banner above the cards.
    *
    * **The banner is reserved for things that are actually
-   * wrong.** It is the loudest element on the page, and on the
-   * live rack it was spending that on finished, verified
+   * wrong.** It is the loudest element on the page, and in an
+   * earlier build it was spending that on finished, verified
    * backups: `towerFeed` stamps a placeholder `unknown`
    * verdict on every bay it did not measure, `buildTowerAlerts`
    * groups any non-`ok` verdict, and out came a full-width red
@@ -217,7 +217,7 @@ export function HostSection({
    *    better and in amber, so an alert spanning only held bays
    *    is a second copy of the page.
    *
-   * The hub-fault paragraph repeated on five surfaces (§4) is
+   * The hub-fault paragraph once repeated on five surfaces is
    * the same defect both times; the fix is the same one.
    */
   const bannerAlerts = tower.alerts.filter(

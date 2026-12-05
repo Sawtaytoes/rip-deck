@@ -21,7 +21,7 @@ import type { BayView, TrayCommandWord } from "../types"
  * is no reading to be had.** sysfs reports MEDIA, not the door:
  * an open tray and a closed EMPTY tray are identical bytes, and
  * telling them apart needs a `CDROM_DRIVE_STATUS` ioctl Node
- * cannot issue (`docs/eject-and-durable-bay-state.md` §2).
+ * cannot issue (`docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md`).
  * `format.nextTrayCommandFor` makes the inference and writes
  * down why; it is called HERE, at the toggle, rather than inside
  * `useTrayCommand`, so the one guess on this path stays in a

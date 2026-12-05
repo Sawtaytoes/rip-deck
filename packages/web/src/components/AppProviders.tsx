@@ -13,8 +13,8 @@ import type { RipDeckDataSource } from "../types"
  * moved from a module-level singleton import into context.
  *
  * That is the one structural change, and it is what makes the
- * components testable: HANDOFF §8 settles that component tests
- * get a fresh store per test, and here "the store" is the
+ * components testable: component tests get a fresh store per
+ * test, and here "the store" is the
  * react-query cache plus whatever is answering `/json`. A
  * singleton imported at module scope is shared across every test
  * in a file, so one test's poll leaks into the next one's

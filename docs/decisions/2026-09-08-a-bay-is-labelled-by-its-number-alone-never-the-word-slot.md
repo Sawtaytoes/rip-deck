@@ -25,7 +25,7 @@ for colour in the kiosk, and noted he had already given it to another agent.
 ## Why
 
 The number is the whole identity: the tower has nine bays in physical order and the
-display sits on top of it. On a 480×320 kiosk the word costs 40px per row that the
+display sits on the tower. On a 480×320 kiosk the word costs 40px per row that the
 rip name now uses. Repeating a rule the owner has already stated is the failure the
 decision records exist to prevent.
 
@@ -33,6 +33,5 @@ decision records exist to prevent.
 
 > "Also, just like I told another agent, no "Slot" word. Just the number is fine."
 
-Owner, 2026-09-08, T3 Code chat on the kiosk colour pass (agentic worktree
-`t3code-5bd9f91d`, branch `t3code/5bd9f91d`). Prior application: PR #54,
+Owner, 2026-09-08, T3 Code chat on the kiosk colour pass. Prior application: PR #54,
 "Show bay numbers without Slot".

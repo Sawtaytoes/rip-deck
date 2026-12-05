@@ -45,7 +45,7 @@ writing a third had no disc behind it. The branch therefore ended at
 `needs_attention` with the message *"Ripping data discs to ISO is not built yet
 (A4), so there is no ripper for this."*
 
-The requirement came back with a concrete disc in front of it: a stack of E-MU
+The requirement came back with a concrete disc in front of it: a stack of old
 sampler library CDs whose contents are needed as sound banks. Those discs are
 the case that shaped every rule above.
 
@@ -106,13 +106,13 @@ how a person discovers months later that a disc's data half was never imaged.
 - **⚠️ The package is `gddrescue` and the binary is `ddrescue`.** `apt-cache
   policy` on trixie lists no package called `ddrescue` at all, so
   `apt-get install ddrescue` fails the image build outright.
-- **Provenance (workspace J6).** GNU ddrescue is by Antonio Diaz Diaz (Spain),
+- **Provenance.** GNU ddrescue is by Antonio Diaz Diaz (Spain),
   part of the GNU project, GPLv2+; its own `--version` prints
   `Copyright (C) 2025 Antonio Diaz Diaz`. It has no dependencies beyond libc
   and libstdc++, so there is no chain to audit past it.
-- **Both mapfile fixtures in `ddrescueCommand.test.ts` are real output**,
-  captured 2026-09-15 by running the invocation `buildDdrescueArgs` produces,
-  unaltered, against a 5,000,000-byte input: one complete run (exit 0, image
+- **Both mapfile fixtures in `ddrescueCommand.test.ts` are real output, with
+  fixed timestamps substituted**, captured 2026-09-15 by running the invocation
+  `buildDdrescueArgs` produces, unaltered, against a 5,000,000-byte input: one complete run (exit 0, image
   size equal to the input) and one interrupted after three seconds.
 - **The interrupted fixture holds a trap shut.** Its status line is
   `0x00060000     ?               1` — the second field is a real status
@@ -127,7 +127,7 @@ how a person discovers months later that a disc's data half was never imaged.
 
 ## The owner's words
 
-> "Does Rip Deck handle data CDs? I need those for the Raspberry Pi MIDI
-> Controller project."
+> "Does Rip Deck handle data CDs? I need those for [project name
+> removed]."
 
 Asked and answered on 2026-09-15: it did not, and now it does.

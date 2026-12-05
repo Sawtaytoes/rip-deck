@@ -25,11 +25,11 @@ import {
  */
 
 const record: PosterRecord = {
-  rawLabel: "TROY - BONUS DISC",
-  query: "troy",
-  matchedTitle: "Troy",
-  matchedYear: 2004,
-  posterUrl: "https://example.invalid/troy.jpg",
+  rawLabel: "KITE - BONUS DISC",
+  query: "kite",
+  matchedTitle: "Kite",
+  matchedYear: 2001,
+  posterUrl: "https://example.invalid/kite.jpg",
   provider: "omdb",
   isMatched: true,
   lookedUpAtMs: 1_800_000_000_000,
@@ -71,7 +71,7 @@ describe("parsePosterCache", () => {
       parsePosterCache(
         JSON.stringify({
           version: POSTER_CACHE_VERSION,
-          records: [record, { rawLabel: "TROY" }],
+          records: [record, { rawLabel: "KITE" }],
         }),
       ).records,
     ).toEqual([record])

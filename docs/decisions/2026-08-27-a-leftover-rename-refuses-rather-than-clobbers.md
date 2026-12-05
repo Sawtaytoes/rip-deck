@@ -10,6 +10,8 @@ fixes the `classifyLeftover` test that decision's shape had already broken.
 Refined by: [A leftover control refuses a live rip](2026-08-27-a-leftover-control-refuses-a-live-rip.md)
 — the four source rules this decision shared did not include the one that
 matters most, so Rename inherited Delete's blindness to a rip in progress.
+Supersedes: —
+Superseded by: —
 
 ## Decision
 
@@ -31,7 +33,7 @@ whose result had to still look like a leftover could never do it.
 
 ## Context
 
-The owner, 2026-08-27, on a Teenage Mutant Ninja Turtles box set:
+The owner, 2026-08-27, on a DVD box set:
 
 > *"We need to be able to delete (which you added) AND also rename the rip, so
 > it doesn't conflict."*
@@ -39,10 +41,11 @@ The owner, 2026-08-27, on a Teenage Mutant Ninja Turtles box set:
 The tower names a rip from the disc's own UDF volume label
 ([decision](2026-08-26-a-discs-name-comes-from-udev-before-makemkvcon.md)). On
 that box set the labels are wrong and inconsistent. Some carry a volume
-number and some do not. One disc whose on-screen menu reads *SEASON 4 / Disc
-Two* is labelled `Teenage_Mutant_Ninja_Turtles_V7_Disc_2`. Two more share the
-label `TEENAGE_MUTANT_NINJA_TURTLES` outright, so the second landed marked as
-a duplicate.
+number and some do not. One disc whose on-screen menu reads *SEASON 2 / Disc
+Two* is labelled `Sample_Cartoon_Hero_Squadron_V2_Disc_2`. Two more share the
+label `SAMPLE_CARTOON_HERO_SQUADRON` outright, so the second landed marked as
+a duplicate. (The labels and names in this record are placeholders with the same
+shape as the real ones.)
 
 None of those is litter. Each is a good rip with a wrong name, and the panel
 that could see them had one button, which threw them away.
@@ -51,7 +54,7 @@ that could see them had one button, which threw them away.
 
 **Refusing to clobber is the whole feature, not a safety margin.** The reason
 to rename is a name collision. Resolving a collision by silently overwriting
-an 8 GB ISO with another 8 GB ISO would be the worst failure this code could
+a full-disc ISO with another full-disc ISO would be the worst failure this code could
 have, and it is unrecoverable. `finaliseDestination` already makes that
 promise from the rip side; the manual control must make the same one, or the
 two halves of the same rule disagree.
@@ -64,7 +67,7 @@ presses, and `finaliseDestination` refuses the same collision from its side.
 
 **A retyped name has no reason to remember the extension.** A DVD backup is
 one ISO image and `makemkvcon` writes it with no extension at all. An
-extension-less 8 GB file is what the 2026-08-26 decision exists to stop —
+extension-less full-disc file is what the 2026-08-26 decision exists to stop —
 Windows offers to open it in a text editor and no scanner recognises it. So
 the suffix is appended for the operator, decided from the shape on disk rather
 than from the disc type.
@@ -82,8 +85,8 @@ and the copy that drifts is the one nobody tested.
 every DVD one, because the marker goes before the extension:
 
 ```
-[BACKUP] Ivanhoe (1952) - Blu-ray (rip-deck-duplicate-01234567)       ← seen
-[BACKUP] Teenage … Turtles - DVD (rip-deck-duplicate-68fa9004).iso    ← invisible
+[BACKUP] Larkham (1950) - Blu-ray (rip-deck-duplicate-01234567)       ← seen
+[BACKUP] Sample … Squadron - DVD (rip-deck-duplicate-60000008).iso    ← invisible
 ```
 
 So the panel that exists to resolve collisions could not show the DVD

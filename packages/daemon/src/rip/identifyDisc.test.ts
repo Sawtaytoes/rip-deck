@@ -19,11 +19,11 @@ describe("reading the disc's own label", () => {
     expect(
       extractDiscName(
         events([
-          'DRV:0,2,999,12,"BD-RE PIONEER","DRV_LABEL","/dev/sr0"',
-          'CINFO:2,0,"BLADE_RUNNER_2049"',
+          'DRV:0,2,999,12,"BD-RE EXAMPLE","DRV_LABEL","/dev/sr0"',
+          'CINFO:2,0,"NEON_CHASE_2049"',
         ]),
       ),
-    ).toBe("BLADE_RUNNER_2049")
+    ).toBe("NEON_CHASE_2049")
   })
 
   it("falls back to the DRV disc-name field", () => {
@@ -31,11 +31,11 @@ describe("reading the disc's own label", () => {
     expect(
       extractDiscName(
         events([
-          'DRV:0,2,999,12,"BD-RE PIONEER","DUNE_PART_TWO",' +
+          'DRV:0,2,999,12,"BD-RE EXAMPLE","SAGA_PART_TWO",' +
             '"/dev/sr0"',
         ]),
       ),
-    ).toBe("DUNE_PART_TWO")
+    ).toBe("SAGA_PART_TWO")
   })
 
   it("ignores MakeMKV's 16-bay padding", () => {
@@ -70,7 +70,7 @@ describe("reading the disc's own label", () => {
 })
 
 /**
- * Regression cover for the 2026-07-26 misdiagnosis: a spawn that
+ * Regression cover for a past misdiagnosis: a spawn that
  * never happened was reported as a disc with no name. Both cases
  * below produce `discName: null`, and the ONLY thing that tells
  * them apart is `spawnFailure` — which is the point.
@@ -119,14 +119,14 @@ describe("telling a dead binary apart from a nameless disc", () => {
 /**
  * The bound on one read, and why signalling the child is not one.
  *
- * ⚠️ Regression, measured on the live tower 2026-08-26. The
+ * ⚠️ Regression, measured on real hardware. The
  * timeout used to send SIGKILL and then keep waiting for `close`.
  * That is not a bound against the one failure it was written for:
  * a `makemkvcon` talking to a drive in SCSI error recovery sits in
  * uninterruptible sleep, where a signal is queued and not
  * delivered, so the child does not die, `close` never fires, and
- * the read never returns. Five bays stayed `starting` for 75
- * minutes — and a `starting` bay refused the Tower off press that
+ * the read never returns. Bays stayed `starting` for over an
+ * hour — and a `starting` bay refused the Tower off press that
  * would have cleared the bus.
  */
 describe("bounding a read the drive never returns from", () => {
@@ -145,7 +145,7 @@ describe("bounding a read the drive never returns from", () => {
         command: "sh",
         prefixArgs: [
           "-c",
-          "printf 'CINFO:2,0,\"TMNT SEASON 1\"\\n'; " +
+          "printf 'CINFO:2,0,\"SAMPLE CARTOON HERO SQUADRON SEASON 1\"\\n'; " +
             "sleep 4 & exit 0",
         ],
         wrapperArgs: null,
@@ -161,7 +161,9 @@ describe("bounding a read the drive never returns from", () => {
     // and calling a timed-out read a spawn failure would send the
     // owner to the deployment instead of the bus.
     expect(identified.spawnFailure).toBeNull()
-    expect(identified.discName).toBe("TMNT SEASON 1")
+    expect(identified.discName).toBe(
+      "SAMPLE CARTOON HERO SQUADRON SEASON 1",
+    )
   })
 
   it("reports a timed-out silent read as a disc never read", async () => {
@@ -209,7 +211,7 @@ describe("telling a disc that was read apart from one that was not", () => {
     expect(
       wasDiscRead(
         events([
-          'DRV:0,2,999,12,"BD-RE PIONEER BDR-211M","","/dev/sr0"',
+          'DRV:0,2,999,12,"BD-RE EXAMPLE BD-X300","","/dev/sr0"',
         ]),
       ),
     ).toBe(false)
@@ -247,9 +249,9 @@ describe("retrying a read the drive never answered", () => {
     'DRV:2,256,999,0,"","",""',
   ])
   const answered: MakemkvEvent[] = events([
-    'DRV:0,2,999,12,"BD-RE PIONEER BDR-211M","SOYLENT_GREEN",' +
+    'DRV:0,2,999,12,"BD-RE EXAMPLE BD-X300","AMBER_HARVEST",' +
       '"/dev/sr0"',
-    'CINFO:2,0,"SOYLENT_GREEN"',
+    'CINFO:2,0,"AMBER_HARVEST"',
   ])
   const neverSleep = () => Promise.resolve()
 
@@ -261,7 +263,7 @@ describe("retrying a read the drive never answered", () => {
         spawnFailure: null,
       },
       {
-        discName: "SOYLENT_GREEN",
+        discName: "AMBER_HARVEST",
         events: answered,
         spawnFailure: null,
       },
@@ -276,7 +278,7 @@ describe("retrying a read the drive never answered", () => {
     })
 
     expect(calls).toBe(2)
-    expect(outcome.discName).toBe("SOYLENT_GREEN")
+    expect(outcome.discName).toBe("AMBER_HARVEST")
   })
 
   it("never retries a spawn failure — the binary is just missing", async () => {
@@ -307,7 +309,7 @@ describe("retrying a read the drive never answered", () => {
     // the name is blank. Another read returns the same nothing;
     // `--name` is the fix, not a retry.
     const blank: MakemkvEvent[] = events([
-      'DRV:0,2,999,12,"BD-RE PIONEER BDR-211M","","/dev/sr0"',
+      'DRV:0,2,999,12,"BD-RE EXAMPLE BD-X300","","/dev/sr0"',
       'CINFO:1,6209,"Blu-ray disc"',
       'CINFO:2,0,"   "',
     ])
@@ -332,20 +334,20 @@ describe("retrying a read the drive never answered", () => {
   })
 
   it("re-reads a drive that answered before its disc had opened", async () => {
-    // The UHD regression (2026-07-30, "SOYLENT GREEN - UHD",
-    // bay 9): the DRIVE is listed, but the disc has not cleared
-    // LibreDrive/BD+ decrypt, so no CINFO and no name. The old
+    // The UHD regression ("AMBER HARVEST - UHD"): the DRIVE is
+    // listed, but the disc has not cleared LibreDrive/BD+
+    // decrypt, so no CINFO and no name. The old
     // "a populated DRV line is a blank disc" rule latched this
     // permanently; it is a transient, and the next read lands the
     // name.
     const drivePresentDiscNotOpen: MakemkvEvent[] = events([
-      'DRV:5,0,999,0,"BD-RE PIONEER BDR-211M 1.53 ' +
-        'EXAMPLE00009","","/dev/sr0"',
+      'DRV:3,0,999,0,"BD-RE EXAMPLE BD-X300 1.00 ' +
+        'EXAMPLE00042","","/dev/sr2"',
     ])
     const opened: MakemkvEvent[] = events([
-      'DRV:5,0,999,0,"BD-RE PIONEER BDR-211M 1.53 ' +
-        'EXAMPLE00009","","/dev/sr0"',
-      'CINFO:2,0,"SOYLENT GREEN - UHD"',
+      'DRV:3,0,999,0,"BD-RE EXAMPLE BD-X300 1.00 ' +
+        'EXAMPLE00042","","/dev/sr2"',
+      'CINFO:2,0,"AMBER HARVEST - UHD"',
     ])
     const reads = [
       {
@@ -354,7 +356,7 @@ describe("retrying a read the drive never answered", () => {
         spawnFailure: null,
       },
       {
-        discName: "SOYLENT GREEN - UHD",
+        discName: "AMBER HARVEST - UHD",
         events: opened,
         spawnFailure: null,
       },
@@ -369,7 +371,7 @@ describe("retrying a read the drive never answered", () => {
     })
 
     expect(calls).toBe(2)
-    expect(outcome.discName).toBe("SOYLENT GREEN - UHD")
+    expect(outcome.discName).toBe("AMBER HARVEST - UHD")
   })
 
   it("gives up after maxAttempts and returns the last read", async () => {
@@ -422,17 +424,17 @@ describe("where a disc's name comes from", () => {
     // label that is wrong, and a disc CAN carry a wrong one.
     expect(
       chooseDiscNameSource({
-        explicitName: "Teenage Mutant Ninja Turtles S1",
-        volumeLabel: "TEENAGE_MUTANT_NINJA_TURTLES",
+        explicitName: "Sample Cartoon Hero Squadron S1",
+        volumeLabel: "SAMPLE_CARTOON_HERO_SQUADRON",
       }),
     ).toEqual({
       kind: "operator",
-      discName: "Teenage Mutant Ninja Turtles S1",
+      discName: "Sample Cartoon Hero Squadron S1",
     })
   })
 
   it("⚠️ uses the volume label rather than reading the drive", () => {
-    // The 2026-08-26 fix. udev already read this string at
+    // The volume-label fix. udev already read this string at
     // insert, so going to `makemkvcon info` for it is a bus scan
     // and a 120 s timeout bought for nothing — and on a tower
     // with one wedged drive, bought for worse than nothing.
@@ -440,11 +442,11 @@ describe("where a disc's name comes from", () => {
       chooseDiscNameSource({
         explicitName: null,
         volumeLabel:
-          "Teenage_Mutant_Ninja_Turtles_V7_Disc_2",
+          "Sample_Cartoon_Hero_Squadron_V2_Disc_2",
       }),
     ).toEqual({
       kind: "volume_label",
-      discName: "Teenage_Mutant_Ninja_Turtles_V7_Disc_2",
+      discName: "Sample_Cartoon_Hero_Squadron_V2_Disc_2",
     })
   })
 

@@ -6,6 +6,7 @@ Type: product scope / concurrency
 Supersedes: the "**`rip-deck` is still bound to one slot in code, and that
 stays**" clause of
 [ARM stays disabled — `rip-deck` is the ripper now](2026-07-26-arm-stays-disabled.md)
+Superseded by: —
 
 ## Decision
 
@@ -17,7 +18,7 @@ The rip is **routed by disc type**:
 
 | Disc type | Tool | Mode |
 | --- | --- | --- |
-| Audio CD | **cyanrip** | FLAC, AccurateRip v1+v2 (plan A3) |
+| Audio CD | **cyanrip** | FLAC, AccurateRip v1+v2 |
 | DVD / BD / UHD BD | **makemkvcon** | `backup --decrypt` — never a transcode (A2) |
 
 This restores what ARM used to do and drops the one-slot refusal in
@@ -36,12 +37,13 @@ It bit, and the owner has now settled it directly.
 
 Asked whether to close the auto-rip gap, the owner chose to build it and added
 the concurrency requirement unprompted, along with the tool routing — which
-turned out to match `docs/plan.md` A3 (**cyanrip, not abcde**) already on file.
+turned out to match the original plan (**cyanrip, not abcde**), which is not in
+this repository.
 
 ## Why
 
 - **The one-slot limit had outlived its stated reason twice over.** It was
-  originally about protecting ARM's eight drives; ARM is retired. It was then
+  originally about protecting ARM's other drives; ARM is retired. It was then
   re-justified as caution about unproven concurrency — a real concern, but the
   owner is the one who carries that risk and has weighed it.
 - **The child-per-drive architecture was designed for exactly this.** Nine
@@ -83,7 +85,7 @@ discs, start 9 rips of the correct type. CD uses cyanrip, and DVD/BD/UHD BD uses
 MakeMKV Backup mode. Right? Nothing different from before. And since we're
 loading them all as separate child processes, we should be super safe."**
 
-The tool routing was verified against `docs/plan.md` A3 rather than taken on
+The tool routing was verified against the original plan rather than taken on
 recall alone: cyanrip was already the chosen audio-CD tool, explicitly *"not
 abcde"*.
 

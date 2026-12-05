@@ -3,15 +3,14 @@ import { HEALTH_THRESHOLDS } from "@rip-deck/contracts"
 /**
  * Is the USB bus flapping? — measured from drive presence alone.
  *
- * The Tower tower hangs nine drives off one long active USB
- * extension into a single 10-port hub. Its known single point of
- * failure is that extension's aux power: run undervolted (a
- * passive extension, or two cables joined) the whole bank
- * re-enumerates in bursts — `dmesg` shows `error -71` "device not
- * accepting address" and a cascade of disconnect/reconnect. While
- * that is happening a drive cannot be read reliably: `identifyDisc`
- * misses the label, a rip loses its device mid-stream, and
- * `/dev/srN` reshuffles under everything.
+ * A tower whose drives share one upstream hub or cable has a
+ * single point of failure in that shared upstream link: run
+ * short of power, the whole bank re-enumerates in bursts — `dmesg`
+ * shows `error -71` "device not accepting address" and a cascade
+ * of disconnect/reconnect. While that is happening a drive cannot
+ * be read reliably: `identifyDisc` misses the label, a rip loses
+ * its device mid-stream, and `/dev/srN` reshuffles under
+ * everything.
  *
  * The watcher already reads drive PRESENCE every poll — a drive is
  * either in the probe or it is not — so a flap is visible here

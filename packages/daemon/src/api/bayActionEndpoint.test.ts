@@ -11,13 +11,13 @@ describe("POST /api/bay-action", () => {
     )
 
     const result = await handleBayActionRequest({
-      body: '{"action":"cancel","drive_id":"usb-2-1-1-2-4-4-4"}',
+      body: '{"action":"cancel","drive_id":"usb-7-4-3-4-6-5-4"}',
       runBayAction,
     })
 
     expect(runBayAction).toHaveBeenCalledWith({
       action: "cancel",
-      driveId: "usb-2-1-1-2-4-4-4",
+      driveId: "usb-7-4-3-4-6-5-4",
     })
     expect(result).toEqual({
       status: 200,

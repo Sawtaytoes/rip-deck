@@ -24,10 +24,10 @@ fault described below.
 
 ## Context
 
-The owner opened the finished/failed trays while slots 1–3 ripped DVDs, then
-pressed Close trays. Rip Deck correctly refused slots 1–3 but closed the other
-known-open trays in parallel. Three seconds after the last press, the whole
-USB tree disconnected. All three MakeMKV processes ended with `Posix error - No
+The owner opened the finished/failed trays while some slots ripped DVDs, then
+pressed Close trays. Rip Deck correctly refused the ripping slots but closed the
+other known-open trays in parallel. Seconds after the last press, the whole
+USB tree disconnected. Every running MakeMKV process ended with `Posix error - No
 such device` at different offsets.
 
 The per-bay safety rule therefore protected the directly targeted drive but not
@@ -37,7 +37,7 @@ though the code treated them as independent devices.
 ## Why
 
 The complete USB tree is the failure boundary. Closing an idle drawer can
-destroy a rip in another bay when the motor load resets the common powered hub.
+destroy a rip in another bay when the motor load resets the shared upstream USB link.
 Refusing only the active bay is insufficient. Serial motor commands reduce the
 load even when no rip is active; blocking bulk close during a rip removes the
 irrecoverable case entirely.
@@ -50,10 +50,10 @@ rip is not.
 
 - Owner, chat 2026-08-29: *"Then when I clicked 'Close Trays', all 3 ongoing
   rips failed."*
-- Kernel log, 2026-08-29 01:08:15 local: `usb 2-2.3: USB disconnect`, followed
+- Kernel log, 2026-08-29: `usb <port>: USB disconnect`, followed
   by every descendant disconnecting, `error -71`, a hub power-cycle attempt and
   complete re-enumeration under new SCSI hosts.
-- Robot logs: slots 1–3 failed at 536182784, 360742912 and 412581888 bytes with
+- Robot logs: the three rips failed at different offsets with
   `Posix error - No such device`, then `MSG:5069`/`MSG:5080 Backup failed`.
 - Daemon log: each active bay was refused before the disconnect, proving that no
   direct close ioctl reached those three drives.

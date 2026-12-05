@@ -36,12 +36,12 @@ import type { LiveRipsReader } from "../rip/liveRips.ts"
  * Same argument as `POST /api/tray`: this is one application's UI
  * talking to its own backend, on the same origin and the same
  * port that already serves `/json`. No new service-to-service
- * bridge exists and nothing else in the house gains a dependency.
+ * bridge exists and nothing else in the deployment gains a dependency.
  *
  * ⚠️ **The refusal lives in `refusalToDeleteLeftover`, not here.**
  * This module reads an HTTP body and hands the path over; it
  * decides nothing about what may be removed. That matters more
- * than usual — the target dataset holds 700-odd finished rips,
+ * than usual — the target dataset can hold hundreds of finished rips,
  * and the validation is the only thing between an HTTP body and
  * `rm -rf`.
  *
@@ -217,7 +217,7 @@ export const handleLeftoversDelete = async (input: {
  * a body and hands two strings over; it decides nothing about
  * what may be renamed or what the result may be called. Same
  * split as the delete above it, and it matters for the same
- * reason — the target dataset holds 700-odd finished rips.
+ * reason — the target dataset can hold hundreds of finished rips.
  */
 export const handleLeftoversRename = async (input: {
   body: string

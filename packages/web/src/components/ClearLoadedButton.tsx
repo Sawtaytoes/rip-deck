@@ -16,7 +16,7 @@ import { useTrayCommand } from "../hooks/useTrayCommand"
  * reminder needs a way to be told, and this is it — a plain
  * `clear_loaded` press the daemon owns, which drops its on-disk
  * memory of the discs and lets the reminder fall silent
- * ([decision](docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
+ * ([decision](../../../../docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
  *
  * ## Why it is its own component, not part of the banner
  *
@@ -38,11 +38,11 @@ import { useTrayCommand } from "../hooks/useTrayCommand"
  *
  * ## Why the daemon's own answer is rendered too
  *
- * The second of those states, and it is the one that cost the
- * owner an evening: the endpoint answered, `clear_loaded`
+ * The second of those states, and it is the one that once
+ * confused the owner: the endpoint answered, `clear_loaded`
  * forgot nothing, and this component threw the sentence away. So
  * the banner stayed, the button looked dead, and he pressed it
- * "a number of times" (2026-08-20) with the daemon patiently
+ * "a number of times" with the daemon patiently
  * replying *"Nothing was loaded, so there was no reminder to
  * clear"* into a variable nobody rendered.
  *

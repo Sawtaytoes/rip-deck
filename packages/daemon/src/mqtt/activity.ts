@@ -15,10 +15,10 @@ import type { BayState } from "../rip/watcher.ts"
  * The owner's first phrasing was *"if no rips or drive changes in
  * X time, **or all drives closed now**, then shut off tower"*.
  * The second half cannot be built: rip-deck NEVER ejects (B3), so
- * every tray is closed during every rip. Measured on the live
- * tower 2026-07-26 — nine trays closed, three discs mid-copy — a
- * "all drives closed" rule would have cut power to three running
- * rips. Only the first half is implemented, and it is expressed
+ * every tray is closed during every rip. With every tray closed
+ * and discs mid-copy, an "all drives closed" rule would cut
+ * power to running rips. Only the first half is implemented,
+ * and it is expressed
  * as work in progress rather than as door positions.
  *
  * ## What makes it fail closed

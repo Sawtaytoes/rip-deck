@@ -63,7 +63,7 @@
  *    is a build aimed at the wrong path.
  *  - `-d` / `-D` use direct disc access. Not passed: direct I/O
  *    on USB optical drives is inconsistent across firmware, and
- *    this tower's drives are three different models.
+ *    the drives in one tower may be different models.
  *  - `-S` writes the output sparsely. Not passed. A sparse image
  *    reads back as zeroes in the holes, which is exactly the
  *    `dd conv=sync` failure this file rejects, only harder to

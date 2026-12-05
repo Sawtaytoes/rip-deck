@@ -229,7 +229,7 @@ export const observeEvent = (input: {
       // across the boundary is not a smoothing choice — it is
       // comparing two unrelated series.
       //
-      // Measured on the first real rip, 2026-07-25: a Blu-ray
+      // Measured on a real rip: a Blu-ray
       // runs "Scanning CD-ROM devices", "Decrypting" and
       // "Processing BD+ code" BEFORE "Copying file", and each of
       // those drives PRGV a full 0 -> max. So bytesWritten

@@ -7,6 +7,8 @@ Refines: [A leftover rename refuses rather than clobbers](2026-08-27-a-leftover-
 — that decision shared four source rules between Delete and Rename. This one
 adds the fifth, which neither verb had, and which is the only rule that asks
 the watcher instead of the filesystem.
+Supersedes: —
+Superseded by: —
 
 ## Decision
 
@@ -51,7 +53,7 @@ The owner, 2026-08-27:
 the first paragraph: the tower runs nine drives, so at any instant there can be
 nine `.rip-deck-incomplete-<uuid>` directories being written to right now, and
 "a reaper that matched on the name alone would delete, with equal enthusiasm,
-an in-flight 90 GB UHD rip and the evidence the owner deliberately kept". It
+an in-flight full-disc UHD rip and the evidence the owner deliberately kept". It
 has five guards, and guards 2, 3 and 4 are all about liveness.
 
 `leftovers.ts` — which puts a **Delete** button in front of the operator over
@@ -70,7 +72,7 @@ inherited the same hole. Renaming a directory out from under a running
 
 **The name cannot answer the question, and neither can the bytes.** A folder
 being written to right now and one abandoned last week are byte-for-byte the
-same shape. A 40 GB half-written UHD rip looks identical whether the process
+same shape. A half-written UHD rip looks identical whether the process
 writing it died an hour ago or is writing it this second. Only the live job set
 tells them apart, so the endpoint has to be handed a fact the filesystem does
 not hold.
@@ -128,12 +130,12 @@ the API refuses or disabling one the operator is supposed to use.
 
 ## Evidence
 
-⚠️ **A rip was lost on the live tower and this hole is consistent with it, but
-it is not proven to be the cause.** Slot 8, job
-`4d37d72e-7f72-4cee-a82b-7af82c10bfd3`, reached 99.1 %, ended with `MSG:5070`
+⚠️ **A rip was lost on real hardware and this hole is consistent with it, but
+it is not proven to be the cause.** One slot's rip
+reached nearly the end, ended with `MSG:5070`
 and `MSG:5081 "Backup done"`, and recorded **zero** read errors. Rip Deck
-reported `empty_output` and no partial output was anywhere on disk. Roughly
-8 GB is gone. A folder deleted through this endpoint while the rip was still
+reported `empty_output` and no partial output was anywhere on disk. Several
+gigabytes are gone. A folder deleted through this endpoint while the rip was still
 writing would produce exactly that reading, and so would several other things.
 Nothing in the logs names the delete, so the fix is justified by the hole
 itself and not by that rip.
@@ -144,7 +146,7 @@ itself and not by that rip.
   the live set, and both allow the same path once the job is gone.
 - On a real filesystem, a refused delete and a refused rename leave the folder
   and its bytes exactly where they were.
-- The other eight bays' folders stay clearable while one bay is ripping — a
+- The other bays' folders stay clearable while one bay is ripping — a
   guard that locked the whole panel whenever anything was running would be
   ignored within a week.
 - An unreadable live set refuses; an idle rack is known-and-empty and allows.

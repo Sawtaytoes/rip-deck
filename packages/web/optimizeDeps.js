@@ -20,9 +20,8 @@
  * cache at all.
  *
  * Each SUBPATH is its own entry: `@charcuterie/logic` does NOT cover
- * `@charcuterie/logic/query`. mux-magic lost this exact race on CI (16
- * tests) after the fleet query adoption added an unlisted subpath here
- * too — this repo was short four entries at the same time.
+ * `@charcuterie/logic/query`. An unlisted subpath loses this exact race
+ * on CI — this repo was once short four entries.
  *
  * Source of truth is THIS package's own `_metadata.json`, written under
  * `packages/web/node_modules/.vite/vitest/<hash>/deps/` after a cold

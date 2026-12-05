@@ -108,19 +108,19 @@ describe("proving a backup produced a disc", () => {
   })
 
   it("tolerates the real size disagreeing with sysfs", async () => {
-    // Measured on the first real rip: sysfs said 32.2 GB and the
-    // finished backup was 33 GB. `du` counts ZFS allocation, and
+    // A real backup can come out slightly larger than sysfs
+    // reports (values made up here). `du` counts ZFS allocation, and
     // the backup omits some structures while adding MakeMKV's
     // own AACS/CMAP data. A strict equality check would fail
     // every good rip.
     const path = await makeBackup({
       marker: "BDMV",
-      fileBytes: 33 * 1024,
+      fileBytes: 21 * 1024,
     })
 
     const result = await verifyBackupStructure({
       path,
-      discBytes: 32 * 1024,
+      discBytes: 20 * 1024,
     })
 
     expect(result.isVerified).toBe(true)
@@ -128,7 +128,7 @@ describe("proving a backup produced a disc", () => {
 })
 
 /**
- * ⚠️ The 2026-08-26 shape discovery, pinned.
+ * ⚠️ The shape discovery, pinned.
  *
  * `makemkvcon backup` produces a DIRECTORY for a Blu-ray and a
  * single decrypted ISO FILE for a DVD, and says nothing about

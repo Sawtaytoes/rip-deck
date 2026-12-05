@@ -89,12 +89,12 @@ import {
  *  - A bay ADOPTED at startup — a disc held from the last
  *    daemon, `phase: "done"` with a real outcome — never fires
  *    `onBayOutcome` at all, deliberately, because an outcome
- *    publishes `rip/event` and would announce three rips that
+ *    publishes `rip/event` and would announce rips that
  *    did not just happen. Reading only the event stream rendered
- *    all three held Troy discs as `state: "idle", verdict:
+ *    every held disc as `state: "idle", verdict:
  *    "ok"`, which is the opposite of the truth.
- *  - Six of nine bays were quietly idle and so emitted nothing,
- *    and the rack rendered three bays.
+ *  - Most bays were quietly idle and so emitted nothing,
+ *    and the rack rendered only the few that had.
  *  - No handler carries `/dev/srN`, a vendor, a model or a
  *    serial, so every drive in `/json` had `name: null` and
  *    `mount: null`.
@@ -121,8 +121,8 @@ import {
  *     from guessed thresholds. Above it the real verdict is read
  *     back through `health/verdictStore.ts` and passed through
  *     `hedged`, so it can be read and can never announce.
- *     `docs/mqtt.md` settles the identical question the same way
- *     for the mid-rip alert: timing says the rip stopped moving
+ *     `mqtt/livenessAlert.ts` settles the identical question the
+ *     same way for the mid-rip alert: timing says the rip stopped moving
  *     and not why, "so the verdict kind stays `unknown`".
  *  2. **`readErrorCount` is 0 because the count never reaches
  *     us**, not because zero errors were seen. `armView` warns
@@ -137,7 +137,7 @@ import {
  * outcome's English sentence and scraping a log line for
  * structured data is how the `MSG:5072` parser bug happened.
  * The refusal to scrape was right; the conclusion was not. The
- * dashboard was left showing three held Troy discs labelled with
+ * dashboard was left showing three held discs labelled with
  * their BAY names, and the destination rendered as health
  * evidence — a path in the "why we think this" list.
  *
@@ -284,15 +284,15 @@ export type TowerFeed = {
  * simply TAKEN OUT — no next event ever comes, because an empty
  * bay is quiet, so the finished card stays forever.
  *
- * Measured on the tower 2026-08-27, with all nine trays empty:
- * the `size` attribute under `/sys/block` read the 2097151-sector empty sentinel on
- * every drive and `/json` agreed (`has_disc: false`,
- * `disc_size_sectors: null`) — while bays 1-4 still published
- * `needs_attention` and bays 8-9 still published `completed`,
- * each with its job id, its progress and, on bay 8, a health
- * ALERT about a disc that was no longer in the building.
+ * Measured on real hardware, with every tray empty: the `size`
+ * attribute under `/sys/block` read the empty sentinel on every
+ * drive and `/json` agreed (`has_disc: false`,
+ * `disc_size_sectors: null`) — while some bays still published
+ * `needs_attention` or `completed`, each with its job id, its
+ * progress and, on one, a health ALERT about a disc that was no
+ * longer in the tray.
  *
- * The bays that cleared correctly are the tell: bays 5-7 read
+ * The bays that cleared correctly are the tell: they read
  * `idle`, and those are exactly the bays whose last outcome came
  * from startup ADOPTION, which emits a note and deliberately
  * never an outcome. No outcome event, no record to go stale.
@@ -581,11 +581,11 @@ const buildVerdict = (input: {
  *
  * ## Why the matched title does NOT become the title
  *
- * OMDb answering `Troy` for `TROY - BONUS DISC` is a correct
- * match and would still be the wrong headline: three Troy discs
- * sat in bays 7-9 of the real tower, and rewriting all three
- * cards to "Troy" would take away the only thing that told them
- * apart. The disc's own name stays the `title` and the raw
+ * OMDb answering `Example Film` for `EXAMPLE FILM - BONUS DISC`
+ * is a correct match and would still be the wrong headline:
+ * three discs of one set can sit in the tower at once, and
+ * rewriting all three cards to "Example Film" would take away
+ * the only thing that told them apart. The disc's own name stays the `title` and the raw
  * label stays the `volumeLabel`; the lookup contributes what
  * the disc cannot say about itself — the poster, the year and,
  * from the label's own numbering, which disc of the set this
@@ -631,8 +631,8 @@ const buildIdentity = (input: {
     discType: input.facts.discType ?? "unknown",
     // Read off the media by `identifyDisc`, which is what
     // `"disc"` means and why the union gained it. Not `manual`
-    // (nobody typed it) and not `tmdb` (that provider has no
-    // key in this house and never ran) — and `"omdb"` only
+    // (nobody typed it) and not `tmdb` (no TMDB key is
+    // configured, so it never ran) — and `"omdb"` only
     // once OMDb has actually answered about this disc.
     source: match === null ? "disc" : match.provider,
     posterUrl: match?.posterUrl ?? null,
@@ -809,7 +809,7 @@ export const createTowerFeed = ({
     bay?: number | null
   }): BayRecord => ({
     driveId: input.driveId,
-    // Until a handler tells us the house name, the stable id is
+    // Until a handler tells us the operator's name, the stable id is
     // the honest label — never `/dev/srN`, which reshuffles.
     label: input.label ?? input.driveId,
     bay: input.bay ?? null,
@@ -901,7 +901,7 @@ export const createTowerFeed = ({
    */
   const liveRecordOf = (input: {
     driveId: string
-    /** The bay's house name, which the handlers call `name`. */
+    /** The bay's operator name, which the handlers call `name`. */
     name: string
     bay: number | null
   }): BayRecord => {
@@ -943,8 +943,8 @@ export const createTowerFeed = ({
     // bay went on to do published that stale id as `job_uuid`. The
     // dashboard's Logs button then asked `/logs` for a
     // `<uuid>.robot.log` that does not exist and got a 404.
-    // Measured 2026-07-30: bay 9 ripped 84 GB clean and its card
-    // pointed at `3387a174…` while the capture was `e7d95e40…`.
+    // Seen on real hardware: a held bay ripped clean, and its card
+    // pointed at one job id while the capture had another.
     // Not specific to the Rip button — any held bay that later rips
     // hit it.
     //
@@ -982,7 +982,7 @@ export const createTowerFeed = ({
    * ## Why it hangs off `onTickComplete` and not `onNote`
    *
    * It used to hang off `onNote`, and that did not work — 0.4.0
-   * served three bays of nine. Two reasons, and the second is
+   * served only some of the bays. Two reasons, and the second is
    * the one that made it hopeless:
    *
    *  1. `onNote` fires only when the drive COUNT changes. A

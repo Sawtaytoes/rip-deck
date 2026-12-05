@@ -33,7 +33,7 @@ normal state and not an error.
 whole app on bundled fixtures with no backend instead. It is honoured in
 **development only**: `src/env.ts` gates it on `import.meta.env.DEV`, so
 no production bundle can ship on fixtures no matter what the environment
-says. A dashboard confidently showing invented rips on the real tower is
+says. A dashboard confidently showing invented rips on a real tower is
 this project's recurring failure mode, and the failure direction here is
 always toward the real API.
 
@@ -50,8 +50,8 @@ one thing against either source:
 | `confidence` | `suspected` vs `confirmed` — the two-drive rule, visible. |
 | `rising-eta` | A rising ETA: a signal, and deliberately not an alarm. |
 | `quarantined` | A bay out of service, with the control that returns it. |
-| `held-at-startup` | Three discs HELD beside one that FAILED. The owner's tower, tonight. |
-| `unmeasured` | Three FINISHED rips nothing judged. The live rack, and the render that got it wrong. |
+| `held-at-startup` | Three discs HELD beside one that FAILED. |
+| `unmeasured` | Three FINISHED rips nothing judged, and the render that once got it wrong. |
 | `usb-flap` | A flapping USB bus and the two discs it held. The banner sits above the held cards. |
 | `showcase` | The nine-bay kiosk publicity view. Every row state and all four disc types; controls disabled. |
 | `data-disc` | A data CD being imaged, a finished one with no ISO 9660 filesystem, and one held for a name. |
@@ -108,7 +108,7 @@ dashboard ([decision](../../docs/decisions/2026-07-26-operator-triggered-eject-o
 
 So the per-bay tray control is back, with one rule attached: **a bay in
 `starting` or `ripping` is never offered one.** Opening a tray mid-rip
-destroys 90 GB and an hour; the daemon refuses it as the first branch of
+destroys a full disc's rip; the daemon refuses it as the first branch of
 `decideTrayBayAction`, and `format.trayActionsFor` refuses to draw a
 button that only exists to be refused. That function is also the one
 place the UI derives a control instead of rendering `bay.actions` — it
@@ -120,8 +120,8 @@ shipped wrong.** `towerFeed` stamps `verdict: "unknown"` on every
 bay it did not measure, deliberately, because `ok` there would be a
 lie. `unknown` means *"nothing judged this rip"*, **not** *"this rip
 is suspect"*. The dashboard read the absence of a measurement as
-evidence of a problem, and on 2026-07-26 the live rack presented
-three successful, verified, 225 GB backups as a fault: a full-width
+evidence of a problem, and it once presented three successful,
+verified backups as a fault: a full-width
 red banner, a yellow `needs attention` heading, and a **Retry in
 another drive** button on each — an invitation to re-rip the exact
 discs the bay ledger exists to protect.

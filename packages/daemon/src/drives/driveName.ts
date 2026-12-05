@@ -1,53 +1,51 @@
 /**
  * Parse MakeMKV's `DRV:` drive-name field.
  *
- * This field is the ONLY place the drive's real firmware serial
- * is available on this rig. Verified 2026-07-24: the ASMedia
- * ASMT1153e bridges expose no SCSI VPD page 0x80, so
- * `/sys/block/srN/device/vpd_pg80` does not exist and
- * `inquiry` carries vendor/model/revision but no serial.
+ * This field can be the only place the drive's real firmware
+ * serial is available. USB bridges may omit SCSI VPD page 0x80,
+ * in which case `/sys/block/srN/device/vpd_pg80` does not exist
+ * and `inquiry` carries vendor/model/revision but no serial.
  *
  * Why the firmware serial matters more than the bridge serial:
  *
  *  - It is genuinely unique per physical drive, and it is
- *    RETAINED across a firmware reflash — three of these units
- *    are LG drives running OmniDrive firmware that makes them
- *    report as ASUS, and their original serials survived. So
+ *    RETAINED across a firmware reflash — a cross-flashed drive
+ *    can report another vendor's model, and its original
+ *    serial survives. So
  *    the serial identifies the drive even when the model string
  *    lies about what it is.
- *  - The USB bridge serials all share a `123456789` vendor
- *    prefix and differ only in the trailing hex. They happen to
- *    be distinct across our nine adapters, but that is luck,
- *    not a guarantee: a replacement adapter could easily
- *    collide.
+ *  - USB bridge serials can share a vendor prefix and differ
+ *    only in the trailing hex. They may happen to be distinct
+ *    across a set of adapters, but that is luck, not a
+ *    guarantee: a replacement adapter could easily collide.
  *
  * Hence the tiering: firmware serial is CANONICAL identity,
  * USB port path is the runtime key (free, no device access),
  * bridge serial is only a tiebreaker.
  *
- * Format, from real output:
- *   "BD-RE PIONEER BD-RW   BDR-211M 1.53 EXAMPLE00007"
- *   "BD-RE ASUS BW-16D1HT 3.02 EXAMPLE00001"
+ * Format (illustrative; values are made up):
+ *   "BD-RE EXAMPLE BD-RW   BD-X300 1.00 EXAMPLE00007"
+ *   "BD-RE EXAMPLE BD-U100 2.00 EXAMPLE00001"
  *    ^type ^vendor ^model...      ^rev  ^serial
  *
- * Note the runs of multiple spaces inside the Pioneer model —
+ * Note the runs of multiple spaces inside the first model —
  * split on whitespace runs, never on a single space.
  */
 
 export type ParsedDriveName = {
   /** e.g. "BD-RE" */
   driveType: string
-  /** e.g. "PIONEER" */
+  /** e.g. "EXAMPLE" */
   vendor: string
-  /** e.g. "BD-RW BDR-211M" */
+  /** e.g. "BD-RW BD-X300" */
   model: string
-  /** e.g. "1.53" */
+  /** e.g. "1.00" */
   firmwareRevision: string
   /** e.g. "EXAMPLE00007" — canonical drive identity. */
   firmwareSerial: string
 }
 
-/** A firmware revision looks like `1.53` / `3.02`. */
+/** A firmware revision looks like `1.00` / `2.00`. */
 const isRevision = (token: string): boolean =>
   /^\d+\.\d+$/.test(token)
 

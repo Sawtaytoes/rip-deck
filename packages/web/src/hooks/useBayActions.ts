@@ -30,7 +30,8 @@ import { RIP_DECK_STATE_KEY } from "./useRipDeckState"
  *     because "rip-deck never ejects"; that was a narrow safety
  *     rule ("never eject-LOOP", i.e. no auto-eject in the rip
  *     cycle) widened into a capability ban nobody agreed to —
- *     `docs/HANDOFF-eject-and-open-questions.md` §1. The rule
+ *     `docs/decisions/2026-07-26-operator-triggered-eject-over-mqtt.md`.
+ *     The rule
  *     that survives is honoured a layer up:
  *     `format.trayActionsFor` offers no tray control on a bay
  *     that is starting or ripping.
@@ -64,8 +65,8 @@ type BayActionInput = {
  * human meant to be the human is noise.
  *
  * Neither do `open_bay` / `close_bay`, and that is worth saying
- * because a tray command CAN destroy 90 GB — but only on a bay
- * that is ripping, and such a bay is never offered the control
+ * because a tray command CAN destroy a full disc's rip — but
+ * only on a bay that is ripping, and such a bay is never offered the control
  * (`format.trayActionsFor`) and is refused by the daemon anyway
  * as the first branch of `decideTrayBayAction`. A confirm
  * dialog on the safe cases would be a dialog the operator
@@ -93,8 +94,8 @@ export function useBayActions() {
   // Clear the linger timers on unmount. The viewer left these
   // running; here they would keep a test file's event loop alive
   // for five seconds after the last assertion, which is the same
-  // class of "the suite passes and then hangs" HANDOFF §8 warns
-  // about for SSE mocks.
+  // class of "the suite passes and then hangs" that SSE mocks
+  // are known for.
   useEffect(() => {
     const pending = timers.current
 

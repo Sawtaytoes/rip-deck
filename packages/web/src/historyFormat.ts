@@ -176,7 +176,7 @@ export function historySizeText(rip: HistoryRip): string {
  *
  * It also used to be `size / duration`, which is only valid if
  * the whole disc was read — see `historyEndpoint.joinJob` for
- * the 77186.5 MB/s that shipped.
+ * the impossible rate that shipped.
  */
 export function historyThroughputText(
   rip: HistoryRip,
@@ -188,8 +188,8 @@ export function historyThroughputText(
     return ""
   }
 
-  // MB/s, not GB/s: real rips run at 15–25 MB/s, so a GB/s
-  // figure would read "0.0" for every disc on this tower.
+  // MB/s, not GB/s: rips run at tens of MB/s, so a GB/s
+  // figure would read "0.0" for every disc.
   return `${(
     rip.throughput_bytes_per_sec / 1024 ** 2
   ).toFixed(1)} MB/s`

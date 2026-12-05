@@ -20,7 +20,7 @@ import {
 /**
  * Server-side fixtures for `GET /json?fake=<name>`.
  *
- * Resolved in the API, following the house precedent: mux-magic's
+ * Resolved in the API, following mux-magic's precedent: its
  * dry-run is a server-side `?fake=` in its Hono API, not a
  * browser mock. This deliberately does NOT settle the open
  * question of whether the eventual UI uses MSW — it is a backend
@@ -43,15 +43,15 @@ import {
  *  - ZERO drives present, which is a normal state (F3) — the
  *    tower is switched off — and must not paint the rack red.
  *  - discs HELD at startup beside a genuinely failed rip, which
- *    is the state the owner's tower woke up in on 2026-07-26 and
- *    the pair the dashboard most has to keep apart.
+ *    is modelled on a real startup and is the pair the dashboard
+ *    most has to keep apart.
  */
 
 const bayLabel = (bay: number): string =>
-  `${String(bay).padStart(2, "0")} - Pioneer BDR-211M`
+  `${String(bay).padStart(2, "0")} - Example BD-X300`
 
 const bayDriveId = (bay: number): string =>
-  `usb-2-1-1-2-4-4-${bay}`
+  `usb-7-4-3-4-6-5-${bay}`
 
 const buildFixtureJob = (input: {
   bay: number
@@ -94,7 +94,7 @@ const buildFixtureJob = (input: {
     bay,
     nowMs,
     state = "ripping",
-    title = "Ivanhoe",
+    title = "Larkham",
     discType = "bluray",
     verdictKind = "ok",
     confidence = "suspected",
@@ -133,7 +133,7 @@ const buildFixtureJob = (input: {
         }
       : {
           title,
-          year: 1952,
+          year: 1950,
           discType,
           source: "tmdb",
           posterUrl: null,
@@ -187,9 +187,9 @@ const buildFixtureBay = (input: {
     driveId: bayDriveId(input.bay),
     label: bayLabel(input.bay),
     bay: input.bay,
-    devPath: `/dev/sr${9 - input.bay}`,
-    vendor: "PIONEER",
-    model: "BD-RW BDR-211M",
+    devPath: `/dev/sr${input.bay - 1}`,
+    vendor: "EXAMPLE",
+    model: "BD-RW BD-X300",
     serial: `FIXTURE00${input.bay}`,
     job: input.job ?? null,
     // A stalled fixture is what the watchdog's alert looks like
@@ -219,6 +219,11 @@ const buildFixtureBay = (input: {
 /** Every bay idle, so a scenario only has to name its outliers. */
 const buildIdleBays = (bays: number[]): BaySnapshot[] =>
   bays.map((bay) => buildFixtureBay({ bay }))
+
+const byBayNumber = (
+  left: BaySnapshot,
+  right: BaySnapshot,
+): number => (left.bay ?? 0) - (right.bay ?? 0)
 
 const ALL_SLOTS = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 
@@ -319,7 +324,7 @@ const buildHubFault = (nowMs: number): TowerSnapshot => {
               verdictKind: "hub_fault",
               confidence: "confirmed",
               evidence: [
-                "4 drives under hub 2-1.1.2.4 stopped " +
+                "4 drives under hub 7-4.3.4.6 stopped " +
                   "together within 60s",
               ],
               progress: {
@@ -351,7 +356,7 @@ const buildConfidence = (nowMs: number): TowerSnapshot =>
         job: buildFixtureJob({
           bay: 2,
           nowMs,
-          title: "Ivanhoe",
+          title: "Larkham",
           verdictKind: "disc_dirty",
           confidence: "suspected",
           evidence: ["Errors scattered across 9 regions"],
@@ -364,7 +369,7 @@ const buildConfidence = (nowMs: number): TowerSnapshot =>
         job: buildFixtureJob({
           bay: 8,
           nowMs,
-          title: "Ivanhoe",
+          title: "Larkham",
           verdictKind: "disc_dirty",
           confidence: "confirmed",
           evidence: [
@@ -397,12 +402,12 @@ const buildRisingEta = (nowMs: number): TowerSnapshot =>
         job: buildFixtureJob({
           bay: 3,
           nowMs,
-          title: "Ivanhoe",
+          title: "Larkham",
           progress: {
             totalFraction: 0.11,
             etaSeconds: 5_400,
             etaTrend: "rising",
-            throughputBytesPerSec: 15.5 * 1024 * 1024,
+            throughputBytesPerSec: 15 * 1024 * 1024,
           },
         }),
       }),
@@ -446,14 +451,14 @@ const buildQuarantined = (nowMs: number): TowerSnapshot =>
 /**
  * Three discs held at startup, and one that actually failed.
  *
- * ⚠️ This is not a hypothetical. It is the exact state of the
- * owner's tower on 2026-07-26: `rip-deck:0.4.0` came up with the
- * three Troy discs still in bays 7–9, found no `bays.json`, and
- * took `adoptBayAtStartup`'s fail-closed branch on all three —
+ * ⚠️ This is modelled on a real startup; the titles and bays are
+ * made up. `rip-deck:0.4.0` came up with finished discs still in
+ * their bays, found no `bays.json`, and took
+ * `adoptBayAtStartup`'s fail-closed branch on each —
  * `phase: "done"`, `outcome.kind: "needs_attention"`, carrying
  * `UNKNOWN_AT_STARTUP_DETAIL`. That is the intended outcome; it
- * is what stopped 225 GB of duplicate ripping
- * (`docs/eject-and-durable-bay-state.md` §5).
+ * is what stops duplicate ripping
+ * ([decision](../../../../docs/decisions/2026-07-26-bay-memory-survives-a-restart.md)).
  *
  * Bay 1 carries a genuinely FAILED rip on purpose. The two
  * states are the pair the dashboard most has to keep apart, and
@@ -478,18 +483,18 @@ const buildHeldAtStartup = (
     discType: DiscType
   }[] = [
     {
-      bay: 7,
-      title: "TROY - BONUS DISC",
+      bay: 2,
+      title: "KITE - BONUS DISC",
       discType: "bluray",
     },
     {
-      bay: 8,
-      title: "TROY - DIRECTOR'S CUT",
+      bay: 4,
+      title: "KITE - DIRECTOR'S CUT",
       discType: "uhd",
     },
     {
-      bay: 9,
-      title: "TROY - THEATRICAL CUT",
+      bay: 6,
+      title: "KITE - THEATRICAL CUT",
       discType: "uhd",
     },
   ]
@@ -518,7 +523,7 @@ const buildHeldAtStartup = (
           },
         }),
       }),
-      ...buildIdleBays([2, 3, 4, 5, 6]),
+      ...buildIdleBays([3, 5, 7, 8, 9]),
       ...heldDiscs.map(({ bay, title, discType }) =>
         buildFixtureBay({
           bay,
@@ -548,16 +553,17 @@ const buildHeldAtStartup = (
           }),
         }),
       ),
-    ],
+    ].sort(byBayNumber),
   })
 }
 
 /**
  * Three rips that FINISHED, and that nothing measured.
  *
- * ⚠️ This is the live rack, 2026-07-26, `rip-deck:0.5.0`. The
- * owner's three Troy discs are 225 GB of successful, verified
- * backups adopted from the bay ledger, and the dashboard
+ * ⚠️ This is modelled on a real rack state under
+ * `rip-deck:0.5.0`; the titles and bays are made up. Finished
+ * discs were successful, verified backups adopted from the bay
+ * ledger, and the dashboard
  * presented them as a fault: a full-width red banner, a yellow
  * "needs attention" heading, and a **Retry in another drive**
  * button on each — an invitation to re-rip the exact discs the
@@ -575,23 +581,23 @@ const buildHeldAtStartup = (
  *
  * These bays are `isAdopted` and they are NAMED. That is the
  * second half of the same defect: the cards used to fall back to
- * the bay label because `identity` was null, so the owner's
- * three Troy discs read as "07 - Pioneer BDR-211M". The bay
+ * the bay label because `identity` was null, so finished discs
+ * read as "02 - Example BD-X300". The bay
  * ledger carries the disc name and the destination as fields
  * now, so an adopted bay has both — with no disc type, no year
  * and no poster, because nothing looked this disc up.
  */
 const buildUnmeasured = (nowMs: number): TowerSnapshot => {
   const adoptedDiscs = [
-    { bay: 7, title: "TROY - BONUS DISC" },
-    { bay: 8, title: "TROY - DIRECTOR'S CUT" },
-    { bay: 9, title: "TROY - THEATRICAL CUT" },
+    { bay: 2, title: "KITE - BONUS DISC" },
+    { bay: 4, title: "KITE - DIRECTOR'S CUT" },
+    { bay: 6, title: "KITE - THEATRICAL CUT" },
   ]
 
   return createTowerSnapshot({
     isMqttEnabled: true,
     bays: [
-      ...buildIdleBays([1, 2, 3, 4, 5, 6]),
+      ...buildIdleBays([1, 3, 5, 7, 8, 9]),
       ...adoptedDiscs.map(({ bay, title }) =>
         buildFixtureBay({
           bay,
@@ -629,7 +635,7 @@ const buildUnmeasured = (nowMs: number): TowerSnapshot => {
           }),
         }),
       ),
-    ],
+    ].sort(byBayNumber),
   })
 }
 
@@ -694,7 +700,7 @@ const buildShowcase = (nowMs: number): TowerSnapshot =>
         job: buildFixtureJob({
           bay: 1,
           nowMs,
-          title: "Dune: Part Two",
+          title: "Saga: Part Two",
           discType: "uhd",
           progress: {
             totalFraction: 0.18,
@@ -707,7 +713,7 @@ const buildShowcase = (nowMs: number): TowerSnapshot =>
         job: buildFixtureJob({
           bay: 2,
           nowMs,
-          title: "The Iron Giant",
+          title: "The Tin Robot",
           discType: "bluray",
           progress: {
             totalFraction: 0.46,
@@ -720,7 +726,7 @@ const buildShowcase = (nowMs: number): TowerSnapshot =>
         job: buildFixtureJob({
           bay: 3,
           nowMs,
-          title: "Schoolhouse Rock!",
+          title: "Classroom Songs!",
           discType: "dvd",
           progress: {
             totalFraction: 0.73,
@@ -734,7 +740,7 @@ const buildShowcase = (nowMs: number): TowerSnapshot =>
           bay: 4,
           nowMs,
           state: "stalled",
-          title: "Mezzanine",
+          title: "Midfloor",
           discType: "cd",
           progress: {
             totalFraction: 0.64,
@@ -750,7 +756,7 @@ const buildShowcase = (nowMs: number): TowerSnapshot =>
           bay: 5,
           nowMs,
           state: "completed",
-          title: "Blade Runner 2049",
+          title: "Neon Chase 2049",
           discType: "uhd",
           progress: { totalFraction: 1 },
         }),
@@ -761,7 +767,7 @@ const buildShowcase = (nowMs: number): TowerSnapshot =>
           bay: 6,
           nowMs,
           state: "completed",
-          title: "Spirited Away",
+          title: "Drifting Lanterns",
           discType: "bluray",
           progress: { totalFraction: 1 },
         }),
@@ -772,7 +778,7 @@ const buildShowcase = (nowMs: number): TowerSnapshot =>
           bay: 7,
           nowMs,
           state: "completed",
-          title: "The Muppet Movie",
+          title: "The Puppet Picture",
           discType: "dvd",
           readErrorCount: 4,
           warnings: [
@@ -788,7 +794,7 @@ const buildShowcase = (nowMs: number): TowerSnapshot =>
           bay: 8,
           nowMs,
           state: "failed",
-          title: "Kind of Blue",
+          title: "Shade of Teal",
           discType: "cd",
           verdictKind: "disc_scratched",
           confidence: "confirmed",
@@ -817,7 +823,7 @@ const buildShowcase = (nowMs: number): TowerSnapshot =>
  * apart at a glance from the doorway".
  *
  * Bay 5 is the rip this fixture was written for. A CSS DVD that
- * rode to `Backup done`, left an 8 GB ISO, and hit one bad
+ * rode to `Backup done`, left a full ISO, and hit one bad
  * sector on the way. Before 2026-08-27 it wore bay 8's colours
  * — a `fail` badge saying there was no backup, over a backup
  * ([decision](../../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
@@ -847,7 +853,7 @@ const buildThreeOutcomes = (nowMs: number): TowerSnapshot =>
           discType: "dvd",
           readErrorCount: 4,
           warnings: [
-            "4 read errors at 3.20 GB, 3.24 GB, 3.31 GB. " +
+            "4 read errors at 1.50 GB, 2.50 GB, 3.50 GB. " +
               "The backup finished and its structure " +
               "verified, so there IS a copy — it may have " +
               "damage in it. MakeMKV does not report whether " +
@@ -908,10 +914,10 @@ const buildDataDiscs = (nowMs: number): TowerSnapshot =>
         job: buildFixtureJob({
           bay: 1,
           nowMs,
-          title: "Proteus Sound Library Vol 1",
+          title: "Sampler Sound Library Vol 1",
           discType: "cd_rom",
           destinationPath:
-            "/media/Disc-Rips/[DATA] Proteus Sound Library Vol 1",
+            "/media/Disc-Rips/[DATA] Sampler Sound Library Vol 1",
           progress: {
             totalFraction: 0.61,
             currentFraction: 0.61,
@@ -932,10 +938,10 @@ const buildDataDiscs = (nowMs: number): TowerSnapshot =>
           bay: 2,
           nowMs,
           state: "completed",
-          title: "Vintage Keys Sample Disc",
+          title: "Sampler Sound Library 2",
           discType: "cd_rom",
           destinationPath:
-            "/media/Disc-Rips/[DATA] Vintage Keys Sample Disc",
+            "/media/Disc-Rips/[DATA] Sampler Sound Library 2",
           progress: {
             totalFraction: 1,
             // ⚠️ The defaults here are MakeMKV's, and a data rip

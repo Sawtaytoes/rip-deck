@@ -47,9 +47,9 @@ export const createStubDataSource = (
 export const buildTrayBayReport = (
   overrides: Partial<TrayBayReport> = {},
 ): TrayBayReport => ({
-  drive_id: "usb-2-1-1-2-4-4-7",
+  drive_id: "usb-7-4-3-4-6-5-7",
   bay: 7,
-  label: "07 - Pioneer BDR-211M",
+  label: "07 - Example BD-X300",
   result: "opened",
   detail: "Bay 7 opened.",
   ...overrides,

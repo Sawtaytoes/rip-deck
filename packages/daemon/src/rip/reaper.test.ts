@@ -63,7 +63,7 @@ describe("naming a candidate", () => {
     // The destination root is the media library. Everything else
     // in it is somebody's film.
     expect(
-      parseIncompleteDirName("Ivanhoe (1952) - Blu-ray"),
+      parseIncompleteDirName("Larkham (1950) - Blu-ray"),
     ).toBeNull()
     expect(
       parseIncompleteDirName(".rip-deck-incomplete"),
@@ -204,7 +204,7 @@ describe("finding candidates on disk", () => {
   })
 
   const seed = async () => {
-    await mkdir(join(tmpRoot, "Ivanhoe (1952) - Blu-ray"), {
+    await mkdir(join(tmpRoot, "Larkham (1950) - Blu-ray"), {
       recursive: true,
     })
     await mkdir(
@@ -250,7 +250,7 @@ describe("finding candidates on disk", () => {
       ".rip-deck-incomplete-old",
       ".rip-deck-incomplete-live",
       ".rip-deck-incomplete-decoy",
-      "Ivanhoe (1952) - Blu-ray",
+      "Larkham (1950) - Blu-ray",
     ]) {
       await age(join(tmpRoot, relativePath), 30 * DAY_MS)
     }
@@ -353,7 +353,7 @@ describe("finding candidates on disk", () => {
       stat(join(tmpRoot, ".rip-deck-incomplete-decoy")),
     ).resolves.toBeDefined()
     await expect(
-      stat(join(tmpRoot, "Ivanhoe (1952) - Blu-ray")),
+      stat(join(tmpRoot, "Larkham (1950) - Blu-ray")),
     ).resolves.toBeDefined()
   })
 
@@ -437,7 +437,7 @@ describe("liveness straight from /proc", () => {
       "backup",
       "--decrypt",
       "disc:0",
-      "/home/arm/media/.rip-deck-incomplete-abc-123",
+      "/output/.rip-deck-incomplete-abc-123",
     ])
     await writeCmdline("102", ["sleep", "1000"])
     await mkdir(join(tmpProc, "self"), { recursive: true })

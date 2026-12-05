@@ -18,14 +18,14 @@ import { unrefTimeout } from "./unrefTimers.ts"
  *
  * It does not say that, and the claim that it did was a
  * documentation bug. The recorded rule is **"never eject-loop"**
- * ([decision](docs/decisions/2026-07-26-auto-rip-every-inserted-disc-concurrently.md)),
+ * ([decision](../../../../docs/decisions/2026-07-26-auto-rip-every-inserted-disc-concurrently.md)),
  * a ban on rip-deck ejecting *as part of the rip cycle* — because
  * an insert/eject flap-storm is the documented root cause that
  * killed valid rips in other bays. That rule was widened into
  * "rip-deck exposes no eject at all" across three documents and
  * one UI, and the owner never agreed to it: *"I was wanting it
  * to auto-eject after ripping."*
- * (`docs/HANDOFF-eject-and-open-questions.md` §1.)
+ * ([decision](../../../../docs/decisions/2026-07-26-operator-triggered-eject-over-mqtt.md).)
  *
  * So: **nothing in `watcher.ts` calls this.** The only caller is
  * the MQTT command surface, i.e. a human pressing a button. An
@@ -62,7 +62,7 @@ import { unrefTimeout } from "./unrefTimers.ts"
  * No `node:24-*-slim` carries one; the image installs it. That
  * used to say "`eject` is NOT in the deployed image", which was
  * true until the rebuild that shipped it — verified present in
- * the live `rip-deck:0.7.2` (util-linux 2.38.1) and in every
+ * the released `rip-deck:0.7.2` (util-linux 2.38.1) and in every
  * image since. The `isCommandMissing` path stays, because it is
  * the correct report for any image built without it: "eject
  * exited 127" would send someone to look at a drive that is
@@ -298,7 +298,7 @@ const abandonmentOf = (
  * exit, and it waits for each one. A stuck child keeps that wait
  * open however the daemon exits. The caller has to free the
  * drive, which the watcher does with a guarded USB reset
- * ([decision](docs/decisions/2026-11-28-a-stuck-tray-command-is-detached-and-its-drive-is-reset.md)).
+ * ([decision](../../../../docs/decisions/2026-11-28-a-stuck-tray-command-is-detached-and-its-drive-is-reset.md)).
  */
 export const runTrayCommand = async (
   input: {

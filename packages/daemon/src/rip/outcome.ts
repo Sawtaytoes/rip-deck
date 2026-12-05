@@ -419,7 +419,7 @@ const formatOffset = (lba: number): string => {
  * **Robot mode does not carry the answer, and this must not
  * pretend otherwise.** The message catalogue compiled into the
  * `libmakemkv.so.1` this image ships (MakeMKV 1.18.4) was read
- * end to end on 2026-08-27 for any retry, recovery, re-read or
+ * end to end for any retry, recovery, re-read or
  * zero-fill message. There is none. `MSG:2003` is emitted once
  * per failed read and nothing afterwards ever refers back to it;
  * the only aggregate is "Encountered %1 errors of type '%2'",
@@ -551,7 +551,7 @@ export const summariseRip = (input: {
    * Which command ran. Defaults to `backup` because that is the
    * only mode rip-deck currently drives (A1/A2 — never
    * transcode), and a default of `mkv` would silently reinstate
-   * the title-count requirement that failed a good 33 GB rip.
+   * the title-count requirement that failed a good rip.
    */
   mode?: RipMode
   /** Backup only: the output really holds a disc. */

@@ -27,7 +27,7 @@ import type { ComputedJobVerdict } from "./jobVerdict.ts"
  * Modelled on `rip/eventLog.ts`, which exists for the same
  * reason: the answer to "why did this rip behave that way" had
  * gone to a closed pipe once already, and recovering it cost a
- * second 25-minute rip.
+ * second full rip.
  *
  * Two properties matter more than the format:
  *

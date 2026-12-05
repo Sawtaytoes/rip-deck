@@ -35,9 +35,9 @@ import {
 
 /** One physical bay and whatever it is doing right now. */
 export type BaySnapshot = {
-  /** Stable drive id — `usb-2-1-1-2-4-4-2`. The real key. */
+  /** Stable drive id — `usb-7-4-3-4-6-5-2`. The real key. */
   driveId: string
-  /** House display name, e.g. "07 - Pioneer BDR-211M". */
+  /** Display name, e.g. "07 - Example BD-X300". */
   label: string
   bay: number | null
   /**
@@ -50,8 +50,8 @@ export type BaySnapshot = {
   vendor: string | null
   /**
    * Pass the REGISTRY's true model, not the drive's reported
-   * one: bays 2-4 are LG drives whose OmniDrive firmware
-   * reports them as ASUS.
+   * one: a cross-flashed drive can report another vendor's
+   * model.
    */
   model: string | null
   /** Firmware serial — canonical identity, from makemkvcon. */
@@ -133,7 +133,7 @@ export type TowerSnapshot = {
    * the watcher provides this (`main.ts` folds in
    * `getLoadedDiscs()`), it is the ONE summary both consumers
    * read, phantoms from the on-disk ledger included
-   * ([decision](docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
+   * ([decision](../../../../docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
    * Absent for a fixture and for a snapshot built without a
    * watcher, where `buildTowerView` falls back to folding `bays`.
    */

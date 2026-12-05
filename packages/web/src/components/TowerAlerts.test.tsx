@@ -21,10 +21,10 @@ const buildAlert = (
   is_announceable: true,
   drive_ids: ["usb-a", "usb-b", "usb-c", "usb-d"],
   labels: [
-    "04 - Pioneer BDR-211M",
-    "05 - Pioneer BDR-211M",
-    "06 - Pioneer BDR-211M",
-    "07 - Pioneer BDR-211M",
+    "04 - Example BD-X300",
+    "05 - Example BD-X300",
+    "06 - Example BD-X300",
+    "07 - Example BD-X300",
   ],
   ...overrides,
 })
@@ -50,7 +50,7 @@ describe("TowerAlerts", () => {
           buildAlert({
             verdict: "disc_dirty",
             drive_ids: ["usb-a"],
-            labels: ["02 - Pioneer BDR-211M"],
+            labels: ["02 - Example BD-X300"],
           }),
         ]}
       />,
@@ -289,7 +289,7 @@ describe("drives that left the bus together", () => {
       <VerdictBadge
         confidence="suspected"
         evidence={[
-          "2 drives under 6-3.1.2 left the USB bus during their rips.",
+          "2 drives under 6-3.2.3 left the USB bus during their rips.",
           "The drive left the USB bus during the rip, so the rip " +
             "stopped. The disc is not at fault. MakeMKV's key has " +
             "expired: refresh it first, then press Reset bay to rip " +

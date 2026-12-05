@@ -50,11 +50,11 @@ top. The page already has a persisted column control in the same header.
 
 ## Evidence
 
-Owner request in chat `t3code-7308e9f1` on 2026-09-08:
+Owner request in chat on 2026-09-08:
 
 > “I wanna keep drives in-order. I would like a sort mode toggle that shifts between slot number order ascending or "finishing soonest" mode where the soonest one is at the top.”
 
-Fleet survey on 2026-09-08 found that Rip Deck, Docket, Mail Sifter, and
-QueuePilot already use Charcuterie's `SegmentedControl` for compact visible mode
+A fleet survey found that Rip Deck and other Charcuterie apps already use
+Charcuterie's `SegmentedControl` for compact visible mode
 choices. Charcuterie documents it as the shared radio-group shape for one choice
 from a handful.

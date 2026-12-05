@@ -1,10 +1,10 @@
 # Rip history is an append-only log beside the job files
 
-- **Status**: Accepted
-- **Date**: 2026-08-27
-- **Type**: Architecture
-- **Supersedes**: —
-- **Superseded by**: —
+- **Status:** Accepted
+- **Date:** 2026-08-27
+- **Type:** Architecture
+- **Supersedes:** —
+- **Superseded by:** —
 
 ## Decision
 
@@ -46,8 +46,8 @@ next disc lands in that tray the previous one is gone — restart or
 no restart.
 
 The per-job files under `$RIP_DECK_STATE_DIR` DO survive forever,
-and there were 26 of them on the tower the day this shipped, back
-to 2026-07-26. What they do not carry is the only field a human
+and there were a few dozen of them on the tower the day this
+shipped. What they do not carry is the only field a human
 recognises: the disc's NAME. It reaches rip-deck from udev
 ([decision](2026-08-26-a-discs-name-comes-from-udev-before-makemkvcon.md)),
 lives on `BayState`, is written to the bay ledger — and is then
@@ -77,13 +77,13 @@ seals its feature vector AFTER the outcome latches.
 
 **Why a backfilled row has no disc name, and why none is invented.**
 Three routes to an old rip's name were measured against the real
-27-capture corpus on 2026-08-27, and all three are dead:
+capture corpus, and all three are dead:
 
 | Route | Result |
 | --- | --- |
-| `makemkvcon`'s `DRV:` disc-name field | **Empty in all 27 captures.** `backup` mode never prints it. |
+| `makemkvcon`'s `DRV:` disc-name field | **Empty in every capture.** `backup` mode never prints it. |
 | `MSG:5072`'s destination folder | Names the `.rip-deck-incomplete-<uuid>` temporary. The rename into the library is the LAST step — that is `leftovers.ts`'s whole design. |
-| Matching a rip folder in `/media/Disc-Rips` by mtime | The closest folder mtime was **over a day** from the job's end, for every one of the 13 successful jobs. |
+| Matching a rip folder in `/media/Disc-Rips` by mtime | The closest folder mtime was **over a day** from the job's end, for every successful job. |
 
 A name attached to the wrong rip is worse than no name, so the row
 says `"Name not recorded"` and the wire carries `is_named: false`
@@ -112,11 +112,11 @@ fetches when it opens and when a filter moves, never on a timer.
   were previously done since the last time the image restarted. …
   I'd like a way to also see older ones, check by date, etc."*
 - Owner, same chat, on the three questions put to him: the view is
-  called **History**; the 26 existing jobs are **backfilled**; rows
+  called **History**; the existing jobs are **backfilled**; rows
   are kept **forever**.
-- Measured on the live tower's state directory, 2026-08-27: 26
-  `*.features.json`, 27 `*.robot.log`, 23 `*.verdict.json`, back to
-  2026-07-26. 13 successful jobs, 13 failed.
+- Measured on a real state directory: a few dozen `*.features.json`,
+  `*.robot.log`, and `*.verdict.json` files, from both successful and
+  failed jobs.
 - The mtime-join measurement is in
   `packages/daemon/src/rip/ripHistoryBackfill.ts`'s header and
   pinned by its tests.

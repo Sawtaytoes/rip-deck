@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest"
 import { isRipSuccessful } from "./job.ts"
 
 /**
- * The success test, and specifically the line that was removed
- * from it on 2026-08-27.
+ * The success test, and specifically the read-error line that
+ * was removed from it.
  *
  * `isRipSuccessful` used to open `if (readErrorCount !== 0)
- * return false`, and that line badged a complete, mountable 8 GB
+ * return false`, and that line badged a complete, mountable
  * DVD backup as a failure. The owner's rule replaced it: *"This
  * should be a warning. It didn't fail because it made the ISO,
  * but the ISO is problematic, so I'd like to know that."*
@@ -63,7 +63,7 @@ describe("what did NOT get softer", () => {
   it("MakeMKV saying the backup failed still fails it", () => {
     // MSG:5069 / MSG:5080, against exit 0 and an output
     // directory that still holds the PREVIOUS run's bytes.
-    // Nothing produced this input before 2026-08-27, and with
+    // Nothing produced this input before the read-error fix, and with
     // the read-error gate gone it is the message half of the
     // test.
     expect(backup({ hasFailureMessage: true })).toBe(false)

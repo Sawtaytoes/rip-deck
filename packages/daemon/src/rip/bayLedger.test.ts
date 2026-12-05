@@ -25,12 +25,12 @@ import {
  * Bay memory across a restart.
  *
  * ⚠️ **The assertion this file exists for is the first one**:
- * a restart with three finished discs still in their trays must
- * not re-rip them. That was live behaviour until this ledger —
+ * a restart with finished discs still in their trays must
+ * not re-rip them. That was the behaviour until this ledger —
  * `startWatcher` built its bay table from nothing, so every bay
  * came back `idle` and THE RULE (`done` + matching
- * `sizeSectors` → hold) could not fire. Measured cost on
- * 2026-07-26: three Troy discs, 225 GB, about two hours.
+ * `sizeSectors` → hold) could not fire. The cost on real
+ * hardware: finished discs re-ripped, hours of drive time.
  *
  * The second thing it proves is that the fix did NOT quietly
  * ban the owner's headline feature. "Every inserted disc rips,
@@ -51,17 +51,17 @@ const observation = (
   ...input,
 })
 
-const DESTINATION_PATH = "/media/Disc-Rips/[BACKUP] TROY"
+const DESTINATION_PATH = "/media/Disc-Rips/[BACKUP] KITE"
 
-const JOB_UUID = "3f2b1c8e-0d4a-4f7b-9c1e-6a5d2b8f0e11"
+const JOB_UUID = "00000000-0000-4000-8000-000000000002"
 
 const completedRecord = (
   input: Partial<BayLedgerRecord> = {},
 ): BayLedgerRecord => ({
-  driveId: "usb-2-1.1.2.4.4.2",
+  driveId: "usb-7-4.3.4.6.5.2",
   phase: "done",
   sizeSectors: BLURAY_SECTORS,
-  discName: "TROY - THEATRICAL CUT",
+  discName: "KITE - THEATRICAL CUT",
   discType: "bluray",
   destinationPath: DESTINATION_PATH,
   jobUuid: JOB_UUID,
@@ -82,7 +82,7 @@ const fingerprintOf = (
 
 const bay = (input: Partial<BayState>): BayState => ({
   ...createBayState({
-    driveId: "usb-2-1.1.2.4.4.2",
+    driveId: "usb-7-4.3.4.6.5.2",
     atMs: NOW_MS,
   }),
   ...input,
@@ -94,7 +94,7 @@ describe("adoptBayAtStartup", () => {
     // `idle` and `decideBayAction` falls straight through to
     // `start`.
     const adopted = adoptBayAtStartup({
-      driveId: "usb-2-1.1.2.4.4.2",
+      driveId: "usb-7-4.3.4.6.5.2",
       trayRecord: undefined,
       record: completedRecord(),
       hasPriorState: true,
@@ -110,13 +110,13 @@ describe("adoptBayAtStartup", () => {
   it("gives the held disc back its name and its folder", () => {
     // The Stage 7 defect. The name and the destination existed
     // only inside `outcome.detail`'s English sentence, so the
-    // dashboard fell back to the BAY's label — the owner's three
-    // Troy discs read as "07 - Pioneer BDR-211M" — and the path
+    // dashboard fell back to the BAY's label — finished discs
+    // read as "07 - Example BD-X300" — and the path
     // was rendered as health evidence. Restoring them here is
     // what lets `towerFeed` pass both through as fields instead
     // of parsing prose.
     const adopted = adoptBayAtStartup({
-      driveId: "usb-2-1.1.2.4.4.2",
+      driveId: "usb-7-4.3.4.6.5.2",
       trayRecord: undefined,
       record: completedRecord(),
       hasPriorState: true,
@@ -124,7 +124,7 @@ describe("adoptBayAtStartup", () => {
       atMs: NOW_MS,
     })
 
-    expect(adopted.discName).toBe("TROY - THEATRICAL CUT")
+    expect(adopted.discName).toBe("KITE - THEATRICAL CUT")
     expect(adopted.destinationPath).toBe(DESTINATION_PATH)
   })
 
@@ -136,7 +136,7 @@ describe("adoptBayAtStartup", () => {
     // name a file from that, and the card's log button vanishes
     // on every deploy.
     const adopted = adoptBayAtStartup({
-      driveId: "usb-2-1.1.2.4.4.2",
+      driveId: "usb-7-4.3.4.6.5.2",
       trayRecord: undefined,
       record: completedRecord(),
       hasPriorState: true,
@@ -150,15 +150,15 @@ describe("adoptBayAtStartup", () => {
 
   it("remembers the tray on a bay with no disc in it", () => {
     // ⚠️ THE assertion the ⏏ toggle rests on. The bay the owner
-    // presses next is the EMPTY one he has just taken a disc out
+    // presses next is the EMPTY one they have just taken a disc out
     // of, and every branch above returns the armed `idle` state
     // for it — so a tray memory restored only onto held discs
     // would answer only the bays that need no answer, and the
     // toggle would reset to "open" on every deploy.
     const adopted = adoptBayAtStartup({
-      driveId: "usb-2-1.1.2.4.4.2",
+      driveId: "usb-7-4.3.4.6.5.2",
       trayRecord: {
-        driveId: "usb-2-1.1.2.4.4.2",
+        driveId: "usb-7-4.3.4.6.5.2",
         lastTrayCommand: "open_bay",
         updatedAtMs: NOW_MS - 60_000,
       },
@@ -180,9 +180,9 @@ describe("adoptBayAtStartup", () => {
     // owner then left in the drawer. Nothing about adopting the
     // disc may overwrite what was done to the tray.
     const adopted = adoptBayAtStartup({
-      driveId: "usb-2-1.1.2.4.4.2",
+      driveId: "usb-7-4.3.4.6.5.2",
       trayRecord: {
-        driveId: "usb-2-1.1.2.4.4.2",
+        driveId: "usb-7-4.3.4.6.5.2",
         lastTrayCommand: "open_bay",
         updatedAtMs: NOW_MS - 60_000,
       },
@@ -201,7 +201,7 @@ describe("adoptBayAtStartup", () => {
     // disc has not been read. A label invented here would be the
     // exact fabrication this change exists to remove.
     const adopted = adoptBayAtStartup({
-      driveId: "usb-2-1.1.2.4.4.2",
+      driveId: "usb-7-4.3.4.6.5.2",
       trayRecord: undefined,
       record: undefined,
       hasPriorState: false,
@@ -217,12 +217,12 @@ describe("adoptBayAtStartup", () => {
     // The API has no other way to know. An adopted bay emits
     // exactly one "held on startup" note — which looks like any
     // other bay speaking — and never an outcome, so `/json`
-    // rendered three held Troy discs as idle bays with an `ok`
+    // rendered held finished discs as idle bays with an `ok`
     // verdict until the bay itself said otherwise.
     const finishedAtMs = NOW_MS - 7_200_000
 
     const adopted = adoptBayAtStartup({
-      driveId: "usb-2-1.1.2.4.4.2",
+      driveId: "usb-7-4.3.4.6.5.2",
       trayRecord: undefined,
       record: completedRecord({
         updatedAtMs: finishedAtMs,
@@ -241,7 +241,7 @@ describe("adoptBayAtStartup", () => {
 
   it("dates a fail-closed hold to now, having no better", () => {
     const adopted = adoptBayAtStartup({
-      driveId: "usb-2-1.1.2.4.4.2",
+      driveId: "usb-7-4.3.4.6.5.2",
       trayRecord: undefined,
       record: undefined,
       hasPriorState: false,
@@ -255,7 +255,7 @@ describe("adoptBayAtStartup", () => {
 
   it("does not call an armed bay's next disc adopted", () => {
     const adopted = adoptBayAtStartup({
-      driveId: "usb-2-1.1.2.4.4.2",
+      driveId: "usb-7-4.3.4.6.5.2",
       trayRecord: undefined,
       record: completedRecord(),
       hasPriorState: true,
@@ -272,7 +272,7 @@ describe("adoptBayAtStartup", () => {
 
   it("restores a quarantine rather than re-arming it", () => {
     const adopted = adoptBayAtStartup({
-      driveId: "usb-2-1.1.2.4.4.2",
+      driveId: "usb-7-4.3.4.6.5.2",
       trayRecord: undefined,
       record: completedRecord({
         phase: "quarantined",
@@ -293,7 +293,7 @@ describe("adoptBayAtStartup", () => {
     for (const hasPriorState of [true, false]) {
       expect(
         adoptBayAtStartup({
-          driveId: "usb-2-1.1.2.4.4.2",
+          driveId: "usb-7-4.3.4.6.5.2",
           trayRecord: undefined,
           record: completedRecord(),
           hasPriorState,
@@ -313,7 +313,7 @@ describe("adoptBayAtStartup", () => {
     // this disc is positive evidence that it is new, so the
     // hold must not fire.
     const adopted = adoptBayAtStartup({
-      driveId: "usb-2-1.1.2.4.4.2",
+      driveId: "usb-7-4.3.4.6.5.2",
       trayRecord: undefined,
       record: completedRecord({ sizeSectors: 1_234 }),
       hasPriorState: true,
@@ -327,11 +327,11 @@ describe("adoptBayAtStartup", () => {
 
   it("holds a loaded disc when there is NO memory at all", () => {
     // The one genuinely ambiguous case, and the one that
-    // matters on the deploy that introduces this file: three
-    // finished discs are sitting in the tower and nothing on
+    // matters on the deploy that introduces this file: finished
+    // discs are sitting in the tower and nothing on
     // disk says so. Fail closed.
     const adopted = adoptBayAtStartup({
-      driveId: "usb-2-1.1.2.4.4.2",
+      driveId: "usb-7-4.3.4.6.5.2",
       trayRecord: undefined,
       record: undefined,
       hasPriorState: false,
@@ -351,10 +351,10 @@ describe("adoptBayAtStartup", () => {
 
   it("never adopts a bay whose drive is off the bus", () => {
     // A drive missing from the probe says nothing about its
-    // disc — USB re-enumeration is routine on this tower.
+    // disc — USB re-enumeration is routine on a USB tower.
     expect(
       adoptBayAtStartup({
-        driveId: "usb-2-1.1.2.4.4.2",
+        driveId: "usb-7-4.3.4.6.5.2",
         trayRecord: undefined,
         record: undefined,
         hasPriorState: false,
@@ -401,7 +401,7 @@ describe("toLedgerRecords", () => {
     const [record] = toLedgerRecords([
       bay({
         phase: "done",
-        discName: "TROY - THEATRICAL CUT",
+        discName: "KITE - THEATRICAL CUT",
         destinationPath: DESTINATION_PATH,
         outcome: {
           kind: "completed",
@@ -410,7 +410,7 @@ describe("toLedgerRecords", () => {
       }),
     ])
 
-    expect(record.discName).toBe("TROY - THEATRICAL CUT")
+    expect(record.discName).toBe("KITE - THEATRICAL CUT")
     expect(record.destinationPath).toBe(DESTINATION_PATH)
   })
 
@@ -494,7 +494,7 @@ describe("ledgerFingerprint", () => {
     // and keep it forever.
     expect(fingerprintOf([completedRecord()])).not.toBe(
       fingerprintOf([
-        completedRecord({ discName: "TROY - BONUS DISC" }),
+        completedRecord({ discName: "KITE - BONUS DISC" }),
       ]),
     )
 
@@ -518,7 +518,7 @@ describe("ledgerFingerprint", () => {
         [completedRecord()],
         [
           {
-            driveId: "usb-2-1.1.2.4.4.2",
+            driveId: "usb-7-4.3.4.6.5.2",
             lastTrayCommand: "open_bay",
             updatedAtMs: NOW_MS,
           },
@@ -566,7 +566,7 @@ describe("parseBayLedger", () => {
             outcome: {
               kind: "completed_with_warnings",
               detail: `${DESTINATION_PATH} — 4 read errors`,
-              warnings: ["4 read errors at 3.20 GB."],
+              warnings: ["4 read errors at 1.50 GB."],
             },
           }),
         ],
@@ -576,7 +576,7 @@ describe("parseBayLedger", () => {
     expect(parsed.records[0].outcome).toEqual({
       kind: "completed_with_warnings",
       detail: `${DESTINATION_PATH} — 4 read errors`,
-      warnings: ["4 read errors at 3.20 GB."],
+      warnings: ["4 read errors at 1.50 GB."],
     })
   })
 
@@ -603,7 +603,7 @@ describe("parseBayLedger", () => {
   it("drops warnings that are not strings, and never the record", () => {
     // A hand-edited or truncated file must cost the sentences,
     // never the bay's memory of what it finished — that memory
-    // is what stops a 90 GB re-rip.
+    // is what stops a full-disc re-rip.
     const parsed = parseBayLedger(
       JSON.stringify({
         version: BAY_LEDGER_VERSION,
@@ -653,7 +653,7 @@ describe("parseBayLedger", () => {
 
   it("forgets a v1 ledger, so its discs are held", () => {
     // The cost of the v2 bump, stated as a test rather than as
-    // a hope. The ledger sitting on the tower right now is v1
+    // a hope. A deployed ledger written before the bump is v1
     // and has no `discName`/`destinationPath`; it reads as NO
     // memory, which is `adoptBayAtStartup`'s fail-closed branch
     // — every loaded disc HELD and flagged, never re-ripped.
@@ -664,7 +664,7 @@ describe("parseBayLedger", () => {
         version: 1,
         records: [
           {
-            driveId: "usb-2-1.1.2.4.4.2",
+            driveId: "usb-7-4.3.4.6.5.2",
             phase: "done",
             sizeSectors: BLURAY_SECTORS,
             outcome: {
@@ -683,7 +683,7 @@ describe("parseBayLedger", () => {
     // And that is what holds the disc: no record, no memory.
     expect(
       adoptBayAtStartup({
-        driveId: "usb-2-1.1.2.4.4.2",
+        driveId: "usb-7-4.3.4.6.5.2",
         trayRecord: undefined,
         record: parsed.records[0],
         hasPriorState: parsed.hasPriorState,
@@ -704,7 +704,7 @@ describe("parseBayLedger", () => {
         records: [
           completedRecord(),
           {
-            driveId: "usb-2-1.1.2.4.4.3",
+            driveId: "usb-7-4.3.4.6.5.3",
             phase: "done",
             sizeSectors: BLURAY_SECTORS,
             outcome: { kind: "completed", detail: "x" },
@@ -721,7 +721,7 @@ describe("parseBayLedger", () => {
     // The reminder the operator already silenced must stay
     // silenced across the deploy that lands ten minutes later —
     // and a ledger written before the field existed must not read
-    // as "he said it was out", which would go quiet about a disc
+    // as "they said it was out", which would go quiet about a disc
     // nobody has touched.
     const withoutField: Partial<BayLedgerRecord> =
       completedRecord()
@@ -734,7 +734,7 @@ describe("parseBayLedger", () => {
         records: [
           withoutField,
           completedRecord({
-            driveId: "usb-2-1.1.2.4.4.3",
+            driveId: "usb-7-4.3.4.6.5.3",
             isLoadedDismissed: true,
           }),
         ],
@@ -748,7 +748,7 @@ describe("parseBayLedger", () => {
     // rather than reminding about a disc already taken out.
     expect(
       adoptBayAtStartup({
-        driveId: "usb-2-1.1.2.4.4.3",
+        driveId: "usb-7-4.3.4.6.5.3",
         record: parsed.records[1],
         trayRecord: undefined,
         hasPriorState: true,
@@ -863,8 +863,8 @@ describe("readBayLedger legacy read-error correction", () => {
     const record = completedRecord({
       outcome: {
         kind: "completed_with_warnings",
-        detail: `${DESTINATION_PATH} — 4 read errors at 3.20 GB.`,
-        warnings: ["4 read errors at 3.20 GB."],
+        detail: `${DESTINATION_PATH} — 4 read errors at 1.50 GB.`,
+        warnings: ["4 read errors at 1.50 GB."],
         readErrorCount: 4,
       },
     })
@@ -900,7 +900,7 @@ describe("readBayLedger legacy read-error correction", () => {
         ledger.records[0]?.outcome.readErrorCount,
       ).toBe(4)
       expect(ledger.records[0]?.outcome.warnings).toEqual([
-        "4 read errors at 3.20 GB.",
+        "4 read errors at 1.50 GB.",
       ])
     } finally {
       await rm(stateDir, { recursive: true, force: true })

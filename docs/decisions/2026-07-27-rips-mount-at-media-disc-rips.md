@@ -3,8 +3,10 @@
 Status: Accepted
 Date: 2026-07-27
 Type: deployment / conventions
+Supersedes: —
+Superseded by: —
 Amends: the "the destination mount must be host-identical" note in the
-`Dockerfile` and `docs/deployment-requirements.md` §3, which stated a rule about
+`Dockerfile` and an earlier deployment-requirements note, which stated a rule about
 the **source** as though it governed both sides of the colon
 
 ## Decision
@@ -14,12 +16,12 @@ path in the `Dockerfile`, and both the long-running container and every per-rip
 container mount the dataset there:
 
 ```
--v /media/Disc-Rips:/media/Disc-Rips     # long-running container
+-v /path/to/rips:/media/Disc-Rips     # long-running container
 RIP_DECK_DEST=/media/Disc-Rips
-RIP_DECK_RIP_ISOLATION_ARGS="-v /media/Disc-Rips:/media/Disc-Rips …"
+RIP_DECK_RIP_ISOLATION_ARGS="-v /path/to/rips:/media/Disc-Rips …"
 ```
 
-The host path `/media/Disc-Rips` appears **exactly twice, both times
+The host path (`/path/to/rips` here) appears **exactly twice, both times
 as a `-v` source**, and nowhere else. `RIP_DECK_DEST_INNER` stays **unset**.
 
 The rule it replaces, stated precisely:
@@ -37,23 +39,22 @@ The rule it replaces, stated precisely:
 
 The owner noticed the mismatch while reading the live dashboard:
 
-> *"I noticed you mounted `Disc-Rips` to `/media/Disc-Rips/`, but
+> *"I noticed you mounted `Disc-Rips` to [path removed], but
 > that doesn't match how we set them up in Mux-Magic. […] I don't like to expose
 > physical locations when mounting volumes […] it's simpler to type
 > `/media/Disc-Rips`. If they both match, my future plans to kick off mux-magic
 > to post-process a rip will be a lot easier."*
 
-Verified: **mux-magic mounts all thirteen of its datasets under `/media/`** —
-`/media/Disc-Rips → /media/Disc-Rips`, `→ /media/Movies`,
-`→ /media/Shows`, and so on. Rip Deck was the outlier, so Rip Deck changed.
+Verified: **Mux Magic mounts its datasets under `/media/`**. Rip Deck was the
+outlier, so Rip Deck changed.
 
 The blanket rule looked like it forbade this. It did not, and the deployment
-already disproved it: `-v /srv/rip-deck/makemkv:/config`
+already disproved it: `-v /path/to/makemkv-config:/config`
 has never been host-identical.
 
 ## Why
 
-- **It is the house convention, and the owner named the reason.** A future
+- **It is the convention Mux Magic already uses, and the owner named the reason.** A future
   mux-magic post-process handoff needs no path translation if both sides speak
   the same path.
 - **It does not expose a physical location.** The dataset layout is a fact about
@@ -82,27 +83,25 @@ has never been host-identical.
 
 ## Evidence
 
-Owner, 2026-07-26, quoted above and recorded in
-`HANDOFF-stage7-ui-and-naming.md` §10.
+Owner, 2026-07-26, quoted above.
 
-Live container before the change (`docker inspect rip-deck`, 2026-07-27):
-`RIP_DECK_DEST=/media/Disc-Rips`, isolation args
-`-v /media/Disc-Rips:/media/Disc-Rips …`, and a
-`/config` bind that was already non-identical.
+Live container before the change (`docker inspect <daemon container>`): `RIP_DECK_DEST`
+set to the old host-identical path (not recorded here), isolation args that
+mounted the dataset at that same path, and a `/config` bind that was already
+non-identical.
 
 ## Consequences to watch
 
 - **The deployment must change in lockstep with the image.** An image defaulting
   to `/media/Disc-Rips` run with the old `-v` writes to a path that does not
   exist in the container. The run command and `RIP_DECK_RIP_ISOLATION_ARGS` are
-  both listed in `../deployment-requirements.md`
-  §3–§4.
+  both described in [setup](../setup.md).
 - **The live `bays.json` holds `detail` strings under the old path.** They are
   display strings for finished rips, not paths anything reopens, but they will
-  read `/media/Disc-Rips/…` until rewritten. Migration is deliberate
+  read the old path until rewritten. Migration is deliberate
   and manual; the ledger version bump lands in the same wave and discards the
   file anyway, holding loaded discs rather than re-ripping them
   ([decision](2026-07-26-bay-memory-survives-a-restart.md)).
 - **Anything already on disk is untouched.** This is a mount-point rename inside
-  a container, not a move: the dataset, its 700-odd existing folders and their
-  `568:568` ownership are the same bytes at the same place on the host.
+  a container, not a move: the dataset, its existing folders and their
+  ownership are the same bytes at the same place on the host.

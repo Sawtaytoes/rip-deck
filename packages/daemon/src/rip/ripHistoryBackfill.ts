@@ -16,9 +16,8 @@ import {
  * The log starts empty, and a history view that begins at "the
  * next disc you rip" is not the thing the owner asked for. The
  * state directory has been keeping one `<uuid>.features.json`
- * per rip since 2026-07-26 — 26 of them on the tower the day
- * this shipped — so the older rips are already on disk. They
- * were simply never joined up.
+ * per rip since before the log existed, so the older rips are
+ * already on disk. They were simply never joined up.
  *
  * ## What a backfilled row can and cannot say
  *
@@ -29,22 +28,22 @@ import {
  * count. Every one of those is measured and written down.
  *
  * It CANNOT say what the disc was called. ⚠️ **And no amount of
- * work will recover it.** Three routes were checked against the
- * real corpus on 2026-08-27 and all three are dead:
+ * work will recover it.** Three routes were checked against
+ * real captures and all three are dead:
  *
  *  1. **The robot capture.** `makemkvcon backup` never prints
- *     the disc name. Its `DRV:` disc-name field is empty in all
- *     27 captures, and the name rip-deck uses comes from udev
+ *     the disc name. Its `DRV:` disc-name field is empty in
+ *     every capture, and the name rip-deck uses comes from udev
  *     BEFORE makemkvcon runs
- *     ([decision](docs/decisions/2026-08-26-a-discs-name-comes-from-udev-before-makemkvcon.md)).
+ *     ([decision](../../../../docs/decisions/2026-08-26-a-discs-name-comes-from-udev-before-makemkvcon.md)).
  *  2. **`MSG:5072`'s destination folder.** It names the
  *     `.rip-deck-incomplete-<uuid>` temporary, because the
  *     rename into the library is the LAST step — that is the
  *     whole design of `leftovers.ts`.
  *  3. **Matching a finished rip folder by timestamp.** Measured:
  *     the closest folder mtime in `/media/Disc-Rips` was over a
- *     DAY away from the job's end for every one of the 13
- *     successful jobs. The dataset does not preserve the times
+ *     DAY away from the job's end for every successful job
+ *     checked. The dataset does not preserve the times
  *     this join would need, and a name attached to the wrong rip
  *     is worse than no name at all.
  *
@@ -148,9 +147,9 @@ export const backfillRipHistory = async (input: {
    * The bay map, so an old row can name its bay.
    *
    * ⚠️ Resolved by the registry's CACHED `usbPortPath`, which is
-   * a hint and not identity — and on this tower it has already
-   * moved: the rips from July sit on `2-2.3.4.x` port paths and
-   * the tower is on `2-1.1.2.x` today, because it was re-cabled.
+   * a hint and not identity — and a re-cabled tower moves port
+   * paths: older rips can sit on `7-5.6.8.x` port paths while
+   * the tower is now on `7-4.3.4.x`.
    * A row whose drive id matches nothing gets `bay: null` and
    * its raw drive id as the label. That is honest; inventing a
    * bay from a port path that now belongs to a different bay
@@ -208,8 +207,8 @@ export const backfillRipHistory = async (input: {
       v: RIP_HISTORY_VERSION,
       // The vector's own `jobId` where it has one, because that
       // is the value `/logs` looks a capture up by. The filename
-      // is the fallback and they agree in every file on the
-      // tower; a disagreement means a renamed file, and the
+      // is the fallback and they normally agree; a
+      // disagreement means a renamed file, and the
       // filename is then what the capture beside it is named for.
       jobUuid: vector.jobId ?? jobUuid,
       driveId: vector.driveId,

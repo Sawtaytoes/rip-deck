@@ -28,7 +28,7 @@ import { dirname, join } from "node:path"
  * fastest way to make a wrong poster unexplainable. Both are
  * written down, so when a card shows the wrong film the answer
  * to *"where did that come from"* is one `cat` away:
- * `TROY - BONUS DISC` -> `troy` -> `Troy (2004)`.
+ * `KITE - BONUS DISC` -> `kite` -> `Kite (2001)`.
  *
  * ## Losing this file is free
  *

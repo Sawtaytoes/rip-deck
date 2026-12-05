@@ -159,7 +159,7 @@ disc is held from the bay's own memory, and a new disc is ripped.
 
 ## Evidence
 
-- The 2026-09-11 process table held `[scsi_eh_25]` and two `eject` children for
+- During an earlier incident, the process table held `[scsi_eh_N]` and two `eject` children for
   one `/dev/srN`, all in state `D`. The redeploy failed with the runtime error
   quoted above, and the manual USB unbind and bind cleared it.
 - `tray.test.ts` proves the command returns for a child that never exits and

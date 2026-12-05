@@ -7,10 +7,9 @@ import {
 /**
  * MQTT settings, read from the environment.
  *
- * NO CREDENTIALS LIVE IN THIS REPO. The broker is
- * `example.com:8883` over TLS and the `rip-deck` Mosquitto
- * login's password belongs in the workspace root `.env`, never
- * in git. An unset `RIP_DECK_MQTT_URL` is a supported state, not
+ * NO CREDENTIALS LIVE IN THIS REPO. Point `RIP_DECK_MQTT_URL` at
+ * your broker and keep the password in your deployment's secret
+ * store, never in git. An unset `RIP_DECK_MQTT_URL` is a supported state, not
  * a misconfiguration — it yields the no-op publisher.
  *
  * Variable names follow the existing `RIP_DECK_*` scheme

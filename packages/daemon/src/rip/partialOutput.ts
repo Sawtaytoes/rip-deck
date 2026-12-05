@@ -16,7 +16,7 @@ import { unrefTimeout } from "./unrefTimers.ts"
  *
  * The folder is not frozen. The operator deletes it from the
  * leftovers panel, or names and keeps it, or someone removes it
- * by hand. On 2026-09-11 a `stall_timeout` report still said
+ * by hand. Once, a `stall_timeout` report still said
  * "KEPT at …" after the folder was gone: MakeMKV had created it
  * and written into it, the daemon had found it there when the
  * rip failed, and it was removed afterwards. Nothing in the

@@ -33,9 +33,8 @@ import type {
  *     one of them.** A fresh bay is `idle`, never `done`, so THE
  *     RULE (`phase === "done"` + matching `sizeSectors` → hold)
  *     cannot fire and `decideBayAction` falls straight through to
- *     `action: "start"`. Measured against the real tower on
- *     2026-07-26: three finished Troy discs, 225 GB, about two
- *     hours of drive time, for nothing.
+ *     `action: "start"`. On real hardware that meant finished
+ *     discs re-ripped, hours of drive time, for nothing.
  *  2. **"Open every completed drive" would open nothing.**
  *     Completed-ness lives in that same map, so the restart that
  *     deploys the eject command is the restart that erases the
@@ -60,7 +59,7 @@ import type {
  * running nine of those is the bus-scan contention the isolation
  * decision exists to prevent. So the write side is done and the
  * match still costs nothing; using it as the comparison remains
- * the follow-up in `docs/eject-and-durable-bay-state.md` §5.
+ * a follow-up.
  *
  * ## Fail closed only where there is real ambiguity
  *
@@ -71,7 +70,8 @@ import type {
  * normal thing to do and must still produce nine rips. Widening
  * a narrow safety rule until it bans a capability the owner
  * asked for is the exact mistake
- * `docs/HANDOFF-eject-and-open-questions.md` §1 documents.
+ * [the eject decision](../../../../docs/decisions/2026-07-26-operator-triggered-eject-over-mqtt.md)
+ * documents.
  *
  * So the hold is keyed on whether rip-deck has **any memory at
  * all**, which `hasPriorState` answers:
@@ -81,11 +81,11 @@ import type {
  *    record is restored and held; one that does not is a disc
  *    rip-deck genuinely has not seen, so it rips. No regression.
  *  - **No ledger, or an unreadable one.** rip-deck has no way to
- *    tell a fresh tower from three finished discs left in their
+ *    tell a fresh tower from finished discs left in their
  *    trays by the daemon that was running a minute ago. A disc
  *    already loaded at the first observation is latched
  *    `needs_attention` and NOT ripped, because a duplicate
- *    90 GB backup costs hours and a held disc costs a button
+ *    full-disc backup costs hours and a held disc costs a button
  *    press. This is a one-off: the first tick writes a ledger,
  *    so it happens once per state directory.
  *
@@ -98,9 +98,9 @@ import type {
  * NOT, on this hardware: these drives keep reporting their disc
  * after the tray opens, so the bay never reads empty and never
  * re-arms
- * ([decision](docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)).
+ * ([decision](../../../../docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)).
  * Physically removing the disc works; so does the Rip button
- * ([decision](docs/decisions/2026-07-30-a-held-bay-is-ripped-from-the-dashboard.md)).
+ * ([decision](../../../../docs/decisions/2026-07-30-a-held-bay-is-ripped-from-the-dashboard.md)).
  */
 
 /**
@@ -122,13 +122,14 @@ import type {
  * be a second held-tower pass in exchange for nothing.
  *
  * ⚠️ **The version bump costs one restart.** `parseBayLedger`
- * returns `EMPTY_BAY_LEDGER` on a mismatch, so the v1 ledger on
- * the tower right now reads as NO memory at all — which is the
+ * returns `EMPTY_BAY_LEDGER` on a mismatch, so a deployed v1
+ * ledger reads as NO memory at all — which is the
  * fail-closed branch of `adoptBayAtStartup`, i.e. every loaded
  * disc is HELD and flagged, never re-ripped. Safe, and the owner
  * will see the one-time "held on startup" note on all loaded
  * bays the first time this deploys, exactly as
- * `docs/eject-and-durable-bay-state.md` §5 describes for the
+ * [the bay-memory decision](../../../../docs/decisions/2026-07-26-bay-memory-survives-a-restart.md)
+ * describes for the
  * ledger's own first boot. It happens once: the first tick
  * writes a v2 ledger. Deliberately NOT migrated — a migrated v1
  * record would have to claim a `discName` nobody recorded, and
@@ -208,7 +209,7 @@ export type BayLedgerRecord = {
    * ⚠️ **It exists because a present drive's media reading is not
    * evidence on this rack.** These drives keep reporting their
    * disc after the tray opens
-   * ([decision](docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)),
+   * ([decision](../../../../docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)),
    * so a bay whose disc is long gone can claim `hasMedia` for as
    * long as it stays powered — and `clear_loaded` used to leave
    * every PRESENT bay alone on the reasoning that "a disc anyone
@@ -259,8 +260,9 @@ export type BayTrayRecord = {
    * position is unreadable: sysfs reports media, not the door,
    * so an open tray and a closed empty tray are the same bytes
    * and telling them apart needs a `CDROM_DRIVE_STATUS` ioctl
-   * Node cannot issue (`docs/eject-and-durable-bay-state.md`
-   * §2). This is the honest substitute the ⏏ toggle stands on,
+   * Node cannot issue
+   * ([decision](../../../../docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)).
+   * This is the honest substitute the ⏏ toggle stands on,
    * and the inference from it is stated where it is made
    * (`web/src/format.ts` `nextTrayCommandFor`).
    *
@@ -841,20 +843,20 @@ export const writeBayLedger = async (input: {
  * ⚠️ The instruction used to be *"take the disc out, or open the
  * tray and close it again."* **The second half was wrong on this
  * hardware and had been for as long as it had been printed**: the
- * Tower drives keep reporting their disc after the tray opens,
+ * drives keep reporting their disc after the tray opens,
  * so the bay never reads empty, `rearmEmptyObservations` never
  * fires, and a tray cycle un-holds nothing
- * ([decision](docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md);
- * verified live 2026-07-30). It now names the Rip button, which
+ * ([decision](../../../../docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md);
+ * verified on real hardware). It now names the Rip button, which
  * works from where the operator is already standing
- * ([decision](docs/decisions/2026-07-30-a-held-bay-is-ripped-from-the-dashboard.md)).
+ * ([decision](../../../../docs/decisions/2026-07-30-a-held-bay-is-ripped-from-the-dashboard.md)).
  */
 export const UNKNOWN_AT_STARTUP_DETAIL =
   "There was already a disc in this drive when Rip Deck " +
   "started, and Rip Deck has no bay memory at all yet — so it " +
   "cannot tell a fresh disc from one the last daemon already " +
   "ripped. Refusing to rip it again on a guess: a duplicate " +
-  "90 GB backup costs hours and this costs a button press. " +
+  "backup costs hours and this costs a button press. " +
   "Press Rip to rip it anyway, or take the disc out if it is " +
   "already backed up. Happens once per state directory."
 
@@ -974,8 +976,8 @@ export const adoptBayAtStartup = (input: {
       // Restored with the disc, because a deploy is exactly when
       // this gets lost: the operator dismisses the reminder, an
       // image lands ten minutes later, and a bay adopted with a
-      // still-reported disc would start reminding him about the
-      // disc he already took out.
+      // still-reported disc would start reminding them about the
+      // disc they already took out.
       isLoadedDismissed: input.record.isLoadedDismissed,
     }
   }

@@ -24,5 +24,5 @@ The destination is the useful fact because it tells the operator where the backu
 
 ## Evidence
 
-- Owner, 2026-09-08, chat `t3code-7308e9f1`: “We should fix the warnings about errors that aren't errors and remove the extra "4K" on the rip location”.
+- Owner, 2026-09-08, in chat: “We should fix the warnings about errors that aren't errors and remove the extra "4K" on the rip location”.
 - Formatting tests cover the exact `…/[BACKUP] … - 4K` shape, a DVD `.iso`, a collision marker, and a destination without the suffix. The tests also assert that the stored path is unchanged.

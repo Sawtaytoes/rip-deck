@@ -51,7 +51,7 @@ import { isSafeJobUuid } from "./logCapture.ts"
  *
  * ⚠️ **Only for the rows actually being returned.** Enriching the
  * whole log would be two `readFile`s per rip ever done, on every
- * request — 700 file opens to render 25 rows. So the order is:
+ * request — hundreds of file opens to render 25 rows. So the order is:
  * read the log, filter, sort, SLICE, then enrich. That bound is
  * the reason `limit` exists at all, and it is why the default is
  * a page rather than everything.
@@ -75,8 +75,8 @@ const DEFAULT_LIMIT = 25
  *
  * Each row costs two file opens in the join, so this is a bound
  * on I/O and not on bytes. 200 rows is eight pages at a sitting
- * and 400 file opens, which is a blink; 700 would be the whole
- * corpus and is what `?limit=` must not be able to ask for by
+ * and 400 file opens, which is a blink; the whole corpus is
+ * what `?limit=` must not be able to ask for by
  * accident.
  */
 const MAX_LIMIT = 200
@@ -97,7 +97,7 @@ export type HistoryRipView = {
   job_uuid: string
   drive_id: string
   bay: number | null
-  /** The bay's house label, or the raw drive id when unmapped. */
+  /** The bay's operator label, or the raw drive id when unmapped. */
   bay_name: string
   disc_name: string | null
   /**
@@ -322,7 +322,7 @@ export const parseHistoryQuery = (
  *
  * The drive id and the job uuid are in here on purpose. They are
  * not what the owner searches for — but they ARE what a support
- * question quotes ("what happened on 2-1.1.2.4.2"), and matching
+ * question quotes ("what happened on 7-4.3.4.6.2"), and matching
  * them costs a string concatenation.
  */
 const searchTextOf = (record: RipHistoryRecord): string =>
@@ -533,10 +533,10 @@ const joinJob = async (input: {
     // ⚠️ The MEASURED rate, never `size / duration`.
     //
     // That division assumes the whole disc was read, and on a
-    // rip that FAILED it is nonsense: the live page shipped
-    // "2175.6 MB/s" on a 4-second failure and "77186.5 MB/s" on
-    // a 1-second one, because it divided a 7.5 GB disc by the
-    // time before the ripper gave up. A plausible wrong number
+    // rip that FAILED it is nonsense: the page once showed
+    // thousands of MB/s on failures a few seconds long, because
+    // it divided a full disc by the time before the ripper gave
+    // up. A plausible wrong number
     // is worse than a blank — the same rule `format.etaText`
     // states for the ETA it refuses to extrapolate.
     //
@@ -546,7 +546,7 @@ const joinJob = async (input: {
     // self-report. `ripThroughputP50BytesPerSec` was the other
     // candidate and is measured too, but it is derived from
     // MakeMKV's progress fraction and carries its own outlier:
-    // 6992 MB/s on job 71f30886, an 18-second failure.
+    // thousands of MB/s on a failure a few seconds long.
     //
     // Zero says nothing worth rendering — it is what a failed
     // rip that never got a read through records, and the

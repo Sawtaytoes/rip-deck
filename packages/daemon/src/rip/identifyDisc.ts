@@ -14,7 +14,7 @@ import type { MakemkvCommand } from "./ripCommand.ts"
  * plus `dev:` scoping, so it touches exactly this drive and
  * never probes a sibling. The unscoped `info disc:9999` form
  * used by `probe` is the opposite — it walks the whole bus, and
- * a single wedged unit can hang it for seventeen minutes, which
+ * a single wedged unit can hang it for many minutes, which
  * is why it never appears on a rip path.
  *
  * Stage 3 identification stops at the volume label. Title/year
@@ -24,18 +24,19 @@ import type { MakemkvCommand } from "./ripCommand.ts"
  *
  * ## One read is not evidence — this retries a drive that never answered
  *
- * A single `info` call is a coin toss on a marginal bus. On the
- * Tower tower (nine drives down one long active USB extension)
- * the whole bank re-enumerates in bursts — `dmesg` shows
- * `error -71` "device not accepting address" and a cascade of
+ * A single `info` call is a coin toss on a marginal bus. On a
+ * tower whose drives share one upstream hub or cable, the whole
+ * bank re-enumerates in bursts — `dmesg` shows `error -71`
+ * "device not accepting address" and a cascade of
  * disconnect/reconnect — so `dev:/dev/srN` is intermittently not
  * openable, and makemkvcon returns "Failed to open disc / Unknown
  * device / no usable optical drives" with an empty event stream.
  * A single-shot identify turned ONE such miss into a permanent
- * hold: the disc latched `needs_attention` "could not read a name"
- * and sat in the drive until a human intervened, even though the
- * very next read seconds later returned the label cleanly (proven
- * live on 2026-07-28: attempt 1 empty, attempt 2 "SOYLENT GREEN").
+ * hold: the disc latched `needs_attention` "could not read a
+ * name" and sat in the drive until a human intervened, even
+ * though the very next read seconds later returned the label
+ * cleanly (a second read has been seen to succeed where the first
+ * was empty).
  *
  * So `identifyDisc` now retries — but ONLY the case that a retry
  * can fix. The discriminator is `wasDiscRead`: did makemkvcon
@@ -47,7 +48,7 @@ import type { MakemkvCommand } from "./ripCommand.ts"
  *    disc. Deterministic; another read returns the same nothing.
  *    `--name` is the fix, not a retry. NOT retried.
  *  - **makemkvcon could not be spawned** (`spawnFailure`) — a
- *    deployment fault (PATH lost `/opt/makemkv/bin`, 2026-07-26).
+ *    deployment fault (for example, PATH lost `/opt/makemkv/bin`).
  *    The disc was never touched; retrying spawns the same missing
  *    binary. NOT retried.
  *  - **The disc was not read** — no `CINFO` block came back.
@@ -55,8 +56,8 @@ import type { MakemkvCommand } from "./ripCommand.ts"
  *    dropout above) OR the drive was listed but its disc had not
  *    finished opening — a UHD disc trailing its own DRV line while
  *    it clears LibreDrive + BD+ decrypt and loads its content-hash
- *    table (proven live on 2026-07-30: "SOYLENT GREEN - UHD" in
- *    bay 9, DRV line present at insert, CINFO seconds later). Both
+ *    table (a UHD disc's CINFO has been seen to trail its DRV
+ *    line by seconds). Both
  *    are transient; both are worth another look. Retried, up to
  *    `maxAttempts`, with a pause between to let the disc open and a
  *    re-enumerating bus settle.
@@ -73,7 +74,7 @@ import type { MakemkvCommand } from "./ripCommand.ts"
  * freezes no other bay.
  *
  * ⚠️ That bound is enforced by the timeout RESOLVING, not by the
- * SIGKILL it sends. Until 2026-08-26 it only signalled, which is
+ * SIGKILL it sends. It once only signalled, which is
  * not a bound at all against the one failure it was written for:
  * a child in uninterruptible sleep does not die when signalled,
  * so the read never returned and the bound was infinite. See the
@@ -99,10 +100,9 @@ import type { MakemkvCommand } from "./ripCommand.ts"
  *     identify. Worth keeping for the discs udev could not read,
  *     worth avoiding for the ones it could.
  *
- * ⚠️ Until 2026-08-26 there was no step 2, and step 3 ran on
- * every disc. With eight DVDs loaded and four drives wedged, all
- * eight identifies outran their 120 s timeout and every disc in
- * the rack came back nameless — asking the owner to type a title
+ * ⚠️ Before step 2 existed, step 3 ran on every disc. With a few
+ * drives wedged, every identify outran its timeout and every
+ * loaded disc came back nameless — asking the owner to type a title
  * for discs whose labels were sitting in `/run/udev/data` the
  * whole time.
  *
@@ -188,14 +188,14 @@ export type DiscIdentification = {
    * Why `makemkvcon` could not be RUN, or null when it ran.
    *
    * Separate from `discName: null` because the two are different
-   * facts with different fixes, and collapsing them cost us a
-   * live misdiagnosis on 2026-07-26: the daemon was started from
+   * facts with different fixes, and collapsing them once caused a
+   * misdiagnosis: the daemon was started from
    * a login shell, which resets PATH and drops
    * `/opt/makemkv/bin`, so every spawn died `ENOENT`. This
    * function swallowed it, returned no events, and the watcher
-   * announced "could not read a name off this disc" for three
-   * discs — including one whose label was plainly
-   * `CINFO:2,0,"TROY - BONUS DISC"`.
+   * announced "could not read a name off this disc" for discs
+   * whose labels were plainly readable (for example, a made-up
+   * `CINFO:2,0,"KITE - BONUS DISC"`).
    *
    * A disc that cannot be named is a disc problem the owner
    * solves with `--name`. A binary that cannot be spawned is a
@@ -215,7 +215,7 @@ export type DiscIdentification = {
  * drive the instant the bus enumerates it, well before it has
  * opened the media. A UHD disc must clear LibreDrive + BD+ decrypt
  * and load its content-hash table before any disc info appears, and
- * on the Tower tower's long USB run that can trail the DRV line
+ * on a long USB run that can trail the DRV line
  * by seconds — during which an `info` read returns the drive and
  * nothing else.
  *
@@ -356,12 +356,12 @@ const identifyDiscOnce = async (input: {
     // settles. The bay it belongs to then stays `starting` for as
     // long as the bus stays down, which is unbounded.
     //
-    // Measured on the live tower 2026-08-26: five `makemkvcon`
-    // children signalled and still unreaped, three `scsi_eh_*`
-    // threads in D state, and five bays held `starting` for 75
-    // minutes with nothing running. A `starting` bay refuses every
-    // tray command *and* the Tower off press, so the one control
-    // that clears a wedged bus was disabled by the wedge.
+    // Measured on real hardware: `makemkvcon` children signalled
+    // and still unreaped, `scsi_eh_*` threads in D state, and
+    // bays held `starting` for over an hour with nothing running.
+    // A `starting` bay refuses every tray command *and* the Tower
+    // off press, so the one control that clears a wedged bus was
+    // disabled by the wedge.
     //
     // The signal is still sent — it lands if the process is
     // killable and costs nothing if it is not — but the ANSWER no

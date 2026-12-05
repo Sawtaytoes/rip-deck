@@ -16,9 +16,9 @@ A real MakeMKV `MSG:2003` read error remains a warning on a verified backup. A k
 
 ## Context
 
-Three completed UHD cards showed 3, 3 and 4 `read errors`. Their saved evidence showed a different result: MakeMKV recorded zero read errors, content-hash verification passed, and all kernel increments occurred during `Scanning CD-ROM devices` or `Opening Blu-ray disc`. Those intervals completed zero reads and transferred zero sectors. `Copying all files` recorded no kernel increment.
+Several completed UHD cards showed a few `read errors` each. Their saved evidence showed a different result: MakeMKV recorded zero read errors, content-hash verification passed, and all kernel increments occurred during `Scanning CD-ROM devices` or `Opening Blu-ray disc`. Those intervals completed zero reads and transferred zero sectors. `Copying all files` recorded no kernel increment.
 
-`describeRipOutcome` took `Math.max(makemkvReadErrors, wholeJobKernelErrors)`. That erased the source and timing distinction. It also persisted the false count in `bays.json`, so correcting only future rip completion would leave the three existing cards wrong after the deployment restart.
+`describeRipOutcome` took `Math.max(makemkvReadErrors, wholeJobKernelErrors)`. That erased the source and timing distinction. It also persisted the false count in `bays.json`, so correcting only future rip completion would leave the existing cards wrong after the deployment restart.
 
 ## Why
 
@@ -28,6 +28,6 @@ Stage attribution preserves both facts. The feature vector keeps the job total a
 
 ## Evidence
 
-- Owner, 2026-09-08, chat `t3code-7308e9f1`: “We should fix the warnings about errors that aren't errors and remove the extra "4K" on the rip location”.
+- Owner, 2026-09-08, in chat: “We should fix the warnings about errors that aren't errors and remove the extra "4K" on the rip location”.
 - Regression coverage replays a vector with three scan increments, one opening increment, zero MakeMKV read errors and zero copy increments. The whole-job total remains four while the adopted `/json` rip reports `success`, zero read errors and no warnings.
 - Separate tests retain MakeMKV read errors and kernel increments in `Copying all files` / `Saving all titles …`.

@@ -182,7 +182,7 @@ import { verifyDiscImage } from "./verifyDiscImage.ts"
  * This is the piece that closes the gap ARM's retirement left
  * open: *"I want it to rip as many discs as I insert. If I insert
  * 9 discs, start 9 rips of the correct type."*
- * ([decision](docs/decisions/2026-07-26-auto-rip-every-inserted-disc-concurrently.md))
+ * ([decision](../../../../docs/decisions/2026-07-26-auto-rip-every-inserted-disc-concurrently.md))
  *
  * It automates, per bay, exactly the sequence `rip-deck rip`
  * already performs by hand, in the same order and with the same
@@ -219,18 +219,19 @@ import { verifyDiscImage } from "./verifyDiscImage.ts"
  * **No decision in this file ejects anything.** Not one branch of
  * `decideBayAction` produces a tray movement, and none may ever
  * be added: the recorded rule is **never eject-loop**
- * ([decision](docs/decisions/2026-07-26-auto-rip-every-inserted-disc-concurrently.md)),
+ * ([decision](../../../../docs/decisions/2026-07-26-auto-rip-every-inserted-disc-concurrently.md)),
  * and an automatic eject on the rip cycle is exactly the
  * flap-storm that killed valid rips in other bays. It is why
  * `settle.ts` and `discType.ts` refuse rather than retry, and why
  * an unreadable disc's outcome is a state, not an action.
  *
- * ⚠️ That rule is **narrower** than "rip-deck never ejects", which
- * this repo wrongly claimed in three places until 2026-07-26
- * (`docs/HANDOFF-eject-and-open-questions.md` §1). `runTrayCommand`
- * below moves trays on an **operator's** command and is reachable
- * only from the MQTT command surface — never from the poll loop,
- * never from an outcome. Nothing re-inserts, so no loop exists.
+ * ⚠️ That rule is **narrower** than "rip-deck never ejects",
+ * which this repo once wrongly claimed
+ * ([decision](../../../../docs/decisions/2026-07-26-operator-triggered-eject-over-mqtt.md)).
+ * `runTrayCommand` below moves trays on an **operator's** command
+ * and is reachable only from the MQTT command surface — never
+ * from the poll loop, never from an outcome. Nothing re-inserts,
+ * so no loop exists.
  *
  * ## Bay state survives a restart, and has to
  *
@@ -405,13 +406,13 @@ export const WATCHER_TUNING = {
    * the drive's first sighting looks EMPTY. Trusting that one empty
    * reading meant the disc that appeared a poll later was treated
    * as freshly inserted and RE-RIPPED a disc that was loaded before
-   * the tower came on (measured: an already-backed-up Soylent Green
-   * UHD). A genuinely empty drive stays empty for many polls; a
+   * the tower came on (measured: an already-backed-up
+   * UHD disc). A genuinely empty drive stays empty for many polls; a
    * spin-up is over in one. Higher than `rearmEmptyObservations`
-   * because the cost of trusting empty too early is a 90 GB re-rip,
+   * because the cost of trusting empty too early is a full-disc re-rip,
    * where the cost of trusting it too late is a few seconds before
    * a real insert starts
-   * ([decision](docs/decisions/2026-07-31-a-disc-present-at-power-on-is-adopted-not-ripped.md)).
+   * ([decision](../../../../docs/decisions/2026-07-31-a-disc-present-at-power-on-is-adopted-not-ripped.md)).
    */
   settleEmptyObservations: 3,
 } as const
@@ -450,7 +451,7 @@ export type BayOutcomeKind =
    * the chip, the ledger, the job state, the console line — and
    * a flag beside it would be a second thing each of them had to
    * remember to look at. The third state is the point
-   * ([decision](../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
+   * ([decision](../../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
    *
    * It is a SUCCESS: the disc is backed up, the bay latches, and
    * `toJobState` maps it to `completed`. What differs is the
@@ -630,7 +631,7 @@ export type BayState = {
    * that appears before then is routed back through
    * `adoptBayAtStartup` — held or ledger-recognised, never
    * blind-ripped
-   * ([decision](docs/decisions/2026-07-31-a-disc-present-at-power-on-is-adopted-not-ripped.md)).
+   * ([decision](../../../../docs/decisions/2026-07-31-a-disc-present-at-power-on-is-adopted-not-ripped.md)).
    */
   hasSettledEmpty: boolean
   /**
@@ -646,12 +647,12 @@ export type BayState = {
    * `persistLedger` erases its on-disk record before the disc reads.
    * So neither the ledger nor `hasSettledEmpty` can tell that the
    * disc which reappears is one already ripped: the 1.2.4 guard keyed
-   * on `hasSettledEmpty` and re-ripped a completed disc live
-   * (2026-07-31, Desk Set). This field is the bay's OWN memory that
+   * on `hasSettledEmpty` and re-ripped a completed disc (a
+   * Blu-ray). This field is the bay's OWN memory that
    * survives the re-arm — a returning disc whose size matches it is
    * held, never re-ripped. `null` for a bay that has finished
    * nothing
-   * ([decision](docs/decisions/2026-07-31-power-cycle-holds-a-finished-disc-from-bay-memory.md)).
+   * ([decision](../../../../docs/decisions/2026-07-31-power-cycle-holds-a-finished-disc-from-bay-memory.md)).
    */
   lastFinished: BayLedgerRecord | null
   /**
@@ -666,7 +667,7 @@ export type BayState = {
    *
    * ⚠️ **Without it the button does nothing on this rack.** These
    * drives keep reporting their disc long after the tray opens
-   * ([decision](docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)),
+   * ([decision](../../../../docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)),
    * so a present bay's `sizeSectors` is not evidence the disc is
    * there — and `clear_loaded` used to skip every present bay to
    * avoid "claiming a disc anyone can see is gone".
@@ -738,14 +739,14 @@ export type BaySighting = {
    */
   isDrivePresent: boolean
   bay: number | null
-  /** House label, already bay-prefixed: `07 - Pioneer BDR-211M`. */
+  /** House label, already bay-prefixed: `07 - Example BD-X300`. */
   label: string
   /** `/dev/srN`. EPHEMERAL — never identity. Null when absent. */
   devPath: string | null
   vendor: string | null
   /**
-   * The REGISTRY's true model wherever there is one: bays 2-4
-   * are LG drives whose OmniDrive firmware reports them as ASUS.
+   * The REGISTRY's true model wherever there is one: a
+   * cross-flashed drive can report another vendor's model.
    */
   model: string | null
   /** Firmware serial — canonical identity, registry only. */
@@ -921,7 +922,7 @@ export const applyBayDecision = (input: {
   // between two confirmed-empty reads oscillated 1 → 0 → 1 → 0 and
   // never reached `rearmEmptyObservations` — so a rip that failed
   // while the tower's USB power was unstable latched its verdict
-  // forever, with no disc in the tray (the 2026-07-27 12V incident;
+  // forever, with no disc in the tray (a USB power incident;
   // see `docs/decisions/2026-07-28-empty-tray-clears-a-terminal-verdict.md`).
   // Only a disc we can actually SEE — present, with media — is
   // evidence the tray is not empty and resets the count. A running
@@ -1183,7 +1184,7 @@ export type WatcherConfig = {
   isolation: RipIsolation | null
   /** Independent MakeMKV cache per video rip, in MiB. */
   ripCacheMb: number
-  /** Raw robot-mode capture, on by default (HANDOFF §5). */
+  /** Raw robot-mode capture, on by default. */
   isEventLogEnabled?: boolean
   /** Continue without a disc name or audio metadata. Opt-in. */
   isUnnamedDiscRippingEnabled?: boolean
@@ -1221,11 +1222,11 @@ export type BayRipInput = {
   /**
    * This drive's measured AccurateRip read offset, in samples,
    * straight off its `config/drives.json` entry — resolved by
-   * FIRMWARE SERIAL, never by model, because bays 2-4 are LG
-   * drives whose OmniDrive firmware reports them as ASUS.
+   * FIRMWARE SERIAL, never by model, because a cross-flashed
+   * drive can report another vendor's model.
    *
-   * Null for every drive on this tower today: nothing has been
-   * measured yet. That is a supported state — the CD rip runs
+   * Null until the drive's offset has been measured. That is a
+   * supported state — the CD rip runs
    * with no `-s` flag and says nothing about it.
    */
   readOffsetSamples: number | null
@@ -1458,10 +1459,10 @@ const ripWithMakemkv = async (context: {
   // is the common case and costs nothing. `detectDiscType` read
   // the record a moment ago to route the disc; the name was in
   // the same file. Going to `makemkvcon` for a string we are
-  // already holding is what made every DVD in the rack ask the
-  // owner to type a title on 2026-08-26: `info` ignores
-  // `--noscan`, walked the bus, and outran its 120 s timeout
-  // because four drives on that bus were wedged.
+  // already holding is what once made every loaded DVD ask the
+  // owner to type a title: `info` ignores `--noscan`, walked the
+  // bus, and outran its timeout because drives on that bus were
+  // wedged.
   //
   // Order is deliberate — operator, then disc, then makemkvcon:
   // the operator is looking at the sleeve, udev is quoting the
@@ -1701,12 +1702,12 @@ export const KEY_EXPIRED_REASON_SENTENCE =
  * it — which is how the failure sentence came to be composed
  * from three inputs with nothing asserting what it says. That
  * sentence is what the owner reads on a phone at the rack, and
- * on 2026-08-27 it read `empty_output` about a rip that had
- * produced a complete 8 GB ISO.
+ * it once read `empty_output` about a rip that had produced a
+ * complete ISO.
  *
  * The three outcomes it can produce are the three states:
  * `completed`, `completed_with_warnings`, `failed`
- * ([decision](../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
+ * ([decision](../../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
  */
 export const describeRipOutcome = (input: {
   result: RipJobResult
@@ -2251,7 +2252,7 @@ const publishAlbum = async (input: {
         : "") +
       (ownershipError === null
         ? ""
-        : ` — WRONG OWNER: ${ownershipError}. Plex cannot ` +
+        : ` — WRONG OWNER: ${ownershipError}. The configured media server cannot ` +
           `read it until you chown it.`),
   }
 }
@@ -2603,7 +2604,7 @@ const spawnDdrescue = async (input: {
     // A wrapper (`docker exec …`, `ssh … ddrescue`) does not
     // forward signals, so killing our handle would leave a
     // ddrescue inside the container still holding the drive.
-    // Measured for the makemkvcon twin on Tower 2026-07-25.
+    // Measured for the makemkvcon twin.
     if (input.ddrescue.wrapperArgs === null) return
 
     try {
@@ -2797,7 +2798,7 @@ export type WatcherHandlers = {
    * refetches the instant its POST resolves — which is always
    * BEFORE the next poll. So an Open trays press was followed by a
    * ⏏ that still offered `open_bay`, and pressing it re-opened an
-   * already-open drawer: the owner, 2026-08-20, *"I clicked
+   * already-open drawer: the owner, *"I clicked
    * eject, and it should close it, but it's not."*
    */
   onBayTableChanged?: () => void
@@ -2825,7 +2826,7 @@ export type WatcherInput = {
    * tower then reports "off" without a power-on it cannot send.
    * The daemon never touches the HA switch directly; it publishes a
    * request an HA automation acts on
-   * ([decision](docs/decisions/2026-07-30-open-trays-escalates-and-close-trays-is-plain.md)).
+   * ([decision](../../../../docs/decisions/2026-07-30-open-trays-escalates-and-close-trays-is-plain.md)).
    */
   publishTowerPowerOn?: () => void
   /**
@@ -3079,7 +3080,7 @@ export const startWatcher = (
    * a second child being sent behind the first, what stops a rip
    * starting on a drive that cannot answer, and what `stop()`
    * reads to free those drives before the process exits
-   * ([decision](docs/decisions/2026-11-28-a-stuck-tray-command-is-detached-and-its-drive-is-reset.md)).
+   * ([decision](../../../../docs/decisions/2026-11-28-a-stuck-tray-command-is-detached-and-its-drive-is-reset.md)).
    *
    * An entry removes itself when every child it stands for has
    * exited. Never persisted: it describes processes, and they do
@@ -3133,7 +3134,7 @@ export const startWatcher = (
   const shutdown = new AbortController()
   /**
    * One guarded reset is started at a time, on any drive: the
-   * drives share one powered USB tree, and the bus events this
+   * drives can share upstream USB power, and the bus events this
    * code causes by itself stay serial while the daemon runs.
    *
    * ⚠️ Serial is not the same as one at a time once `stop()`
@@ -3172,7 +3173,7 @@ export const startWatcher = (
    * `shouldPublishLoadedDiscs` draws, and the reason this ledger
    * (and the loaded-discs reminder that reads it) can survive a
    * tower-off restart at all
-   * ([decision](docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
+   * ([decision](../../../../docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
    * So an empty **records** result is persisted only when NOT
    * blind — a drive is present to have gone empty, or the caller
    * is an operator action that knows what it changed (the
@@ -3180,7 +3181,7 @@ export const startWatcher = (
    * written.
    *
    * ⚠️ **Tray commands alone must not punch a hole in that guard.**
-   * Measured 2026-08-09: after a finished UHD rip the on-disk
+   * Measured on real hardware: after a finished UHD rip the on-disk
    * ledger held `records: []` but a full set of `trayCommands`
    * (`close_bay` on idle bays). The old guard required BOTH
    * records and trayCommands empty before skipping a blind write,
@@ -3292,7 +3293,7 @@ export const startWatcher = (
     return {
       bay: entry?.bay ?? null,
       // Already the house label, prefix and all — the registry
-      // writes `07 - Pioneer BDR-211M`. Nothing downstream may
+      // writes `07 - Example BD-X300`. Nothing downstream may
       // add the prefix a second time.
       name: entry?.name ?? drive.identity.usbPortPath,
     }
@@ -3317,11 +3318,11 @@ export const startWatcher = (
    * Everything this probe learned about one bay's hardware.
    *
    * The registry wins over the drive's own answers wherever it
-   * has one, and that is not a preference: bays 2-4 are LG
-   * drives whose OmniDrive firmware reports them as ASUS, so a
-   * self-reported model is the one fact on this tower known to
-   * lie. The self-reported pair is used only for a drive the
-   * registry has never heard of, where it is all there is.
+   * has one, and that is not a preference: a cross-flashed drive
+   * can report another vendor's model, so a self-reported model
+   * is the one fact known to lie. The self-reported pair is used
+   * only for a drive the registry has never heard of, where it is
+   * all there is.
    */
   const sightingOf = (drive: ProbedDrive): BaySighting => {
     const entry = registryEntryOf(drive)
@@ -3338,9 +3339,9 @@ export const startWatcher = (
         textOrNull(drive.identity.vendor),
       model:
         trueModel.model ?? textOrNull(drive.identity.model),
-      // The FIRMWARE serial, never the bridge's: the ASMedia
-      // adapters all share a `123456789` prefix and their being
-      // distinct across our nine is luck, not identity.
+      // The FIRMWARE serial, never the bridge's: the USB bridges'
+      // serials are often shared placeholders, so they are not
+      // identity.
       serial: entry?.firmwareSerial ?? null,
     }
   }
@@ -4035,10 +4036,10 @@ export const startWatcher = (
           if (bay.outcome !== null) {
             // A NOTE, deliberately, and never `onBayOutcome`.
             // An outcome publishes `rip/event`, which is what
-            // makes the house speakers talk — so adopting three
+            // makes the speakers talk — so adopting three
             // finished discs at boot would announce three rips
             // that did not just happen, on every restart. That
-            // is the 3am "Ivanhoe finished ripping" failure the
+            // is the 3am "<title> finished ripping" failure the
             // retention rules exist to prevent, arriving
             // through a different door.
             handlers.onBayNote?.({
@@ -4058,14 +4059,14 @@ export const startWatcher = (
         // empty for the ~10s of spin-up, long enough to re-arm this
         // bay to `idle` and set `hasSettledEmpty` — which is exactly
         // why the 1.2.4 guard, keyed on that flag, re-ripped a
-        // completed disc live (Desk Set, 2026-07-31). Key on the
+        // completed disc (a Blu-ray). Key on the
         // finished-disc memory instead: held or recognised, never a
         // blind re-rip. A genuinely different disc (no size match)
         // is left to `decideBayAction`, which rips it under the
         // owner's rule; and a bay already holding this disc as
         // terminal is left to THE RULE there, so this fires once —
         // on the tick the re-armed bay recognises its disc is back
-        // ([decision](docs/decisions/2026-07-31-power-cycle-holds-a-finished-disc-from-bay-memory.md)).
+        // ([decision](../../../../docs/decisions/2026-07-31-power-cycle-holds-a-finished-disc-from-bay-memory.md)).
         const isHoldingThisDisc =
           (bay.phase === "done" ||
             bay.phase === "quarantined") &&
@@ -4075,7 +4076,7 @@ export const startWatcher = (
         // tray never read genuinely empty since the drive came up,
         // so it was loaded before power-on, not freshly inserted —
         // adopt it, failing closed even with no memory at all
-        // ([decision](docs/decisions/2026-07-31-a-disc-present-at-power-on-is-adopted-not-ripped.md)).
+        // ([decision](../../../../docs/decisions/2026-07-31-a-disc-present-at-power-on-is-adopted-not-ripped.md)).
         const isUnsettledLoad = !bay.hasSettledEmpty
         // (b) The RUNNING-daemon power-cycle case: the disc matches
         // one this bay finished, so it is that disc coming back even
@@ -4373,7 +4374,7 @@ export const startWatcher = (
    * empty AND the ledger was not readable does the daemon truly not
    * know, and only then must an empty answer be withheld rather
    * than published as an all-clear
-   * ([decision](docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
+   * ([decision](../../../../docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
    */
   const loadedDiscsNow = (): LoadedDiscSummary => {
     const liveBays = [...bays.values()].map((bay) => {
@@ -4447,14 +4448,15 @@ export const startWatcher = (
    * ⚠️ **The refusal is the feature.** Every candidate goes through
    * `decideTrayBayAction` exactly as it would for ⏏, so a
    * `starting`/`ripping` bay refuses the whole press — not just its
-   * own tray, because there is one power lead and one of the nine
-   * saying no is enough. Trapping a loaded disc costs a walk
-   * downstairs; cutting power mid-rip costs 90 GB and an hour, and
+   * own tray, because the command powers off the entire tower and
+   * one of the nine saying no is enough. Trapping a loaded disc costs a walk to
+   * the tower; cutting power mid-rip costs a full disc and over an
+   * hour, and
    * those two are not traded off against each other.
    *
    * Loaded-but-idle discs are WARNED about and the tower goes off
    * anyway — the owner's own call when asked
-   * ([decision](docs/decisions/2026-07-30-the-dashboard-can-switch-the-tower-off.md)).
+   * ([decision](../../../../docs/decisions/2026-07-30-the-dashboard-can-switch-the-tower-off.md)).
    */
   const runTowerPowerOff = async (params: {
     request: TrayCommandRequest
@@ -4556,7 +4558,7 @@ export const startWatcher = (
    * them go — so this drops rip-deck's record of them and lets the
    * reminder fall silent. No probe, because the thing it acts on is
    * the daemon's own state, and no bus read could add to it
-   * ([decision](docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
+   * ([decision](../../../../docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
    *
    * Two sources of that memory, cleared together:
    *
@@ -4580,7 +4582,7 @@ export const startWatcher = (
    * "clearing must never claim a disc anyone can see is gone; for
    * those the honest path stays Open trays". Nobody can see it: these
    * drives keep reporting their disc long after the tray opens
-   * ([decision](docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)),
+   * ([decision](../../../../docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)),
    * so with the tower ON — the normal case, since the reminder names
    * Open trays — every disc was a present one, `cleared` came back 0,
    * and the banner never moved no matter how many times it was
@@ -5173,7 +5175,7 @@ export const startWatcher = (
    * un-hold on this rig, because the drives keep reporting the disc
    * after the tray opens. Physically pulling the disc out was the
    * only working way to get it ripped
-   * ([decision](docs/decisions/2026-07-30-a-held-bay-is-ripped-from-the-dashboard.md)).
+   * ([decision](../../../../docs/decisions/2026-07-30-a-held-bay-is-ripped-from-the-dashboard.md)).
    *
    * ⚠️ **Everything it does is `tickNow`'s start path, in the same
    * order, with the poll loop's *reasons to decline* removed and
@@ -5232,7 +5234,7 @@ export const startWatcher = (
     // drive with an OPEN tray still reports its disc, so nothing
     // upstream can tell — and `makemkvcon` reading an open tray
     // fails in a way that looks like a bad disc
-    // ([decision](docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)).
+    // ([decision](../../../../docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)).
     // `lastTrayCommand` is the only tray knowledge there is, and a
     // held bay has usually been opened at least once by someone
     // trying to un-hold it. The three-layer settle at the top of
@@ -5335,20 +5337,20 @@ export const startWatcher = (
    *
    * ## Why the bays are moved in sequence
    *
-   * The devices share one powered USB tree. Measured on the live
-   * tower on 2026-08-29: parallel tray-close motors reset that
-   * tree, disconnected all nine drives and killed three DVD rips.
-   * A slow report is recoverable; three destroyed rips are not.
+   * The drives can share upstream USB power. On real hardware,
+   * parallel tray-close motors reset the shared bus, disconnected
+   * the drives, and killed running rips.
+   * A slow report is recoverable; destroyed rips are not.
    * The per-drive watchdog still bounds each move.
    *
    * ⚠️ **This loop is the whole of that protection now.** The same
    * repair also blocked a bulk close outright while any rip ran,
-   * and that second guard was removed on 2026-09-11
-   * ([decision](docs/decisions/2026-09-11-close-trays-closes-the-safe-bays-during-a-rip.md)):
+   * and that second guard was later removed
+   * ([decision](../../../../docs/decisions/2026-09-11-close-trays-closes-the-safe-bays-during-a-rip.md)):
    * it stopped the button working in the state the owner uses it
    * in, while serial motion was already what fixed the hardware
    * fault. Keep the `await` inside the loop. Moving these presses
-   * back into a `Promise.all` re-creates the 2026-08-29 failure
+   * back into a `Promise.all` re-creates that failure
    * exactly, and now there is nothing above it to catch that.
    */
   const runTrayCommandForRequest = async (params: {
@@ -5549,9 +5551,9 @@ export const startWatcher = (
       const base = {
         driveId,
         bay: placement.bay,
-        // Already `07 - Pioneer BDR-211M`. Re-applying the
+        // Already `07 - Example BD-X300`. Re-applying the
         // bay prefix here is what produced
-        // "06 - 06 - Pioneer BDR-211M" out loud.
+        // "06 - 06 - Example BD-X300" out loud.
         label: placement.name,
       }
 

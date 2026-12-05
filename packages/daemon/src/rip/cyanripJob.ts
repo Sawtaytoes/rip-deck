@@ -395,7 +395,7 @@ export const runCyanripJob = async (input: {
     // A wrapper (`docker exec …`, `ssh … cyanrip`) does not
     // forward signals, so killing our handle would leave a
     // cyanrip inside the container still holding the drive.
-    // Measured for the makemkvcon twin on Tower 2026-07-25.
+    // Measured for the makemkvcon twin on real hardware.
     if (input.cyanrip.wrapperArgs === null) {
       return Promise.resolve()
     }

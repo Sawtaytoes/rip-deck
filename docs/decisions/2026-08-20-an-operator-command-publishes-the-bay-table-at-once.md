@@ -35,12 +35,12 @@ dashboard, meanwhile, invalidates its `/json` query in the `finally` of the
 tray POST — so the refetch that exists *specifically* to re-aim the toggle was
 guaranteed to land before the daemon had published the thing it was fetching.
 
-Reproduced live on the tower, through the deployed dashboard:
+Reproduced on real hardware, through the deployed dashboard (illustrative excerpt):
 
 ```
 POST → {"command":"open_trays"}
-POST ← Opened 1 drive: slot 2.
-+4s   /json still: last_tray_command = "close_bay"   toggle label: "Open tray"
+POST ← Opened 1 drive: bay <n>.
+seconds later, /json still: last_tray_command = "close_bay"   toggle label: "Open tray"
 ```
 
 Press ⏏ inside that window and it sends `open_bay` at an already-open drawer —
@@ -65,8 +65,8 @@ read within one poll of a button press, so it was left on the tick.
 ## Evidence
 
 - Owner, 2026-08-20, quoted above.
-- Live reproduction against `rip-deck.example.com` through a real browser, shown
-  above.
+- Live reproduction against the production Rip Deck deployment through a real
+  browser, shown above.
 - `the watcher, feeding the store > ⚠️ serves the new tray memory with NO tick
   in between` fails with `expected null to be 'open_bay'` when the feed's
   handler is removed.

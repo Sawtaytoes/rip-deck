@@ -32,12 +32,10 @@ import { LogModal, type LogTarget } from "./LogModal"
  *
  * ## ⚠️ One column at every width, and that is not an oversight
  *
- * The fleet rule is that a list of cards is a GRID. It was
- * narrowed on 2026-08-25: an item that is a title, a summary
- * line and some chips is a READING surface and gets one column,
- * because prose is scanned DOWN a column and a grid makes the
- * eye shift in two directions
- * ([decision](docs/decisions/2026-08-25-a-text-heavy-row-list-is-one-column-narrowing-the-grid-rule.md)).
+ * The rule: a list of cards is a grid, except that a
+ * text-heavy row (a title, a summary line and some chips) gets
+ * one column, because prose is scanned down a column and a grid
+ * makes the eye shift in two directions.
  * Every row here is exactly that shape — a disc name over a date
  * over rip-deck's own sentence about what happened. There is no
  * poster and no tile for the eye to anchor on, so two columns of

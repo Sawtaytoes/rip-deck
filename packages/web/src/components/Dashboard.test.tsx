@@ -26,8 +26,8 @@ import { Dashboard } from "./Dashboard"
  * The whole page, against the real fixture scenarios.
  *
  * Deliberately NOT a fake data source: these tests exist to
- * check that the states HANDOFF §8 lists as the reason rip-deck
- * exists survive the trip through `/json`'s shape and out onto
+ * check that the states that are the reason rip-deck exists
+ * survive the trip through `/json`'s shape and out onto
  * the screen. Substituting a hand-built document here would test
  * the components against a story instead of against the fixture
  * set.
@@ -114,7 +114,7 @@ describe("nine concurrent rips", () => {
 
     // §3 + §12: the bay is its own field and the disc is the
     // headline. The card used to lead with
-    // "0N - Pioneer BDR-211M", which said the bay twice and put
+    // "0N - Example BD-X300", which said the bay twice and put
     // the drive above the disc.
     for (const bay of [1, 5, 9]) {
       expect(
@@ -280,7 +280,7 @@ describe("a quarantined drive", () => {
 
     expect(
       await screen.findByText(
-        /Pioneer BDR-211M · out of service/,
+        /Example BD-X300 · out of service/,
       ),
     ).toBeInTheDocument()
     expect(
@@ -307,7 +307,7 @@ describe("a quarantined drive", () => {
     await waitFor(() => {
       expect(
         screen.queryByText(
-          /05 - Pioneer BDR-211M · out of service/,
+          /05 - Example BD-X300 · out of service/,
         ),
       ).not.toBeInTheDocument()
     })
@@ -316,8 +316,8 @@ describe("a quarantined drive", () => {
 
 describe("discs held at startup", () => {
   /**
-   * The owner's own tower, tonight. Three Troy discs held by the
-   * fail-closed startup branch, and his instruction was
+   * Three finished discs held by the fail-closed startup
+   * branch, and the owner's instruction was
    * explicit: "Flag it in the Web UI as well."
    */
   it("flags every held bay by name, with what to do", async () => {
@@ -329,10 +329,14 @@ describe("discs held at startup", () => {
       ),
     ).toBeInTheDocument()
 
-    for (const bay of [7, 8, 9]) {
+    for (const title of [
+      "KITE - BONUS DISC",
+      "KITE - DIRECTOR'S CUT",
+      "KITE - THEATRICAL CUT",
+    ]) {
       expect(
-        screen.getByText(String(bay)),
-      ).toBeInTheDocument()
+        screen.getAllByText(new RegExp(`${title} · held`)),
+      ).not.toHaveLength(0)
     }
 
     expect(
@@ -384,7 +388,7 @@ describe("discs held at startup", () => {
    * Bannering it would put a sentence about a rip that never
    * ran above the cards, in the HARDWARE red tone, saying less
    * than the amber cards below it. Caught by screenshotting the
-   * dev server, which is the method §4 exists to record.
+   * dev server.
    */
   it("does not banner the held bays as a tower-wide fault", async () => {
     showFixture("held-at-startup")
@@ -426,7 +430,7 @@ describe("discs held at startup", () => {
     await waitFor(() => {
       expect(
         screen.queryByText(
-          /07 - Pioneer BDR-211M.*held — not ripped/,
+          /07 - Example BD-X300.*held — not ripped/,
         ),
       ).not.toBeInTheDocument()
     })
@@ -515,13 +519,11 @@ describe("a failing daemon", () => {
 })
 
 /**
- * The live rack, 2026-07-26 — and the render that made three
- * successful 225 GB backups look like a fault.
+ * The render that once made three successful backups look like
+ * a fault.
  *
- * Every assertion here is a thing the deployed 0.5.0 dashboard
- * actually did, screenshotted at
- * `__screenshots__/2026-07-26-live-dashboard-0.5.0.png`. The
- * suite was green for all of it, because the suite had no
+ * Every assertion here is a thing an earlier dashboard
+ * actually did. The suite was green for all of it, because the suite had no
  * scenario in which a COMPLETED job carried a verdict other than
  * `ok`.
  */
@@ -552,7 +554,7 @@ describe("finished rips that nothing measured", () => {
     expect(screen.getByText(/^recent$/)).toBeInTheDocument()
   })
 
-  // ⚠️ The dangerous one. On a completed 225 GB rip this invites
+  // ⚠️ The dangerous one. On a completed rip this invites
   // exactly the duplicate the bay ledger was built to prevent,
   // and it was offered on all three bays at once.
   it("offers no re-rip control at all", async () => {
@@ -605,7 +607,7 @@ describe("finished rips that nothing measured", () => {
 
     await screen.findAllByText("done")
 
-    // Every card read `disc (unknown)` on the live page. The
+    // Every card once read `disc (unknown)`. The
     // name is not recoverable on this side: `towerFeed` gives an
     // adopted bay `identity: null` and puts the real name only
     // inside the outcome's English sentence, which its own

@@ -232,8 +232,8 @@ describe("per-title completion", () => {
 })
 
 describe("crossing a stage boundary", () => {
-  // Every assertion here is a replay of what the first real
-  // Blu-ray rip actually emitted, 2026-07-25. A BD runs several
+  // Every assertion here is modeled on the shape a real Blu-ray
+  // rip emitted; the values are made up. A BD runs several
   // preliminary operations before the copy, and each drives PRGV
   // a full 0 -> max against the SAME counter the copy later
   // uses.
@@ -262,7 +262,7 @@ describe("crossing a stage boundary", () => {
   it("does not report a rising ETA on a healthy rip", () => {
     // The false alarm as it actually appeared: every printed line
     // for a full etaTrendWindowMs carried "(ETA RISING)" while
-    // the drive was doing 18 MB/s and the ETA was falling.
+    // the drive was reading at a healthy rate and the ETA was falling.
     // C6's value is that a rising ETA means something is wrong,
     // so an alarm at the head of every rip is worse than none.
     const after = feed(throughPreamble(), [

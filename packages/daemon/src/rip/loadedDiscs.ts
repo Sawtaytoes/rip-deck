@@ -5,15 +5,14 @@ import { formatBayList } from "./trayCommand.ts"
  *
  * ## Why this is its own fact
  *
- * The owner, 2026-07-30, having powered the tower off from his
- * phone while a rip finished without him:
+ * The owner, having powered the tower off from his phone while a
+ * rip finished without him:
  *
  * > *"The UI can note that something was in a tray when you power
  * > it off. It doesn't today. … It'd be good to know in the UI or
  * > through a Home Assistant automation as a reminder to take out
  * > the disc. Kinda like taking out the trash or there's a leak.
- * > It's something I need to do eventually but wasn't at home to
- * > do it."*
+ * > It's something I need to do eventually."*
  *
  * That is a **chore**, not an alert: nothing is wrong, nothing is
  * urgent, and it stays true until a human walks over to the rack.
@@ -48,7 +47,7 @@ import { formatBayList } from "./trayCommand.ts"
  * rip-deck's OWN disk state, computed the same on the dashboard and
  * on the wire, and it no longer depends on the broker's retained
  * copy to survive
- * ([decision](docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
+ * ([decision](../../../../docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
  *
  * The MQTT payload stays **retained**, but as a mirror rather than
  * the system of record: it lets Home Assistant read the last value
@@ -126,7 +125,7 @@ export type LoadedDiscSummary = {
    *
    * This is the disk-first correction to the old rule: the source
    * of truth is rip-deck's own ledger, not the broker's retained
-   * copy ([decision](docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
+   * copy ([decision](../../../../docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
    */
   isBlind: boolean
 }
@@ -148,9 +147,9 @@ export const EMPTY_LOADED_DISCS: LoadedDiscSummary = {
  *
  * It names the SLOTS and not the drive models, for the same reason
  * `spoken_message` does
- * ([decision](docs/decisions/2026-07-30-spoken-and-written-messages-are-separate-fields.md)):
+ * ([decision](../../../../docs/decisions/2026-07-30-spoken-and-written-messages-are-separate-fields.md)):
  * the bay is the number written on the rack, and it is what he
- * will be looking at when he finally walks down there.
+ * will be looking at when he finally gets to the tower.
  *
  * It also says what to DO, and that changes with the tower's power:
  * a live tower is one button away from open trays, a dark one is
@@ -271,7 +270,7 @@ export type LedgerLoadedRecord = {
  * discs still in their trays. The old design papered over this
  * with the broker's retained copy; this rebuilds the fact from
  * rip-deck's own ledger instead
- * ([decision](docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
+ * ([decision](../../../../docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
  *
  * ## ⚠️ These are display facts, never rip inputs
  *
@@ -367,7 +366,7 @@ export const shouldPublishLoadedDiscs = (
  * somebody, not to compose the reminder out of a bay array in
  * Jinja — that is the same split `spoken_message` settled for the
  * announcement
- * ([decision](docs/decisions/2026-07-30-spoken-and-written-messages-are-separate-fields.md)).
+ * ([decision](../../../../docs/decisions/2026-07-30-spoken-and-written-messages-are-separate-fields.md)).
  */
 export type LoadedDiscsPayload = {
   count: number

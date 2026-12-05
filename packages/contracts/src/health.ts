@@ -396,8 +396,8 @@ export type LivenessKindLabel =
  * the deltas derived from them, MakeMKV's parallel view, and the
  * loop's own health — rather than reduced to the handful of
  * numbers today's engine happens to read. Reducing early is what
- * forces a re-rip later, and a re-rip costs 25 minutes and a
- * disc that may no longer be in the house.
+ * forces a re-rip later, and a re-rip costs a long rip and a
+ * disc that may no longer be at hand.
  *
  * Three deliberate properties:
  *
@@ -556,14 +556,14 @@ export type HealthError = {
  * One unbroken run of samples whose ETA was rising.
  *
  * This exists to settle an open design question WITH DATA
- * rather than by opinion. On a perfectly healthy Blu-ray, 49 of
- * 722 progress lines reported a rising ETA — every one of them
- * inside the first 13%, while the drive genuinely slowed from
- * 22.7 to 15.5 MB/s. The ETA really was rising, so the trend
- * detector is correct; what is wrong is treating "rising" as an
- * alarm, because normal intra-disc read-speed variation trips it
- * on every disc, and an alarm that fires 49 times on a healthy
- * rip is not an alarm.
+ * rather than by opinion. On a perfectly healthy Blu-ray, a
+ * minority of progress lines reported a rising ETA — every one
+ * of them early in the rip, while the drive genuinely slowed.
+ * The ETA really was rising, so the trend detector is correct;
+ * what is wrong is treating "rising" as an alarm, because normal
+ * intra-disc read-speed variation trips it on every disc, and an
+ * alarm that fires dozens of times on a healthy rip is not an
+ * alarm.
  *
  * The candidate answers are: no alarm at all, an alarm on a rise
  * SUSTAINED beyond some duration, or an alarm on throughput
@@ -599,8 +599,8 @@ export type EtaRisingRun = {
  * mistake that produced the false ETA alarm: "Decrypting" and
  * "Copying file" are different physical activities against the
  * same counter. Split by stage, a query can compare like with
- * like — and the preamble's measured ~25 s cost stops being
- * folded into the copy stage's rate.
+ * like — and the preamble's cost stops being folded into the
+ * copy stage's rate.
  */
 export type StageFeature = {
   label: string
@@ -632,7 +632,7 @@ export type DisconnectPeer = {
    * bus and once on the SuperSpeed bus, so two drives in one
    * physical hub can have unrelated port paths. Each hub whose
    * companion the kernel's `peer` links confirm is named by both
-   * paths, sorted and joined with "/" (`1-5.2/2-5.2`); any other
+   * paths, sorted and joined with "/" (`1-9.2/2-9.2`); any other
    * hub keeps its own path. Absent when it was not read, and then
    * the port path's own hub chain is used.
    */
@@ -690,7 +690,7 @@ export type JobFeatureOutcome = {
  * are the raw evidence; this is the row you actually GROUP BY,
  * and it is deliberately wide, because the cost of an extra
  * column is bytes and the cost of a missing one is another disc
- * and another 25 minutes.
+ * and another full rip.
  *
  * Each family of fields answers a threshold that is currently
  * invented:

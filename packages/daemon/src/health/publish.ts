@@ -140,7 +140,7 @@ export const resetHealthGate = (): void => {
  * thresholds behind every verdict are still the invented ones.
  * That is tolerable for something shown on a card next to the
  * word "suspected". It is not tolerable for something that wakes
- * the house at 2am, and `isAnnounceable` — the only thing
+ * someone at 2am, and `isAnnounceable` — the only thing
  * standing between a verdict and MQTT — asks for exactly one
  * property: `confirmed`.
  *

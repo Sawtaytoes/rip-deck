@@ -64,11 +64,11 @@ describe("LeftoverRips", () => {
           Promise.resolve([
             buildLeftover(),
             buildLeftover({
-              path: "/media/Disc-Rips/Ivanhoe (rip-deck-duplicate-01234567)",
-              name: "Ivanhoe (rip-deck-duplicate-01234567)",
+              path: "/media/Disc-Rips/Larkham (rip-deck-duplicate-01234567)",
+              name: "Larkham (rip-deck-duplicate-01234567)",
               kind: "duplicate",
-              occupied_name: "Ivanhoe",
-              size_bytes: 22_400_000_000,
+              occupied_name: "Larkham",
+              size_bytes: 22_000_000_000,
               disc_structure: "BDMV",
               detail: "A FINISHED rip that landed beside…",
               is_safe_to_delete: false,
@@ -92,7 +92,7 @@ describe("LeftoverRips", () => {
     // 0 bytes reads as "empty", never "0.0 GB" — that exact
     // number is the MSG:5068 signature an operator acts on.
     expect(screen.getByText("empty")).toBeInTheDocument()
-    expect(screen.getByText("22.4 GB")).toBeInTheDocument()
+    expect(screen.getByText("22.0 GB")).toBeInTheDocument()
   })
 
   /**
@@ -116,12 +116,12 @@ describe("LeftoverRips", () => {
             buildLeftover({
               detail:
                 "A rip is writing into this folder right now — " +
-                "job 4d37d72e is live.",
+                "job 40000007 is live.",
               is_locked: true,
               is_safe_to_delete: false,
               lock_reason:
                 "a rip is writing into this folder right now",
-              size_bytes: 31_900_000_000,
+              size_bytes: 30_000_000_000,
             }),
           ]),
         renameLeftover,
@@ -260,11 +260,12 @@ describe("LeftoverRips", () => {
         fetchLeftovers: () =>
           Promise.resolve([
             buildLeftover({
-              path: "/media/Disc-Rips/TMNT - DVD (rip-deck-duplicate-68fa9004).iso",
-              name: "TMNT - DVD (rip-deck-duplicate-68fa9004).iso",
+              path: "/media/Disc-Rips/Sample Cartoon Hero Squadron - DVD (rip-deck-duplicate-60000008).iso",
+              name: "Sample Cartoon Hero Squadron - DVD (rip-deck-duplicate-60000008).iso",
               kind: "duplicate",
-              occupied_name: "TMNT - DVD.iso",
-              size_bytes: 8_203_894_784,
+              occupied_name:
+                "Sample Cartoon Hero Squadron - DVD.iso",
+              size_bytes: 8_000_000_000,
               disc_structure: "ISO",
               detail: "A FINISHED rip that landed beside…",
               is_safe_to_delete: false,
@@ -279,14 +280,14 @@ describe("LeftoverRips", () => {
 
     expect(
       screen.getByRole("textbox", { name: /New name/ }),
-    ).toHaveValue("TMNT - DVD.iso")
+    ).toHaveValue("Sample Cartoon Hero Squadron - DVD.iso")
   })
 
   it("sends the daemon exactly the name that was typed", async () => {
     const renameLeftover = vi.fn(() =>
       Promise.resolve({
         ok: true,
-        msg: "Renamed to TMNT Season 4 Disc 2 - DVD.iso.",
+        msg: "Renamed to Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD.iso.",
         leftovers: [],
       }),
     )
@@ -310,7 +311,7 @@ describe("LeftoverRips", () => {
     await userEvent.clear(field)
     await userEvent.type(
       field,
-      "TMNT Season 4 Disc 2 - DVD",
+      "Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
     )
     await userEvent.click(
       screen.getByRole("button", { name: "Save name" }),
@@ -318,7 +319,8 @@ describe("LeftoverRips", () => {
 
     await waitFor(() => {
       expect(renameLeftover).toHaveBeenCalledWith({
-        newName: "TMNT Season 4 Disc 2 - DVD",
+        newName:
+          "Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
         path: "/media/Disc-Rips/.rip-deck-incomplete-abc-123",
       })
     })
@@ -336,7 +338,7 @@ describe("LeftoverRips", () => {
         renameLeftover: () =>
           Promise.resolve({
             ok: false,
-            msg: 'Refused to rename: "TMNT - DVD.iso" is already taken.',
+            msg: 'Refused to rename: "Sample Cartoon Hero Squadron - DVD.iso" is already taken.',
             leftovers: [buildLeftover()],
           }),
       }),
@@ -351,7 +353,7 @@ describe("LeftoverRips", () => {
 
     expect(
       await screen.findByText(
-        'Refused to rename: "TMNT - DVD.iso" is already taken.',
+        'Refused to rename: "Sample Cartoon Hero Squadron - DVD.iso" is already taken.',
       ),
     ).toBeInTheDocument()
 

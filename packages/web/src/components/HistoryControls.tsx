@@ -52,10 +52,9 @@ import type { HistoryFilters } from "../types"
  * ## ⚠️ No native `<select>` anywhere here
  *
  * The outcome filter is a `SegmentedControl` — three mutually
- * exclusive words, all worth seeing at once. A native `<select>`
- * paints as the OS widget on Windows and is deprecated
- * fleet-wide
- * ([decision](docs/decisions/2026-08-20-listbox-is-the-picker-in-every-owned-app-and-native-select-is-a-hatch-we-have-never-needed.md));
+ * exclusive words, all worth seeing at once. The rule: use a
+ * listbox picker, never a native `<select>`, because a native
+ * `<select>` paints as the OS widget on Windows;
  * a `Picker` would be right for a long list and is the wrong
  * shape for three.
  */

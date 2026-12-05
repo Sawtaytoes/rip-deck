@@ -17,7 +17,7 @@ import {
  * tested, in `rip/watcher.ts` and `rip/governor.ts`.
  *
  * And the API bind, because a rip must never depend on the API
- * being up. That is the same rule `docs/mqtt.md` states for the
+ * being up. That is the same rule `mqtt/watchMqtt.ts` states for the
  * broker, and the failure path is the half nobody exercises by
  * hand.
  *

@@ -103,7 +103,7 @@ jobs:
   # repo supplies the shots, reg-suit compares them against the
   # baseline in this repo's bucket and posts a `vrt` status plus one
   # pull-request comment. The fork guard lives inside the shared
-  # workflow — this repo is public and the runner is on the LAN.
+  # workflow — this repo is public and the runner is self-hosted.
   #
   # Two sources, into one directory:
   #   storybook/  every story, dark and light.

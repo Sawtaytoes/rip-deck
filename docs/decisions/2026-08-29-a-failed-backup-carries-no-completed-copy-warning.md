@@ -41,10 +41,9 @@ that is absent.
 
 ## Evidence
 
-- Slot 4 job `d5234bea-77ef-4a15-b82a-34aaffd0e164`: one read error at byte
-  826540032, `Backup failed` twice, zero output, yet the UI asserted a verified
+- One job: a single read error, `Backup failed` twice, zero output, yet the UI asserted a verified
   copy and `Slow but reading cleanly`.
-- Slots 1–3 reproduced the same contradiction after the USB reset.
+- Other bays reproduced the same contradiction after the USB reset.
 - Regression tests assert empty warnings on failed structural output and on an
   explicit MakeMKV failure, plus a `disc_read_error` verdict for one offset even
   when throughput is zero.

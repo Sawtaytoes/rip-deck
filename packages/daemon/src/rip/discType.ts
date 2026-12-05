@@ -16,7 +16,7 @@ import {
  * AUDIO CD goes to cyanrip and a DATA CD-ROM goes to ddrescue
  * (requirement A4), because neither of the other two tools can
  * read one. That branch was a refusal until 2026-09-15
- * ([decision](../../../docs/decisions/2026-09-15-a-data-disc-is-imaged-with-ddrescue-and-an-image-is-judged-by-its-mapfile.md)).
+ * ([decision](../../../../docs/decisions/2026-09-15-a-data-disc-is-imaged-with-ddrescue-and-an-image-is-judged-by-its-mapfile.md)).
  *
  * The hard part is not the fork, it is deciding which side of it
  * a disc is on WITHOUT guessing — because the two mistakes are
@@ -66,10 +66,11 @@ import {
  * ## The rule that keeps the new path safe
  *
  * **cyanrip is never chosen on capacity alone.** The MakeMKV
- * path has two real Blu-ray rips behind it; the cyanrip path has
- * zero, and nothing in this repo has ever seen an audio CD in
- * this rig. So the new branch demands POSITIVE evidence — udev
- * counting audio tracks — and a CD-sized disc with no udev
+ * path has real Blu-ray rips behind it; the cyanrip path had
+ * none when this was written, and nothing in this repo had seen
+ * an audio CD on real hardware. So the new branch demands
+ * POSITIVE evidence — udev counting audio tracks — and a
+ * CD-sized disc with no udev
  * record goes to needs-attention instead. That is fail-closed in
  * the direction that costs an operator one click, rather than
  * fail-open in the direction that produces a wrong rip.
@@ -80,7 +81,7 @@ import {
  *
  * Deliberately not "backup" vs "flac": the mode is a property of
  * the tool, and conflating the two is what let a `mkv`-mode
- * success test fail a perfect `backup` (HANDOFF §2.3).
+ * success test fail a perfect `backup`.
  */
 export type RipperKind = "makemkv" | "cyanrip" | "ddrescue"
 
@@ -153,16 +154,16 @@ export type UdevMedia = {
    * Whether `cdrom_id` recorded ANY `ID_CDROM_MEDIA*` property.
    *
    * ⚠️ This is not the same question as `hasMedia`, and treating
-   * it as the same is what put four bays into needs-attention on
-   * 2026-08-27. `cdrom_id` emits **nothing** media-related when
+   * it as the same is what once put several bays into
+   * needs-attention. `cdrom_id` emits **nothing** media-related when
    * it cannot describe the medium — there is no
    * `ID_CDROM_MEDIA=0` to find — so an absent property means
    * either "the tray is empty" or "the probe never got an
    * answer", and only the capacity can tell those apart.
    *
-   * On this rig the second case is routine: the four MT1959
-   * drives time out for 30 s reading a dual-layer DVD's
-   * lead-out, `cdrom_id` gives up, and the record is left
+   * On real hardware the second case is routine: drives with
+   * one drive chipset time out for 30 s reading a dual-layer
+   * DVD's lead-out, `cdrom_id` gives up, and the record is left
    * carrying only the DRIVE's capabilities.
    */
   hasMediaEvidence: boolean
@@ -224,9 +225,8 @@ export const parseUdevDatabaseRecord = (
  * which is not the same as evidence of an empty tray.
  *
  * ⚠️ **The `ID_CDROM_*` properties without `MEDIA` describe the
- * DRIVE, not the disc.** Every unit in this tower is a Blu-ray
- * writer, so all nine permanently report `ID_CDROM_BD=1`,
- * `ID_CDROM_DVD=1` and `ID_CDROM_CD=1` no matter what is
+ * DRIVE, not the disc.** A Blu-ray writer permanently reports
+ * `ID_CDROM_BD=1`, `ID_CDROM_DVD=1` and `ID_CDROM_CD=1` no matter what is
  * inserted — or whether anything is. Matching those would type
  * every disc in the rack as a UHD BD. Only `ID_CDROM_MEDIA_*` is
  * about the medium.
@@ -265,14 +265,14 @@ export const readUdevMedia = (
  *
  * ⚠️ That is the entire point, and it is not a micro-optimisation.
  * Reading the name with `makemkvcon` had two failure modes on
- * this rig, both hit on 2026-08-26 with eight DVDs loaded:
+ * real hardware, both hit with several DVDs loaded:
  *
  *  1. **`--noscan` does not stop the scan.** A scoped
  *     `info dev:/dev/srN` still reports
  *     `PRGT:5018 "Scanning CD-ROM devices"` and walks the whole
  *     bus, so ONE wedged drive delays the identify of every
  *     healthy bay. `backup` was already known to ignore
- *     `--noscan` (2026-07-25); `info` does too, and the comment
+ *     `--noscan`; `info` does too, and the comment
  *     in `identifyDisc.ts` claiming otherwise was wrong.
  *  2. **It outran the 120 s timeout**, so every disc in the rack
  *     came back nameless and asked the owner to type a title for
@@ -285,10 +285,10 @@ export const readUdevMedia = (
  * at all.
  *
  * `ID_FS_LABEL` rather than `ID_FS_VOLUME_ID`: the latter is the
- * ISO9660 field and is capped at 32 characters, so on the tower's
- * own discs it truncates
- * `Teenage_Mutant_Ninja_Turtles_V7_Disc_2` to
- * `Teenage_Mutant_Ninja_Turtles_V`. `ID_FS_LABEL` comes from UDF
+ * ISO9660 field and is capped at 32 characters, so (for example,
+ * with a sanitized label) it truncates
+ * `Sample_Cartoon_Hero_Squadron_V2_Disc_2` to
+ * `Sample_Cartoon_Hero_Squadron_V2_`. `ID_FS_LABEL` comes from UDF
  * and carries the whole thing. Not `ID_FS_LABEL_ENC` either —
  * that is the escaped form, for building device paths.
  */
@@ -373,7 +373,7 @@ const readCount = (
  *
  * Pure because every interesting case here is one we cannot
  * reproduce on demand — a blank disc, a CD Extra, a stale udev
- * record — and the tower is off. Keeping the decision separate
+ * record. Keeping the decision separate
  * from the two file reads is what makes those cases testable at
  * all.
  *
@@ -433,8 +433,8 @@ export const decideDiscType = (input: {
 
     // sysfs is showing a real capacity, so something IS in the
     // bay. Two different states hide behind "udev did not say
-    // there is media", and collapsing them is what held bays
-    // 1-4 on 2026-08-27:
+    // there is media", and collapsing them is what once held
+    // several bays:
     //
     //  - `cdrom_id` recorded media facts and they say the tray
     //    is empty. That is a real contradiction — one of the two
@@ -550,7 +550,7 @@ export const decideDiscType = (input: {
     // Capacity has to agree that this is video-disc sized. A
     // DVD or BD reading as CD-sized means the size attribute is
     // stale or the disc is unreadable; either way, starting a
-    // 90 GB-shaped rip against it is not the answer.
+    // full-disc-shaped rip against it is not the answer.
     if (discType === "none" || discType === "cd") {
       return attention(
         "conflicting_evidence",

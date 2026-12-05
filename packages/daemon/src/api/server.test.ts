@@ -108,10 +108,10 @@ const startServer = async ({
 
   store.setBay({
     bay: createBaySnapshot({
-      driveId: "usb-2-1-1-2-4-4-2",
-      label: "02 - Pioneer BDR-211M",
+      driveId: "usb-7-4-3-4-6-5-2",
+      label: "02 - Example BD-X300",
       bay: 2,
-      devPath: "/dev/sr7",
+      devPath: "/dev/sr1",
     }),
   })
 
@@ -167,8 +167,8 @@ describe("the API server", () => {
 
     store.setBay({
       bay: createBaySnapshot({
-        driveId: "usb-2-1-1-2-4-4-3",
-        label: "03 - Pioneer BDR-211M",
+        driveId: "usb-7-4-3-4-6-5-3",
+        label: "03 - Example BD-X300",
         bay: 3,
       }),
     })
@@ -183,9 +183,9 @@ describe("the API server", () => {
   it("answers a health check under both names", async () => {
     // `/health` is the name — the owner asked what the `z` was
     // for and there is no answer that is not "Kubernetes", which
-    // this is not on. `/healthz` stays because the Homepage
-    // tile's siteMonitor points at it and a rename would take
-    // the tile red for a reason that has nothing to do with the
+    // this is not on. `/healthz` stays because an external
+    // monitor may point at it and a rename would turn that
+    // monitor red for a reason that has nothing to do with the
     // tower.
     const { port } = await startServer()
 
@@ -333,20 +333,20 @@ describe("the port", () => {
 const buildBayState = (
   overrides: Partial<BayState> = {},
 ): BayState => ({
-  driveId: "usb-2-1-1-2-4-4-2",
+  driveId: "usb-7-4-3-4-6-5-2",
   phase: "done",
   sizeSectors: 24_000_000,
   outcome: {
     kind: "completed",
-    detail: "/media/Disc-Rips/Ivanhoe",
+    detail: "/media/Disc-Rips/Larkham",
   },
   // Both are ledger fields now rather than prose in `detail`
   // (unit B), and both are required on `BayState` — so a
   // partial-override helper has to spell them out or every
   // caller silently drops to `undefined`.
-  discName: "IVANHOE",
+  discName: "LARKHAM",
   discType: "bluray",
-  destinationPath: "/media/Disc-Rips/Ivanhoe",
+  destinationPath: "/media/Disc-Rips/Larkham",
   isAdopted: false,
   latchedAtMs: NOW_MS - 60_000,
   jobUuid: JOB_UUID,
@@ -386,7 +386,7 @@ const createRealDecisionRunner =
           {
             driveId: bay.driveId,
             bay: 4,
-            label: "04 - Pioneer BDR-211M",
+            label: "04 - Example BD-X300",
             resultKind:
               decision.action === "open"
                 ? "opened"
@@ -451,7 +451,7 @@ describe("POST /api/tray", () => {
 
   it("⚠️ REFUSES a ripping bay, in the daemon", async () => {
     // The one rule that outranks the feature. Opening a tray
-    // mid-rip destroys 90 GB and an hour, so the refusal is the
+    // mid-rip destroys the copy and the time it took, so the refusal is the
     // FIRST branch of `decideTrayBayAction` and the HTTP path
     // goes through it — a dashboard bug cannot route around it,
     // because the dashboard never decides.
@@ -476,7 +476,7 @@ describe("POST /api/tray", () => {
     expect(payload.counts.refused).toBe(1)
     expect(payload.bays[0].result).toBe("refused_ripping")
     // Loud, not silent: the refusal is the first sentence, and
-    // it is the sentence a house speaker reads out.
+    // it is the sentence a speaker reads out.
     expect(payload.message).toContain("Refused")
     expect(payload.bays[0].detail).toContain("REFUSED")
   })

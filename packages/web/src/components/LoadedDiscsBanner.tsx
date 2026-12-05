@@ -6,15 +6,13 @@ import type { LoadedDiscsView } from "../types"
 /**
  * "There are still discs in the tower" — a chore, not an alert.
  *
- * The owner, 2026-07-30, after powering the tower off from his
- * phone while a rip finished without him:
+ * The owner asked for this after powering the tower off while a
+ * rip finished:
  *
  * > *"The UI can note that something was in a tray when you power
  * > it off. It doesn't today. … It'd be good to know in the UI or
  * > through a Home Assistant automation as a reminder to take out
- * > the disc. Kinda like taking out the trash or there's a leak.
- * > It's something I need to do eventually but wasn't at home to
- * > do it."*
+ * > the disc."*
  *
  * ## Why it is `info` and not `warning`
  *
@@ -61,7 +59,7 @@ export function LoadedDiscsBanner({
   if (loaded === undefined || loaded.count === 0)
     return null
 
-  // Named discs first: "TROY - BONUS DISC in bay 7" is what he
+  // Named discs first: "KITE - BONUS DISC in bay 7" is what he
   // is actually going to go and pick up. A bay with no name still
   // earns its bay — dropping it would make the list disagree
   // with the count in the sentence above it.

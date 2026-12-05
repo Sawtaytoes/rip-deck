@@ -18,8 +18,8 @@ import { parseProcCmdline } from "./orphan.ts"
  * drives concurrently, so at any instant there can legitimately
  * be nine `.rip-deck-incomplete-<uuid>` directories being written
  * to right now. A reaper that matched on the name alone would
- * therefore delete, with equal enthusiasm, an in-flight 90 GB
- * UHD rip and the evidence the owner deliberately kept.
+ * therefore delete, with equal enthusiasm, an in-flight
+ * full-disc UHD rip and the evidence the owner deliberately kept.
  *
  * So the question this file answers is never "does this look
  * incomplete" — every candidate does, that is what the prefix

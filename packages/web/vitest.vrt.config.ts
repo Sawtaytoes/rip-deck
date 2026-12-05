@@ -42,10 +42,10 @@ interface SharedMemoryModule {
 /**
  * Where Chromium keeps its shared memory. Playwright's default launch flag,
  * `--disable-dev-shm-usage`, puts it in deleted files under `/tmp`, which on
- * the VRT runner is the container's overlay on a ZFS pool, so every frame
- * was written to disk. The shared workflow's tools (`$VRT_TOOLS`) have a
+ * a container runner can be an overlay filesystem, so every frame is
+ * written to disk. The shared workflow's tools (`$VRT_TOOLS`) have a
  * `sharedMemory.js` that drops the flag when `/dev/shm` has at least
- * 512 MiB free (the runner has a 2 GiB tmpfs) and says which one it chose;
+ * 512 MiB free and says which one it chose;
  * the pixels do not change. Outside CI, Playwright's default stays.
  */
 const chooseVrtSharedMemory = async (): Promise<

@@ -10,14 +10,9 @@ import { httpDataSource } from "./httpDataSource"
  * The one place this package touches the network, tested with a
  * stubbed `fetch` rather than MSW.
  *
- * The owner asked for MSW, and HANDOFF §8 records what an audit
- * of the house found: mux-magic's "dry-run mode" is a
- * server-side `?fake=` in its Hono API, its Storybook mocks are
- * a Vite middleware written to REPLACE the service worker, and
- * its node harness calls `setupServer` with an empty handler
- * list. The only working MSW here is castkit's, and it is
- * WebSocket-only. Adopting it in `rip-deck` would be introducing
- * it, not following a precedent.
+ * The owner asked for MSW, but there was no working MSW setup
+ * to follow. Adopting it in `rip-deck` would be introducing it,
+ * not following a precedent.
  *
  * It is not introduced, for one reason that is about this app
  * rather than about MSW: the thing worth mocking is a DATA
@@ -156,7 +151,7 @@ describe("fetchLog", () => {
   })
 })
 
-const DRIVE_ID = "usb-2-1-1-2-4-4-7"
+const DRIVE_ID = "usb-7-4-3-4-6-5-7"
 
 /** A `resp/drive` report with one bay in it. */
 const buildReport = (
@@ -180,7 +175,7 @@ const buildReport = (
     {
       drive_id: DRIVE_ID,
       bay: 7,
-      label: "07 - Pioneer BDR-211M",
+      label: "07 - Example BD-X300",
       result: "opened",
       detail: "the tray is open",
       ...bay,
@@ -202,7 +197,7 @@ describe("runBayAction", () => {
     })
 
     const result = await httpDataSource.runBayAction({
-      driveId: "usb-2-1-1-2-4-4-5",
+      driveId: "usb-7-4-3-4-6-5-5",
       action: "cancel",
     })
 
@@ -211,7 +206,7 @@ describe("runBayAction", () => {
       {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: '{"action":"cancel","drive_id":"usb-2-1-1-2-4-4-5"}',
+        body: '{"action":"cancel","drive_id":"usb-7-4-3-4-6-5-5"}',
       },
     )
     expect(result).toEqual({
@@ -329,7 +324,7 @@ describe("runTrayCommand", () => {
     await httpDataSource.runTrayCommand({
       command: "rip_bay",
       driveId: DRIVE_ID,
-      name: "Soylent Green - UHD",
+      name: "Amber Harvest - UHD",
     })
 
     expect(fetchMock).toHaveBeenLastCalledWith(
@@ -338,7 +333,7 @@ describe("runTrayCommand", () => {
         body: JSON.stringify({
           command: "rip_bay",
           drive_id: DRIVE_ID,
-          name: "Soylent Green - UHD",
+          name: "Amber Harvest - UHD",
         }),
       }),
     )

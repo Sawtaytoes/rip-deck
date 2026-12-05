@@ -28,5 +28,5 @@ stored history during the naming change.
 ## Evidence
 
 The owner said, “we should update Rip-Deck to use ‘bay’ internally and not
-‘slot’ as well. A drive in a bay may have multiple slots as well.” Chat
-`8bc6a61a-d5fd-4ddf-ae9c-87bad41af49f`, 2026-09-29.
+‘slot’ as well. A drive in a bay may have multiple slots as well.” Owner
+chat, 2026-09-29.

@@ -3,6 +3,8 @@
 Status: Accepted
 Date: 2026-07-30
 Type: code / UX
+Supersedes: —
+Superseded by: —
 
 ## Decision
 
@@ -29,7 +31,7 @@ for a while:
 
 ## Context
 
-The owner, looking at slot 9 on the live dashboard 2026-07-30:
+The owner, looking at a held bay on the live dashboard 2026-07-30:
 
 > *"It's waiting on me, but what am I supposed to do? Is there an input to fix
 > the name? I don't have a way to do anything actionable other than eject.
@@ -40,20 +42,20 @@ Three things were true at once, and each made the others worse:
 1. **The card's instruction was a CLI command the dashboard cannot run.** It
    printed `rip-deck rip --slot N --name "…"` — with backticks — to an operator
    holding a tablet.
-2. **Its only control does not un-hold on this rig.** ⏏ opens the tray, but the
-   Tower drives **keep reporting the disc**
+2. **Its only control does not un-hold on this rig.** ⏏ opens the tray, but these
+   drives **keep reporting the disc**
    ([decision](2026-07-27-tray-memory-beats-disc-presence.md)), so the bay never
    reads empty, `rearmEmptyObservations` never fires, and nothing re-arms.
-   Verified live 2026-07-30: open slot 9, wait 20 s, `disc_size_sectors`
+   Verified on real hardware: open the bay, wait, and `disc_size_sectors` is
    unchanged, still `needs_attention`. The one working un-hold was **physically
    pulling the disc out**.
 3. **The disc was usually rippable anyway.** The one that produced this
-   complaint had a perfectly readable label — `CINFO:2 "SOYLENT GREEN - UHD"`.
+   complaint had a perfectly readable label — `CINFO:2 "<label>"`.
    Its hold was a transient identify race, since fixed
    ([decision](2026-07-30-identify-retries-until-the-disc-is-read-not-until-a-drive-answers.md)).
    So the operator was told to hand-type a name the drive can read on its own.
 
-The tempting non-fix — *"just run `rip-deck rip --slot 9` for him"* — is worse
+The tempting non-fix — *"just run `rip-deck rip --slot N` for him"* — is worse
 than doing nothing, and this was tried and reverted in the session before this
 one. That CLI path is out-of-band from `watch`: it moves bytes but publishes
 **nothing** — no dashboard tile, no MQTT, no verdict — and while it runs the
@@ -65,10 +67,9 @@ ripping drive.
 **Because the guards that hold a bay are guards on the POLL LOOP, and a person
 pressing Rip is not the poll loop.** The latch, the fingerprint and the start
 counter all exist to stop rip-deck re-ripping a disc *nobody asked about* — a
-duplicate 90 GB backup costs hours. A human pressing a button on a card that
+duplicate full-disc backup costs hours. A human pressing a button on a card that
 says "held" *is* the ask. Refusing him on those grounds is how a safety rule
-becomes a capability ban, which is a mistake this project has now made four times
-(`docs/HANDOFF-stage7-ui-and-naming.md` §2).
+becomes a capability ban, which is a mistake this project has now made four times.
 
 **Because an operator-supplied name is not an invented name.** Requirement B3
 forbids *rip-deck* inventing a name when it could not read one, because an
@@ -98,14 +99,14 @@ the spin-up.
 
 ## Evidence
 
-Owner, 2026-07-30 (`docs/held-disc-ux-and-spoken-message-gaps.md`):
+Owner, 2026-07-30:
 
 > *"It's waiting on me, but what am I supposed to do? Is there an input to fix
 > the name? I don't have a way to do anything actionable other than eject.
 > Horrible user experience."*
 
-Measured on the live tower, 2026-07-30: slot 9 opened, 20 s later
-`disc_size_sectors` unchanged and the bay still `needs_attention` — the tray
+Measured on real hardware: after a tray cycle, `disc_size_sectors` was
+unchanged and the bay still `needs_attention` — the tray
 cycle un-holds nothing here.
 
 1232 tests green (21 new). The load-bearing ones:
@@ -124,4 +125,4 @@ cycle un-holds nothing here.
   as a name; the box prefills from the disc's own label; a started rip is not
   rendered as trouble.
 - Exercised in the browser against `?fake=held-at-startup`: type a name, press,
-  and the card answers `ripping as "Soylent Green - UHD"`.
+  and the card answers `ripping as "<label>"`.

@@ -97,12 +97,12 @@ describe("buildLivenessAlertPayload", () => {
 
     const payload = buildLivenessAlertPayload({
       liveness,
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
       bay: 7,
     })
 
     expect(payload.message).toBe(liveness.reason)
-    expect(payload.drive).toBe("07 - Pioneer BDR-211M")
+    expect(payload.drive).toBe("07 - Example BD-X300")
     expect(payload.bay).toBe(7)
   })
 
@@ -113,7 +113,7 @@ describe("buildLivenessAlertPayload", () => {
     // announce.
     const payload = buildLivenessAlertPayload({
       liveness: hung(),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
       bay: 7,
     })
 
@@ -124,7 +124,7 @@ describe("buildLivenessAlertPayload", () => {
   it("points at the drive when nothing comes back at all", () => {
     const payload = buildLivenessAlertPayload({
       liveness: silent(),
-      driveLabel: "07 - Pioneer BDR-211M",
+      driveLabel: "07 - Example BD-X300",
       bay: 7,
     })
 
