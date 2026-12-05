@@ -42,8 +42,8 @@ held bays.
 The bus was flapping because the shared upstream cable did not have enough
 power. This is the tower's known single point of failure: when the shared
 upstream power is short, the whole bank drops
-([decision](2026-07-24-active-usb-extension-aux-power-explains-the-wedge.md)).
-`error -71` is that undervoltage.
+([decision](2026-07-24-a-usb-cable-fault-explains-the-wedge.md)).
+`error -71` is that power shortfall.
 
 ## Why
 

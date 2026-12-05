@@ -8,11 +8,11 @@ Rip Deck uses the drive firmware serial as canonical identity. The USB port path
 
 ## USB topology
 
-One shared upstream hub can appear in sysfs as more than one tier of hubs. The tiers can be chips inside one device, not several physical hubs.
+A USB hub can appear in sysfs as more than one tier of hubs. The tiers can be chips inside one device, not several physical hubs.
 
-Keep the shared upstream hub or cable powered. An undervolted hub or repeater can disconnect the complete drive bank.
+Keep the shared upstream USB link powered. An underpowered link can disconnect the complete drive bank.
 
-Bulk tray operations move one motor at a time. Simultaneous motor load on a shared powered hub has disconnected the complete bus during active rips.
+Bulk tray operations move one motor at a time. Simultaneous motor load on a shared upstream USB link has disconnected the complete bus during active rips.
 
 ### When the whole drive bank drops
 

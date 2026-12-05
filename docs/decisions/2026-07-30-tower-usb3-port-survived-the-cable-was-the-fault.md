@@ -5,7 +5,7 @@ Date: 2026-07-30
 Type: hardware / diagnosis
 Supersedes: the "still open" question in an earlier USB power incident note (not in this repository)
 Superseded by: —
-Refines: `docs/decisions/2026-07-24-active-usb-extension-aux-power-explains-the-wedge.md`
+Refines: `docs/decisions/2026-07-24-a-usb-cable-fault-explains-the-wedge.md`
 
 ## Decision
 
@@ -35,7 +35,7 @@ Two cable failures, one port, read as three things over several days:
 1. **First** — the wedge (SuperSpeed resets, whole-bank re-enumeration,
    `scsi_eh` D-state). Diagnosed as a cable without enough power; once its power
    was restored it stopped recurring
-   ([decision](2026-07-24-active-usb-extension-aux-power-explains-the-wedge.md)).
+   ([decision](2026-07-24-a-usb-cable-fault-explains-the-wedge.md)).
 2. **Then** — after a USB power incident, the bank enumerated USB-2.1-only and
    flapped. The port was *suspected* but "not proven guilty," because a faulty
    cable alone explained every symptom.

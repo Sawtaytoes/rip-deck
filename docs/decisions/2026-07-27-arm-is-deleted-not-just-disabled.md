@@ -67,7 +67,7 @@ Owner's approval is recorded in a private handoff note:
 
 Verified before deletion: both hosts `HTTP 502`; both apps `STOPPED`; after
 disabling, both hosts stopped resolving while the other proxied hosts stayed
-`200`. After deletion, `app.query` returns nothing for either name, no `arm*`
+`200`. After deletion, `app.query` returns nothing for either name, no ARM
 container remains on the host, and Rip Deck still answers `200`.
 
 ## Consequences to watch

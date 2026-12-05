@@ -121,7 +121,7 @@ export type MakemkvCommand = {
  * Deliberately a command VECTOR rather than a binary path,
  * because on some hosts makemkvcon is not installed natively —
  * it lives inside a container. Being able to set, for example,
- * `RIP_DECK_MAKEMKVCON="docker exec arm makemkvcon"` is what
+ * `RIP_DECK_MAKEMKVCON="docker exec example-container makemkvcon"` is what
  * makes the Stage 3 hardware test possible without installing
  * anything on the host, and the same seam later takes the plain
  * in-container path once rip-deck ships as its own app (Stage 6).

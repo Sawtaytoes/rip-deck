@@ -157,7 +157,8 @@ export type TrayCommandKind =
    * `switch.turn_on` (house rule: integrate over MQTT, not a REST
    * bridge).
    *
-   * Bulk by nature: there is one power lead. It takes no target.
+   * Bulk by nature: the command powers off the entire tower. It
+   * takes no target.
    */
   | "power_off"
   /**

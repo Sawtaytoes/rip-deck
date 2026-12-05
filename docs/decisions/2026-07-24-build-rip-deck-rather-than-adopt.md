@@ -46,7 +46,7 @@ Several premises turned out to be wrong and are corrected here:
 | "PR #1791 is open" | Merged 2026-07-22, in 2.24.1. |
 | "#1771 = MakeMKV global-index bug" | Misattribution. #1771 is the v3 announcement issue. |
 | "v3 lives in a separate repo" | Half right: `uprightbass360` split ARM into decoupled repos, then abandoned them. |
-| "the SCSI wedge is a topology problem" | Superseded — see [the cable correction](2026-07-24-active-usb-extension-aux-power-explains-the-wedge.md). |
+| "the SCSI wedge is a topology problem" | Superseded — see [the cable correction](2026-07-24-a-usb-cable-fault-explains-the-wedge.md). |
 
 ## Why
 

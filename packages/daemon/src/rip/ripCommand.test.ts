@@ -78,13 +78,19 @@ describe("resolving how to invoke makemkvcon", () => {
 
   it("accepts a wrapper command vector", () => {
     // When makemkvcon runs in another container (for example
-    // `docker exec arm makemkvcon`), the command is a vector.
+    // `docker exec example-container makemkvcon`), the command is a vector.
     expect(
-      resolveMakemkvCommand("docker exec arm makemkvcon"),
+      resolveMakemkvCommand(
+        "docker exec example-container makemkvcon",
+      ),
     ).toEqual({
       command: "docker",
-      prefixArgs: ["exec", "arm", "makemkvcon"],
-      wrapperArgs: ["exec", "arm"],
+      prefixArgs: [
+        "exec",
+        "example-container",
+        "makemkvcon",
+      ],
+      wrapperArgs: ["exec", "example-container"],
     })
   })
 
@@ -106,25 +112,27 @@ describe("killing a rip that a wrapper put elsewhere", () => {
     // running. Without reaching in, the cancel path orphans a
     // makemkvcon that still holds the drive (E5).
     expect(
-      resolveMakemkvCommand("docker exec arm makemkvcon")
-        .wrapperArgs,
-    ).toEqual(["exec", "arm"])
+      resolveMakemkvCommand(
+        "docker exec example-container makemkvcon",
+      ).wrapperArgs,
+    ).toEqual(["exec", "example-container"])
   })
 
   it("needs no knowledge of a wrapper's flags", () => {
     // Scanning forward for the container name breaks the moment
-    // a flag takes a value: in `-u arm -i prod`, the first
-    // non-flag token is `arm`, the argument to `-u`.
+    // a flag takes a value: in `-u example-user -i example-container`,
+    // the first non-flag token is `example-user`, the argument to
+    // `-u`.
     expect(
       resolveMakemkvCommand(
-        "docker exec -u arm -i rip-deck-makemkv makemkvcon",
+        "docker exec -u example-user -i example-container makemkvcon",
       ).wrapperArgs,
     ).toEqual([
       "exec",
       "-u",
-      "arm",
+      "example-user",
       "-i",
-      "rip-deck-makemkv",
+      "example-container",
     ])
   })
 
@@ -134,13 +142,13 @@ describe("killing a rip that a wrapper put elsewhere", () => {
     // binary off works for that unchanged.
     expect(
       resolveMakemkvCommand(
-        "ssh root@tower.example.com docker exec arm makemkvcon",
+        "ssh root@tower.example.com docker exec example-container makemkvcon",
       ).wrapperArgs,
     ).toEqual([
       "root@tower.example.com",
       "docker",
       "exec",
-      "arm",
+      "example-container",
     ])
   })
 
@@ -152,14 +160,14 @@ describe("killing a rip that a wrapper put elsewhere", () => {
 
   it("targets the job uuid, never the process name", () => {
     const args = buildInnerKillArgs({
-      wrapperArgs: ["exec", "arm"],
+      wrapperArgs: ["exec", "example-container"],
       jobUuid: "1f0e-uuid",
       signal: "TERM",
     })
 
     expect(args).toEqual([
       "exec",
-      "arm",
+      "example-container",
       "pkill",
       "-TERM",
       "-f",
@@ -230,7 +238,7 @@ describe("running one rip in its own container", () => {
   const isolation: RipIsolation = {
     image: "rip-deck:0.1.0",
     dockerArgs: ["docker"],
-    extraArgs: ["-v", "/media/Disc-Rips:/media/Disc-Rips"],
+    extraArgs: ["-v", "/path/to/rips:/media/Disc-Rips"],
   }
 
   const command = buildIsolatedMakemkvCommand({
@@ -346,7 +354,7 @@ describe("running one rip in its own container", () => {
 
   it("keeps the operator's mounts", () => {
     expect(command.prefixArgs).toContain(
-      "/media/Disc-Rips:/media/Disc-Rips",
+      "/path/to/rips:/media/Disc-Rips",
     )
   })
 })

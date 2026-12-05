@@ -280,7 +280,7 @@ export type PreparedDestination = {
    * Identical to `incompletePath` unless makemkvcon is running
    * somewhere with a different filesystem view. For example, the
    * destination dataset can be `/media/Disc-Rips` to us and
-   * `/home/arm/media` inside an `arm` container, so handing our path to a
+   * `/home/arm/media` inside an ARM container, so handing our path to a
    * container-side makemkvcon addresses a directory that does
    * not exist there. The rename stays ours; only the argument
    * changes.

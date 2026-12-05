@@ -5,7 +5,7 @@ import { HEALTH_THRESHOLDS } from "@rip-deck/contracts"
  *
  * A tower whose drives share one upstream hub or cable has a
  * single point of failure in that shared upstream link: run
- * undervolted, the whole bank re-enumerates in bursts — `dmesg`
+ * short of power, the whole bank re-enumerates in bursts — `dmesg`
  * shows `error -71` "device not accepting address" and a cascade
  * of disconnect/reconnect. While that is happening a drive cannot
  * be read reliably: `identifyDisc` misses the label, a rip loses

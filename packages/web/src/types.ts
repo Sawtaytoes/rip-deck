@@ -461,9 +461,9 @@ export type TrayCommandWord =
    * ⚠️ Not a tray command either. Cut mains to the whole tower.
    *
    * It rides this surface because it needs the same refusal: one
-   * bay mid-rip refuses the whole press, because there is one
-   * power lead. Loaded-but-idle discs are WARNED about and the
-   * tower goes off anyway
+   * bay mid-rip refuses the whole press, because the command
+   * powers off the entire tower. Loaded-but-idle discs are
+   * WARNED about and the tower goes off anyway
    * ([decision](../../../docs/decisions/2026-07-30-the-dashboard-can-switch-the-tower-off.md)).
    */
   | "power_off"

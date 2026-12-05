@@ -28,7 +28,7 @@ Two things do **not** change:
 
 ## Context
 
-The owner, standing at the tower, twice in one evening:
+The owner, standing at the tower, twice in one session:
 
 > *"I'm trying to close the drives. If there's no pass-fail like right now, the
 > button should open and close all of them."*

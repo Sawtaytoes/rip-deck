@@ -19,7 +19,7 @@ ask for `on`.
 
 - **⚠️ A running rip refuses the whole press.** Every bay goes through
   `decideTrayBayAction` exactly as it would for ⏏, and one bay mid-rip is enough,
-  because there is one power lead. A bus that will not answer also refuses — the
+  because the command powers off the entire tower. A bus that will not answer also refuses — the
   one input that could say no is missing, so the press is refused rather than
   guessed.
 - **Loaded-but-idle discs are WARNED about and the tower goes off anyway.** The
@@ -41,7 +41,7 @@ Two owner messages on 2026-07-30, one after the other:
 
 > *"The UI can note that something was in a tray when you power it off. It
 > doesn't today. But I was [whereabouts removed] when it finished ripping, so
-> normally, it'd go off after 30 min or so. I manually turned it off. It'd be
+> normally, it'd go off after [interval removed]. I manually turned it off. It'd be
 > good to know in the UI or through a Home Assistant automation as a reminder to
 > take out the disc. Kinda like taking out the trash or there's a leak. It's
 > something I need to do eventually but [whereabouts removed] to do it."*
@@ -96,7 +96,7 @@ published nothing to `loaded`.
 because rip-deck declined to act. This is neither — the rip worked, the drive is
 fine, and the only thing outstanding is a walk to the rack. A chore rendered as a
 warning is how a person learns to ignore warnings. The Home Assistant side is a
-**phone push, never TTS**, for the same reason and one more: the whole point is
+**push notification, never TTS**, for the same reason and one more: the whole point is
 that it reaches him when he is *not* at the dashboard.
 
 ## Evidence

@@ -1,4 +1,4 @@
-# The rip tower's USB wedge is explained by an active extension cable run passively
+# The rip tower's USB wedge is explained by a USB cable fault
 
 Status: Accepted
 Date: 2026-07-24
@@ -10,12 +10,12 @@ Superseded by: —
 
 Treat the whole USB failure cascade on the rip tower — SuperSpeed link resets,
 whole-bank re-enumeration, and the `scsi_eh` D-state host wedge — as **one
-sufficient cause: the tower's USB extension is an ACTIVE cable that had
-been running passively, i.e. with its repeater undervolted.**
+sufficient cause: a fault in the shared upstream USB cable, which did not have
+enough power.**
 
 Consequently:
 
-- **Keep the extension cable's power supply plugged in.** This is now a standing
+- **Check the shared upstream link's power first.** This is now a standing
   check with a silent, catastrophic failure mode, not a one-off fix.
 - **Do not buy a powered hub or a second xHCI card yet.** Both were proposed
   against a diagnosis that no longer holds.
@@ -29,17 +29,17 @@ That earlier findings note (§8) concluded the concurrency collapse was a
 kernel SCSI-EH head-of-line block and recommended spreading drives across
 multiple physical xHCI controllers plus a powered hub at the tower. That
 document was written the same night with two variables still in motion, and it
-described the power-supply fix as only "partial".
+described the cable fix as only "partial".
 
-The owner's lived experience since is the better evidence: **since the cable's power
-supply was connected, the wedge has not recurred.**
+The owner's experience since is the better evidence: **since the cable fault
+was fixed, the wedge has not recurred.**
 
-The owner also clarified the topology: every drive shares **one upstream hub or
-cable**.
+The owner also clarified the topology: every drive shares **one upstream USB
+link**.
 
 ## Why
 
-An undervolted repeater is a complete causal chain for everything observed:
+An underpowered upstream cable is a complete causal chain for everything observed:
 
 1. It drops the SuperSpeed link under sustained load →
 2. the `reset SuperSpeed USB device` storm in §4 →
@@ -52,16 +52,16 @@ plausible one: nine optical drives at their usual read rates stay far under
 SuperSpeed's real ceiling.
 
 The topology correction also matters for how faults must be *reported*. Because
-one shared upstream hub or cable sits above every drive, the dominant failure
+one shared upstream USB link sits above every drive, the dominant failure
 mode hits all nine at once. A detector that only correlated within sysfs
 subtrees would describe a whole-tower fault as several unrelated faults. So the
 health engine correlates up the full hub chain and, when the explaining node is
-the tower root, tells the operator to check that hub or cable's power first.
+the tower root, tells the operator to check that link's power first.
 
 ## Evidence
 
-- Owner, 2026-07-24: the extension is an **active** cable that had been run
-  **passively**; since its power supply was connected the problem has not recurred.
+- Owner, 2026-07-24: the fault was in the shared upstream cable, which did not
+  have enough power; since it was fixed the problem has not recurred.
 - Owner, 2026-07-24, on the layout: every drive shares one upstream USB link.
 - Observed on real hardware while the tower was down:
   `usb <port>: cannot reset (err = -71)` → `attempt power cycle` →

@@ -4448,8 +4448,8 @@ export const startWatcher = (
    * ⚠️ **The refusal is the feature.** Every candidate goes through
    * `decideTrayBayAction` exactly as it would for ⏏, so a
    * `starting`/`ripping` bay refuses the whole press — not just its
-   * own tray, because there is one power lead and one of the nine
-   * saying no is enough. Trapping a loaded disc costs a walk to
+   * own tray, because the command powers off the entire tower and
+   * one of the nine saying no is enough. Trapping a loaded disc costs a walk to
    * the tower; cutting power mid-rip costs a full disc and over an
    * hour, and
    * those two are not traded off against each other.

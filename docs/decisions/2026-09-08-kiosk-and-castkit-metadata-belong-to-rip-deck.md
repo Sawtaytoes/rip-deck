@@ -12,7 +12,7 @@ Rip Deck owns the nine-row kiosk, the disc detail view, all slot commands, and t
 
 ## Context
 
-An ESP32 display can receive bitmaps but cannot run the application browser. A cached skeleton provides immediate visual feedback while Chromium renders the destination view. App-specific templates in the renderer would duplicate the UI and its state rules.
+The kiosk display can receive bitmaps but cannot run the application browser. A cached skeleton provides immediate visual feedback while Chromium renders the destination view. App-specific templates in the renderer would duplicate the UI and its state rules.
 
 ## Why
 

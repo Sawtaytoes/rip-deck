@@ -30,7 +30,7 @@ The owner loaded a batch of DVDs and nothing ripped. Several bays sat in
 words: *"It won't let me turn off the tower."*
 
 The tower's USB bus was wedged — the documented signature from
-[the aux-power diagnosis](2026-07-24-active-usb-extension-aux-power-explains-the-wedge.md):
+[the cable diagnosis](2026-07-24-a-usb-cable-fault-explains-the-wedge.md):
 a `reset SuperSpeed USB device` storm, SCSI error-handler and
 `udev-worker` threads blocked uninterruptibly, and I/O errors on several drives.
 
@@ -55,7 +55,7 @@ were still unreaped long afterward.
 The file's own header claimed *"a wedged drive costs at most `maxAttempts x
 timeoutMs`"*. That claim was false in the one case the timeout was written for.
 
-**Because one refused bay refuses the whole press.** There is one power lead, so
+**Because one refused bay refuses the whole press.** The command powers off the entire tower, so
 the press is answered for all nine bays and any refusal stops it. That is
 correct. Combined with an unbounded `starting`, it meant the Tower off button —
 the only control on this dashboard that clears a wedged bus — was held shut by

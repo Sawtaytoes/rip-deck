@@ -1876,8 +1876,9 @@ export const mockDataSource: RipDeckDataSource = {
 
     // ⚠️ Cutting mains is answered on its own path, exactly as
     // the daemon does: one bay mid-rip refuses the WHOLE press,
-    // because there is one power lead. Loaded-but-idle discs are
-    // warned about and the tower goes off anyway.
+    // because the command powers off the entire tower.
+    // Loaded-but-idle discs are warned about and the tower goes
+    // off anyway.
     if (command === "power_off") {
       const ripping = bays.filter((bay) =>
         TRAY_REFUSED_STATES.has(bay.state.state),

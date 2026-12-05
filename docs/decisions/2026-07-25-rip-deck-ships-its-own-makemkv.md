@@ -37,7 +37,7 @@ Four options were costed, three of which borrowed ARM's container.
 By 2026-07-25 the owner had powered the tower on, **disabled the
 automatic-ripping-machine app entirely** and asked to see `rip-deck` do the job —
 noting "we don't even need the container running at all". That removed the
-borrow options by fact rather than by argument: the `arm` container no longer
+borrow options by fact rather than by argument: the ARM container no longer
 exists, only its viewer.
 
 Two other things were true and made this cheap:
@@ -51,7 +51,7 @@ Two other things were true and made this cheap:
 ## Why
 
 - **It decouples the replacement from the thing it replaces.** Every `docker
-  exec arm` variant made `rip-deck` depend on ARM staying installed, which is
+  exec` variant made `rip-deck` depend on ARM staying installed, which is
   incoherent for a project whose endpoint is ARM's retirement.
 - **One filesystem view removes a whole class of bug.** Two views meant every
   path had to be translated at exactly the right moment; the first dry run got
