@@ -91,13 +91,13 @@ deployment artefact: until the image is rebuilt, every tray command reports
   and reports the unripped ones as `opened_not_ripped` in their own count and in
   the spoken sentence. The owner said "every completed rip drive" and has not
   been asked about the rest. `isBulkOpenEligible` is the one function to change.
-- **Short presses on the physical button are unassigned.** Tower on/off is the obvious
-  home and the owner has not said so. Nothing is wired.
+- **No other bulk command is assigned.** Tower on/off is the obvious
+  candidate and the owner has not asked for it. Nothing is wired.
 
 ## Evidence
 
-Owner, 2026-07-26, on the button: hold ▲ = *"open every completed rip drive"*,
-hold ▼ = *"close every open drive"*, auto-reinsert = *"No."*
+Owner, 2026-07-26, on the two bulk commands: open = *"open every completed rip
+drive"*, close = *"close every open drive"*, auto-reinsert = *"No."*
 
 `AGENTS.md` hard constraint, quoted in full because the narrow half is the part
 that binds: *"Fail closed on ambiguity. An unidentified disc stays in the drive

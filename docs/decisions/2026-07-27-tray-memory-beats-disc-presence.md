@@ -54,9 +54,9 @@ POST /api/tray {"command":"close_open"}
 
 Those bays went on reporting `hasMedia: true` **after** being opened. So:
 
-1. **The owner's two bulk gestures did not round-trip.** Short-▲ (`open_completed`)
-   opened the trays and short-▼ (`close_open`) refused to close them. Only a
-   per-bay `close_bay` would, and the physical button has no such gesture.
+1. **The two bulk commands did not round-trip.** `open_completed` opened the
+   trays and `close_open` refused to close them. Only a per-bay `close_bay`
+   would, and a bulk caller has no per-bay command.
 2. **The toggle could never send its second press.** With a disc present
    `nextTrayCommandFor` returned `open_bay` unconditionally, so a loaded bay
    offered "open" forever — which is the entire feature the owner asked for.

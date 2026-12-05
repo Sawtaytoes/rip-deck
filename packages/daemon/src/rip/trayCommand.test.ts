@@ -597,7 +597,7 @@ describe("decideTrayBayAction", () => {
     // hardware. `open_trays` opened some bays and every
     // one of them went on reporting `hasMedia` — so the branch
     // above skipped exactly the bays the paired command had just
-    // opened, and the owner's short-▲ / short-▼ pair could not
+    // opened, and the paired bulk commands could not
     // round-trip. Only a per-bay `close_bay` could shut them.
     //
     // `lastTrayCommand` is a record of what rip-deck did to the

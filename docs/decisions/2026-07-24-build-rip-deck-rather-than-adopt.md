@@ -138,6 +138,6 @@ anyone else.
   [Quote paraphrased; installation details removed.] (chat 2026-07-24)
 - Owner correction on identity: "the USB adapters are probably the same. Even
   with the new firmware, the old serial numbers should've been retained."
-  (chat 2026-07-24) — verified: the USB bridges expose no SCSI VPD page
-  0x80, and the firmware serial is only readable via `makemkvcon`.
+  (chat 2026-07-24) — USB bridges may omit SCSI VPD page 0x80, so the
+  firmware serial may be readable only via `makemkvcon`.
 - Supersedes an earlier private plan to rewrite ARM in place.

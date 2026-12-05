@@ -53,8 +53,8 @@ for [the `close_open` regression](2026-07-27-tray-memory-beats-disc-presence.md)
 
 - **A control that reports "nothing to do" is still a control that did
   nothing.** The selective rule is right after a rip session and useless
-  outside one, and the physical button has exactly two gestures — there is no third
-  press that means "no, really".
+  outside one, and a bulk caller has exactly two commands — there is no third
+  command that means "no, really".
 - **Closing is free.** `CDROMCLOSETRAY` on a closed tray is a no-op. That was
   already the justification for `close_open` acting on a wider set than it can
   prove is open (tray position is unreadable: sysfs reports media, not the

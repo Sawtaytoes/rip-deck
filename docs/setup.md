@@ -25,7 +25,7 @@ The example expects these persistent locations:
 
 Rip Deck sets `app_UpdateEnable` and `app_AutoSubmitEnabled` to `"0"` in `/config/.MakeMKV/settings.conf` before every MakeMKV run, so MakeMKV does not check for updates or submit dumps. It keeps the key and every other setting. If it cannot write the file, it does not run MakeMKV. See [MakeMKV never phones home](decisions/2026-11-23-makemkv-never-phones-home.md).
 
-Create the host directories and copy [`config/drives.json`](../config/drives.json) to a persistent host path. The checked-in file, which the image also contains, is only an example: its bays, models, and serials are made up. A deployment must mount its own `drives.json` at `/app/config/drives.json`, or set `RIP_DECK_DRIVES_CONFIG` to its mounted path. Without its own file, Rip Deck maps bays from the example drives.
+Create the host directories and copy [`config/drives.json`](../config/drives.json) to a persistent host path. The checked-in file, which the image also contains, is only an example: its bays, models, and serials are made up. A deployment must mount its own `drives.json` at `/app/config/drives.json`, or set `RIP_DECK_DRIVES_CONFIG` to its mounted path. Without its own file, Rip Deck loads the example registry, and a drive whose firmware serial and port path match no entry in it gets no bay assignment.
 
 ## Build or pull the image
 

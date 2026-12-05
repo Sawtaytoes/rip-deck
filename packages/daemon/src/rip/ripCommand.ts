@@ -33,8 +33,9 @@ import { createHash } from "node:crypto"
  *    absorb a short destination-write pause. Nine caches use at
  *    most 9 GiB. The value remains configurable for smaller
  *    installations.
- *  - `--directio=true` keeps the rip out of the page cache; the
- *    destination is a ZFS dataset with its own ARC.
+ *  - `--directio=true` keeps the rip out of the page cache, so
+ *    nine streaming rips that each read the data once do not
+ *    evict everything else the host has cached.
  *  - `--messages=-stdout --progress=-same` merges both streams
  *    onto stdout. Robot mode swallows progress entirely without
  *    `--progress=-same`, which is a silent and very confusing

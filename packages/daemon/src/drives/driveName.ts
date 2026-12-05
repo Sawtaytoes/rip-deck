@@ -1,11 +1,10 @@
 /**
  * Parse MakeMKV's `DRV:` drive-name field.
  *
- * This field is the ONLY place the drive's real firmware serial
- * is available on this hardware. Measured on real hardware: the
- * USB bridges expose no SCSI VPD page 0x80, so
- * `/sys/block/srN/device/vpd_pg80` does not exist and
- * `inquiry` carries vendor/model/revision but no serial.
+ * This field can be the only place the drive's real firmware
+ * serial is available. USB bridges may omit SCSI VPD page 0x80,
+ * in which case `/sys/block/srN/device/vpd_pg80` does not exist
+ * and `inquiry` carries vendor/model/revision but no serial.
  *
  * Why the firmware serial matters more than the bridge serial:
  *

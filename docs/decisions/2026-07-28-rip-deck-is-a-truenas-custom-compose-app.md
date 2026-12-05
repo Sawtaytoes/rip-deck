@@ -21,8 +21,7 @@ record. The full spec (`device_cgroup_rules`, `/dev`, the docker socket, three
 dataset mounts, the MQTT/OMDB env, port 3007) lived only in `docker inspect`, so
 a redeploy meant reverse-engineering it from a running container.
 
-The TrueNAS `custom-app` chart — how the owner's other self-hosted apps are
-deployed and where their icons live — was **not** an option:
+The TrueNAS `custom-app` chart was **not** an option:
 its structured form has no field for `device_cgroup_rules`, and Rip Deck needs
 them because the optical drives appear and disappear as the tower is powered
 independently of the service. A raw docker-compose custom app is the only path
