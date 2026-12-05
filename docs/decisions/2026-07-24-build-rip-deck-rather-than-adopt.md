@@ -138,5 +138,4 @@ anyone else.
   with the new firmware, the old serial numbers should've been retained."
   (chat 2026-07-24) — verified: the ASMedia bridges expose no SCSI VPD page
   0x80, and the firmware serial is only readable via `makemkvcon`.
-- Supersedes
-  [`media-library-todo/arm-lean-rewrite-plan.md`](/srv/Repos/agentic/media-library-todo/arm-lean-rewrite-plan.md).
+- Supersedes an earlier private plan to rewrite ARM in place.

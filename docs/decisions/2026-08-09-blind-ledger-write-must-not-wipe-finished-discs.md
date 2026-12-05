@@ -3,8 +3,8 @@
 Status: Accepted  
 Date: 2026-08-09  
 Type: bugfix  
-Supersedes:  
-Superseded by:  
+Supersedes: —  
+Superseded by: —  
 Refines: [2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md](2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)
 
 ## Decision
@@ -21,8 +21,8 @@ Refines: [2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md](2026-07-30-loa
 
 ## Context
 
-After *THE PEOPLE VS LARRY FLYNT* finished cleanly (~92 GB, MakeMKV
-"Backup done"), on-disk `bays.json` held:
+After a Blu-ray finished cleanly (MakeMKV "Backup done"), on-disk
+`bays.json` held:
 
 ```json
 { "records": [], "trayCommands": [ /* close_bay on six idle bays */ ] }

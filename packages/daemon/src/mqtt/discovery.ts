@@ -34,7 +34,7 @@ import {
  * the event is the thing that must not replay.
  *
  * Deliberately NOT modelled here: the `rip/event` announcement
- * itself. `automation.job_status_announcement` triggers on the
+ * itself. The job-announcement automation triggers on the
  * raw topic and reads the payload directly (H2) — wrapping it in
  * an entity would change what the automation sees, and the spec
  * says only the source topic may change.
@@ -59,7 +59,7 @@ export type DiscoveryDrive = {
  * Stable Home Assistant discovery object id for a bay.
  *
  * ⚠️ **Must not embed the USB port path.** The tower's root path has
- * already moved (`3-1.1.2` → `3-1.3` on 2026-07-30) and will move
+ * already moved to another root port on 2026-07-30 and will move
  * again on any re-cable. Discovery `unique_id` is how HA keys an
  * entity for life — when it was the path slug, every re-enumeration
  * minted a second set of bay sensors while the tablet-dash tiles
@@ -151,9 +151,9 @@ export const buildDiscoveryMessages = ({
      * they belong to. With it the minted ids carry the device
      * name AND the area HA has the device in, so a per-bay
      * status sensor lands as
-     * `sensor.rip_deck_07_pioneer_bdr_211m_status` —
+     * `sensor.rip_deck_NN_<model>_status` —
      * matching how every other device in this house is
-     * addressed (`switch.optical_ripper_power_control_power`).
+     * addressed (the tower's power switch).
      * Do not write templates against a bare `sensor.rip_deck_*`
      * id: the prefix moves with the area.
      * Safe to set now and only now: nothing has ever been

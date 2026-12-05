@@ -7,7 +7,7 @@ import type {
 /**
  * The Home Assistant announcement contract.
  *
- * `automation.job_status_announcement` is shared by disc rips,
+ * The job-announcement automation is shared by disc rips,
  * 3D prints and 2D prints. Its rip branch reads a fixed payload
  * shape, and the spec is explicit that when the disc pipeline is
  * replaced, ONLY THE SOURCE TOPIC CHANGES. So this payload is a

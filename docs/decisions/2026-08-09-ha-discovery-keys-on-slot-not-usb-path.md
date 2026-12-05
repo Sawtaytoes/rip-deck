@@ -3,8 +3,8 @@
 Status: Accepted  
 Date: 2026-08-09  
 Type: bugfix / mqtt / home-assistant  
-Supersedes:  
-Superseded by:  
+Supersedes: —  
+Superseded by: —  
 Refines: [2026-07-30-tower-usb3-port-survived-the-cable-was-the-fault.md](2026-07-30-tower-usb3-port-survived-the-cable-was-the-fault.md)
 
 ## Decision
@@ -14,7 +14,7 @@ Home Assistant MQTT discovery for per-bay sensors keys on **slot**
 USB port-path slug.
 
 - **State topics** still use the runtime path slug
-  (`rip-deck/tower/drive/3_1_3_4_2`) - that is where the retained bay
+  (`rip-deck/tower/drive/<path slug>`) - that is where the retained bay
   payload is published.
 - **Discovery object id / unique_id** use `slot_NN` when the bay has a slot,
   so a re-cable only rewrites `state_topic` on the existing HA entity.
@@ -25,20 +25,18 @@ USB port-path slug.
 
 ## Context
 
-On 2026-07-30 the tower's USB root path moved `3-1.1.2` → `3-1.3` (cable
-replacement, same mobo port). Discovery had been using the path slug as
-`unique_id`, so HA:
+On 2026-07-30 the tower's USB root moved from one root port path to another
+(cable replacement, same motherboard port). Discovery had been using the path
+slug as `unique_id`, so HA:
 
-1. Kept the original pretty entities
-   (`sensor.rip_deck_05_pioneer_bdr_212u_status`) subscribed to the
-   **dead** `3_1_1_2_*` topics.
-2. Minted a second set on the live `3_1_3_*` path with raw path entity ids.
+1. Kept the original named entities subscribed to the **dead** topics under
+   the old root.
+2. Minted a second set on the live path, with raw path entity ids.
 
-The tablet-dash **Rip Deck** view and the tray-button automation read the
-pretty names. Live check 2026-08-09 with *The People vs. Larry Flynt* ripping
-on slot 5: rip-deck `/json` and the live MQTT topic showed `ripping` /
-`has_disc: true`, while the pretty HA sensor stayed on the old topic and
-read empty / unknown.
+The household's dashboard view and its tray-button automation read the named
+entities. A live check on 2026-08-09, with a disc ripping in slot 5, found
+rip-deck `/json` and the live MQTT topic showing `ripping` / `has_disc: true`,
+while the named HA sensor stayed on the old topic and read empty / unknown.
 
 ## Why
 
@@ -51,25 +49,21 @@ time the hub re-enumerates under a new root.
 
 ## Evidence
 
-- Live 2026-08-09: discovery for
-  `homeassistant/sensor/rip-deck_tower/3_1_1_2_4_2_status` still pointed
-  `state_topic` at the dead path while
-  `rip-deck/tower/drive/3_1_3_4_2` carried
-  `state: ripping`, `title: THE PEOPLE VS LARRY FLYNT`, `has_disc: true`.
-- HA entity registry: pretty names bound to
-  `rip-deck_tower_3_1_1_2_*` unique_ids; live path had a parallel
-  `3_1_3_*` set (and a third stale `2_2_*` topology).
-- After re-point / slot migration:  
-  `sensor.rip_deck_05_pioneer_bdr_212u_status` → `ripping`,
-  title `THE PEOPLE VS LARRY FLYNT`, `has_disc: true`.
+- Live 2026-08-09: the discovery config for slot 5 still pointed
+  `state_topic` at the old root's path, while the live path's topic carried
+  `state: ripping`, the disc's title, and `has_disc: true`.
+- HA entity registry: the named entities were bound to unique_ids under the
+  old root; the live path had a parallel set (and a third, stale topology).
+- After the re-point and slot migration, the named slot 5 sensor read
+  `ripping`, with the disc's title and `has_disc: true`.
 
 ## Migration (one-time, done 2026-08-09)
 
 1. Publish slot-keyed discovery for slots 01-09 with current path state topics.
-2. Clear retained path-keyed bay discovery (`3_1_1_*`, `3_1_3_*`, `2_2_*`).
+2. Clear retained path-keyed bay discovery under every old and current root.
 3. Rename HA entity_ids off the `_2` suffix HA assigned during the dual-publish
-   window so tablet-dash keeps
-   `sensor.rip_deck_NN_<model>_status`.
+   window, so the dashboard keeps its `sensor.rip_deck_NN_<model>_status`
+   names.
 
 Redeploying this code after the migration only re-publishes the same
 slot-keyed configs; it does not reintroduce path-keyed unique_ids.

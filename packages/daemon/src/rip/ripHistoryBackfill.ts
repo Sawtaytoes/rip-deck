@@ -149,7 +149,7 @@ export const backfillRipHistory = async (input: {
    *
    * ⚠️ Resolved by the registry's CACHED `usbPortPath`, which is
    * a hint and not identity — and on this tower it has already
-   * moved: the rips from July sit on `2-2.3.4.x` port paths and
+   * moved: the rips from July sit on `3-2.3.4.x` port paths and
    * the tower is on `3-1.1.2.x` today, because it was re-cabled.
    * A row whose drive id matches nothing gets `bay: null` and
    * its raw drive id as the label. That is honest; inventing a

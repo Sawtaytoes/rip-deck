@@ -61,15 +61,12 @@ Pull request [#65](https://github.com/Sawtaytoes/rip-deck/pull/65) merged as
 published the image. The required fail-closed `/json` check reported zero active
 rips before the TrueNAS update.
 
-TrueNAS `app.pull_images` job 3490 completed successfully and redeployed the YAML
-app. The running container changed from image
-`sha256:53a5401bc06c44da0b4eb6116e36530f630da7c24c419dffb73ed996cc38d973` to
-`sha256:5fd4dcebfcdafc4005c77f9f21298411e3da53156edbc420b5c8b99a52efe14d`.
-The deployed `/assets/index-CsNsCBqx.js` contains all three new-build markers:
+A TrueNAS `app.pull_images` job completed successfully and redeployed the YAML
+app, and the running container changed to the new image. The deployed `/assets/index-CsNsCBqx.js` contains all three new-build markers:
 `Cancel this rip?`, `confirm-cancel:`, and `Keep ripping`. The live state feed
 reported no error and every host healthy.
 
-TrueNAS `app.redeploy` job 3496 then restarted `castkit-remote-display` so its
+A TrueNAS `app.redeploy` job then restarted the kiosk's display renderer so its
 browser loaded the new Rip Deck bundle. The renderer logged
 `castkit-remote-display-v1 starting`, connected to the current firmware build,
 and acknowledged new frames. A final production

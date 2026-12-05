@@ -1003,7 +1003,7 @@ const buildUsbFlap = (): RipDeckState => {
         "joined, is the usual cause.",
       confidence: "confirmed",
       is_announceable: false,
-      drive_ids: ["2-2.3", "2-2.4"],
+      drive_ids: ["3-2.3", "3-2.4"],
       labels: [
         "07 - Pioneer BDR-211M",
         "08 - Pioneer BDR-211M",
@@ -1111,7 +1111,7 @@ const buildQuarantined = (): RipDeckState =>
  * Three discs held at startup, and one that actually failed.
  *
  * ⚠️ Not a hypothetical: this is the owner's tower on
- * 2026-07-26. `rip-deck:0.4.0` came up with the three Kite discs
+ * 2026-07-26. `rip-deck:0.4.0` came up with the three finished discs
  * still in bays 7–9, found no `bays.json`, and took
  * `adoptBayAtStartup`'s fail-closed branch on all three — held,
  * flagged, not ripped. That is the intended outcome and it is
@@ -2488,9 +2488,9 @@ const mockHistory: HistoryRip[] = [
   },
   {
     job_uuid: "00000001-0000-4000-8000-000000000001",
-    drive_id: "2-2.3.4.2",
+    drive_id: "3-2.3.4.2",
     bay: null,
-    bay_name: "2-2.3.4.2",
+    bay_name: "3-2.3.4.2",
     disc_name: null,
     is_named: false,
     disctype: null,

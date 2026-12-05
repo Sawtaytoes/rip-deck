@@ -84,10 +84,10 @@ const CSS_PROBE_ERROR =
   "MSG:2003,0,3,\"Error 'Scsi error - ILLEGAL REQUEST:READ " +
   "OF SCRAMBLED SECTOR WITHOUT AUTHENTICATION' occurred " +
   "while reading 'BD-RE ASUS BW-16D1HT 3.02 EXAMPLE00001' at " +
-  "offset '1048576'\",\"Error '%1' occurred while reading " +
+  "offset '524288'\",\"Error '%1' occurred while reading " +
   "'%2' at offset '%3'\",\"Scsi error - ILLEGAL " +
   'REQUEST:READ OF SCRAMBLED SECTOR WITHOUT AUTHENTICATION",' +
-  '"BD-RE ASUS BW-16D1HT 3.02 EXAMPLE00001","1048576"'
+  '"BD-RE ASUS BW-16D1HT 3.02 EXAMPLE00001","524288"'
 
 const READ_ERROR =
   "MSG:2003,16,3,\"Error 'Scsi error - MEDIUM ERROR:" +
@@ -439,7 +439,7 @@ describe("backup mode proves itself differently", () => {
 
 describe("the CSS handshake probe is not a read error", () => {
   it("ignores a scrambled-sector error raised before the backup starts", () => {
-    // The exact line off bay 1 on 2026-08-27, at offset 1 MB,
+    // The line off bay 1 on 2026-08-27 (offset made up),
     // before MSG:5072. Every CSS DVD produces one. Counting it
     // badged a perfect 8 GB backup `fail`.
     const observations = fold([

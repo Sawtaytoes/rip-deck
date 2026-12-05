@@ -69,10 +69,9 @@ on the tower, and the history, and none of them has a story.
 
 ## Evidence
 
-- Owner, 2026-09-25, T3 Code chat on the agentic branch
-  `t3code/fix-castkit-time-weather-text`: *"We have Storybook, so that's on avenue for
-  VRT shots, and some tests can also do them if it makes sense."* Fleet decision:
-  `agentic/docs/decisions/2026-09-25-every-owned-charcuterie-app-runs-vrt.md`.
+- Owner, 2026-09-25, in chat: *"We have Storybook, so that's on avenue for
+  VRT shots, and some tests can also do them if it makes sense."* The owner's fleet-wide
+  rule, in a private workspace record, is that every owned app runs VRT.
 - Determinism, measured locally on 2026-09-25: the full CI sequence (Storybook build,
   shared Storybook capture, `yarn vrt:capture`) ran twice into `.vrt-actual`, and all
   PNGs had identical sha256 sums. A third route capture with the host set to

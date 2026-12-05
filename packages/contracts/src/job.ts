@@ -297,7 +297,7 @@ export type RipMode = "backup" | "mkv"
  *
  * This used to open `if (readErrorCount !== 0) return false`,
  * and on 2026-08-27 that line badged a perfect DVD `fail`: one
- * `MSG:2003` at offset 1 MB — the CSS handshake artefact every
+ * `MSG:2003` near the start of the disc — the CSS handshake artefact every
  * protected DVD produces — against `Backup done` and an 8 GB
  * mountable ISO.
  *

@@ -316,7 +316,7 @@ describe("a quarantined drive", () => {
 
 describe("discs held at startup", () => {
   /**
-   * The owner's own tower, tonight. Three Kite discs held by the
+   * The owner's own tower, tonight. Three finished discs held by the
    * fail-closed startup branch, and his instruction was
    * explicit: "Flag it in the Web UI as well."
    */

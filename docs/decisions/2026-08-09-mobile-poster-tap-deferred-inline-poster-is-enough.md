@@ -50,5 +50,5 @@ devshared. Owner:
 
 Visual PRs for bay cards should use a fixture (or inject a poster URL) that
 sets `poster` when the change is about the thumb — otherwise after-shots look
-like the art was never added. Fleet rule:
-[agentic visual PRs attach before/after](../../../agentic/docs/decisions/2026-08-09-visual-prs-get-before-after-screenshots-attached.md).
+like the art was never added. The owner's fleet-wide rule, in a private
+workspace record, is that visual PRs attach before and after screenshots.

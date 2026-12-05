@@ -61,7 +61,7 @@ started:
 ```
 MSG:2003,0,3,"Error 'Scsi error - ILLEGAL REQUEST:READ OF SCRAMBLED SECTOR
 WITHOUT AUTHENTICATION' occurred while reading 'BD-RE ASUS BW-16D1HT 3.02
-EXAMPLE00001' at offset '1048576'", …
+EXAMPLE00001' at offset '524288'", …
 
 (The drive's firmware serial is redacted here and in the fixture, the same
 way the Blu-ray capture beside it already is.)
@@ -182,9 +182,8 @@ say which had happened. The sentence now travels with the failure.
 
 ## Evidence
 
-- Slot 1's capture, 2026-08-27: one `MSG:2003` at offset 1048576, before
-  `MSG:5072`; `MSG:5070` + `MSG:5081` at the end; ISO of about 8 GB on
-  the dataset; recorded outcome `fail` / `read_errors`. A trimmed copy is the
+- Slot 1's capture, 2026-08-27: one `MSG:2003` near the start of the disc, before
+  `MSG:5072`; `MSG:5070` + `MSG:5081` at the end; ISO on the dataset; recorded outcome `fail` / `read_errors`. A trimmed copy is the
   fixture `packages/daemon/src/makemkv/__fixtures__/real-dvd-backup-css-probe.robot.log`
   and `rip/cssProbeCapture.test.ts` replays it.
 - The owner's two quotes above.

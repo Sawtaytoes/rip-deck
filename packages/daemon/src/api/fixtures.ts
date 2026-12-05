@@ -576,7 +576,7 @@ const buildHeldAtStartup = (
  * These bays are `isAdopted` and they are NAMED. That is the
  * second half of the same defect: the cards used to fall back to
  * the bay label because `identity` was null, so the owner's
- * three Kite discs read as "07 - Pioneer BDR-211M". The bay
+ * three finished discs read as "07 - Pioneer BDR-211M". The bay
  * ledger carries the disc name and the destination as fields
  * now, so an adopted bay has both — with no disc type, no year
  * and no poster, because nothing looked this disc up.

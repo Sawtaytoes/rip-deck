@@ -14,7 +14,7 @@ import {
 } from "./usbReset.ts"
 
 const SLOT_6_DEVICE_PATH =
-  "/sys/devices/pci/usb2/2-2/2-2.3/2-2.3.4/2-2.3.4.1/2-2.3.4.1:1.0/host25/target25:0:0/25:0:0:0/block/sr3"
+  "/sys/devices/pci/usb3/3-2/3-2.3/3-2.3.4/3-2.3.4.1/3-2.3.4.1:1.0/host25/target25:0:0/25:0:0:0/block/sr3"
 
 describe("resetUsbDrive", () => {
   it("unbinds and rebinds only the exact drive id", async () => {
@@ -22,7 +22,7 @@ describe("resetUsbDrive", () => {
     const wait = vi.fn<UsbResetDeps["wait"]>(async () => {})
 
     await resetUsbDrive(
-      { driveId: "2-2.3.4.1", kernelName: "sr3" },
+      { driveId: "3-2.3.4.1", kernelName: "sr3" },
       {
         resolvePath: async () => SLOT_6_DEVICE_PATH,
         write,
@@ -31,8 +31,8 @@ describe("resetUsbDrive", () => {
     )
 
     expect(write.mock.calls).toEqual([
-      [USB_UNBIND_PATH, "2-2.3.4.1"],
-      [USB_BIND_PATH, "2-2.3.4.1"],
+      [USB_UNBIND_PATH, "3-2.3.4.1"],
+      [USB_BIND_PATH, "3-2.3.4.1"],
     ])
     expect(wait).toHaveBeenCalledTimes(2)
   })
@@ -42,10 +42,10 @@ describe("resetUsbDrive", () => {
 
     await expect(
       resetUsbDrive(
-        { driveId: "2-2.3.4.1", kernelName: "sr3" },
+        { driveId: "3-2.3.4.1", kernelName: "sr3" },
         {
           resolvePath: async () =>
-            "/sys/devices/pci/usb2/2-2.3.4.2:1.0/host25/block/sr3",
+            "/sys/devices/pci/usb3/3-2.3.4.2:1.0/host25/block/sr3",
           write,
           wait: async () => {},
         },
@@ -58,7 +58,7 @@ describe("resetUsbDrive", () => {
     const steps: string[] = []
 
     await resetUsbDrive(
-      { driveId: "2-2.3.4.1", kernelName: "sr3" },
+      { driveId: "3-2.3.4.1", kernelName: "sr3" },
       {
         resolvePath: async () => SLOT_6_DEVICE_PATH,
         write: async (path) => {

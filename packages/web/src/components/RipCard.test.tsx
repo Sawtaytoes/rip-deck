@@ -808,8 +808,8 @@ describe("RipCard", () => {
     const { container } = renderCard(
       <RipCard
         rip={buildRip({
-          label: "The People vs Larry Flynt",
-          poster: "/posters/larry-flynt.jpg",
+          label: "The Long Northern Crossing Expedition",
+          poster: "/posters/long-northern-crossing.jpg",
         })}
         onShowLog={noop}
         onAction={noop}
@@ -821,7 +821,7 @@ describe("RipCard", () => {
     expect(poster).not.toBeNull()
     expect(poster).toHaveAttribute(
       "src",
-      "/posters/larry-flynt.jpg",
+      "/posters/long-northern-crossing.jpg",
     )
     // Always-on trigger: no `hidden` utility on the lightbox
     // wrapper (narrow density only shrinks the image).
@@ -833,7 +833,7 @@ describe("RipCard", () => {
     )
     expect(title).not.toBeNull()
     expect(title).toHaveTextContent(
-      "The People vs Larry Flynt",
+      "The Long Northern Crossing Expedition",
     )
     expect(title?.className).not.toMatch(/\btruncate\b/)
   })

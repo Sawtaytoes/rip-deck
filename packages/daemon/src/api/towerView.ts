@@ -74,7 +74,7 @@ import type {
  *     current job".
  *
  * `rip/event`'s payload is NOT reshaped here.
- * `automation.job_status_announcement` is shared with the 3D and
+ * The job-announcement automation is shared with the 3D and
  * 2D print pipelines and its spec says replacing the disc
  * pipeline changes only the SOURCE TOPIC — so `last_rip` carries
  * `buildRipEventPayload`'s output byte for byte.

@@ -115,8 +115,8 @@ Live on `rip-deck:1.2.1`:
   dark and rip-deck knows nothing.
 - `rip-deck/tower/loaded` correctly has **no retained payload** after a
   restart against a powered-off tower.
-- `automation.control_optical_ripper_tower` and
-  `automation.optical_ripper_discs_reminder` both loaded and `on`.
+- The tower-control automation and
+  the discs-reminder automation both loaded and `on`.
 
 1260 tests green. The load-bearing ones:
 

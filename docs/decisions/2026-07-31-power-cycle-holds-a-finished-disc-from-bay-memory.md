@@ -3,8 +3,8 @@
 Status: Accepted
 Date: 2026-07-31
 Type: correctness / bug fix
-Supersedes:
-Superseded by:
+Supersedes: —
+Superseded by: —
 
 ## Decision
 
@@ -38,7 +38,7 @@ from a bay whose tray was confirmed empty for `settleEmptyObservations` (3) poll
 first. It passed its tests and was believed to fix the power-cycle re-rip.
 
 It did not. Switching the tower off and on with a **completed** Blu-ray
-loaded, the daemon **re-ripped it** — caught at 2.2%, the finished backup
+loaded, the daemon **re-ripped it** — caught early, the finished backup
 untouched (rips stage to `.rip-deck-incomplete-<uuid>` and rename on success), and
 the errant rip stopped by `docker stop` on the sibling ripper container.
 
@@ -108,7 +108,7 @@ because it only ever modelled a fresh process against a cold tower.
   taken out"* holds the normal path: eject, load a different-size disc, it rips
   (`started` reaches 2).
 - Live: the tower power switch off→on with a finished Blu-ray in the same bay
-  (`sizeSectors` recorded) loaded; 1.2.4 re-ripped it ("Processing BD+ code", 2.2 %). Its backup was
+  (`sizeSectors` recorded) loaded; 1.2.4 re-ripped it (caught early, while "Processing BD+ code"). Its backup was
   verified byte-present before and after (BDMV/CERTIFICATE/MAKEMKV).
 - Full suite: **1280 pass**; tsc, biome, eslint clean.
 - Owner decision, 2026-07-31: *"Build fail-closed hold + redeploy"* — a disc

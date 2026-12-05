@@ -13,7 +13,7 @@ import {
 
 /**
  * These tests exist to protect a CONTRACT that lives outside
- * this repo: `automation.job_status_announcement` in Home
+ * this repo: the job-announcement automation in Home
  * Assistant. Its spec says that replacing the disc pipeline
  * changes only the source topic — so if any of these fail, the
  * house speakers say the wrong thing.

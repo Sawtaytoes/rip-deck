@@ -44,7 +44,7 @@ export type DriveAddress = {
 export type DriveIdentity = {
   /** PRIMARY key. e.g. "3-1.1.2.4.4.2" */
   usbPortPath: string
-  /** SECONDARY key. e.g. "1234567892BB" */
+  /** SECONDARY key. e.g. "A00000000009" */
   bridgeSerial: string | null
   /** Parent hub port path, e.g. "3-1.1.2.4.4" */
   hubPath: string

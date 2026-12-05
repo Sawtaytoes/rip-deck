@@ -3,8 +3,8 @@
 Status: Accepted
 Date: 2026-07-28
 Type: deployment
-Supersedes:
-Superseded by:
+Supersedes: —
+Superseded by: —
 
 ## Decision
 
@@ -54,7 +54,7 @@ rather than immediately.
 
 ## Evidence
 
-- App created via `app.create` (job 4034 SUCCESS); `app.query` → `state: RUNNING`,
+- App created via `app.create` (the job succeeded); `app.query` → `state: RUNNING`,
   `custom_app: true`; container `ix-rip-deck-rip-deck-1` on the registry image.
 - Health after cutover: `[mqtt] connected`, `GET /` → 200, `/json` served,
   cgroup rules present on the container.

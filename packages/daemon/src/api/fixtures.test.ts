@@ -147,7 +147,7 @@ describe("the fixture set", () => {
   /**
    * The state the owner's tower woke up in on 2026-07-26.
    *
-   * Three Kite discs still loaded, no `bays.json` yet, so
+   * Three finished discs still loaded, no `bays.json` yet, so
    * `adoptBayAtStartup` took its fail-closed branch on all
    * three — held, flagged, not ripped. Bay 1 is a genuinely
    * failed rip in the same document, because "this disc failed"
@@ -224,7 +224,7 @@ describe("the fixture set", () => {
       expect(bay.state.read_error_count).toBe(0)
       // Named from the bay ledger's `discName`, never from the
       // bay's own label — the second half of the same defect,
-      // which had three Kite discs reading as "07 - Pioneer
+      // which had three finished discs reading as "07 - Pioneer
       // BDR-211M".
       expect(bay.state.title).toContain("KITE")
       // And no disc TYPE, because nothing recorded one. An

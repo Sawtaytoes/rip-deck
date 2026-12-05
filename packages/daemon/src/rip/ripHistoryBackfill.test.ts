@@ -186,13 +186,13 @@ describe("rebuilding history from the job files", () => {
   })
 
   it("⚠️ leaves the bay null for a port path the tower has moved off", async () => {
-    // Not hypothetical: the July rips sit on `2-2.3.4.x` and
+    // Not hypothetical: the July rips sit on `3-2.3.4.x` and
     // this tower is on `3-1.1.2.x` because it was re-cabled.
     // Claiming a bay from a port path that now belongs to a
     // different bay would be an invented fact.
     await writeVector({
       jobUuid: "job-a",
-      driveId: "2-2.3.4.4.4",
+      driveId: "3-2.3.4.4.4",
     })
 
     await backfillRipHistory({
@@ -206,7 +206,7 @@ describe("rebuilding history from the job files", () => {
 
     expect(row.bay).toBeNull()
     expect(row.bayName).toBeNull()
-    expect(row.driveId).toBe("2-2.3.4.4.4")
+    expect(row.driveId).toBe("3-2.3.4.4.4")
   })
 
   it("carries the failure reason into the row's sentence", async () => {

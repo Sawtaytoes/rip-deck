@@ -529,7 +529,7 @@ describe("tray commands", () => {
       command: "open_trays",
     })
 
-    // Three finished Kite discs; the other six are idle and have
+    // Three finished discs; the other six are idle and have
     // nothing to take out.
     expect(report.counts.opened).toBe(3)
     expect(report.counts.skipped).toBe(6)

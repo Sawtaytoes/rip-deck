@@ -1151,7 +1151,7 @@ describe("buildClearLoadedResponse", () => {
 /**
  * The half a house speaker reads.
  *
- * `automation.control_optical_ripper_tower` speaks a tray
+ * The tower-control automation speaks a tray
  * problem's text verbatim, and `message` is written for a reader —
  * counts, colon lists and, on a failure, the device's own words.
  * Spoken, the owner called that "weird computer-style text"

@@ -95,7 +95,7 @@ export const buildTopics = (config: TopicConfig) => {
      * rather than a state: "the operator pressed Open while the
      * tower was off — turn it on."  A small Home Assistant
      * automation subscribes and drives
-     * `switch.optical_ripper_power_control_power`
+     * the tower's power switch
      * ([decision](docs/decisions/2026-07-30-open-trays-escalates-and-close-trays-is-plain.md)).
      * NOT retained — it is a momentary request, not a state, and a
      * retained "on" replayed on HA restart would power the tower on
@@ -106,7 +106,7 @@ export const buildTopics = (config: TopicConfig) => {
      * ([decision](docs/decisions/2026-07-30-the-dashboard-can-switch-the-tower-off.md)).
      * ⚠️ An automation subscribing to this topic MUST branch on the
      * payload. One that assumes `on` — as the first version of
-     * `automation.control_optical_ripper_tower` did, because `on`
+     * the tower-control automation did, because `on`
      * was the only word — turns the tower ON when asked to switch
      * it off.
      */

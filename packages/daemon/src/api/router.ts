@@ -265,7 +265,7 @@ export const SERVER_PATH_PREFIXES = [
  *   would try to execute as JavaScript and fail on in a way that
  *   says nothing about the real problem.
  * - **A path with a dot is a client route too.** Drive IDs contain
- *   dots, so `/kiosk/bays/2-2.3.2` is a deep link, not a file.
+ *   dots, so `/kiosk/bays/3-2.3.2` is a deep link, not a file.
  *   That needed a special case under the old extension rule.
  *
  * A real file still wins: `readAsset` is consulted first, so every

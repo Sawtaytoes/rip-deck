@@ -50,11 +50,11 @@ records what was actually measured.
 
 Traced against the live broker and Home Assistant on 2026-07-30:
 
-- `automation.job_status_announcement` **does not read `message` at all.** Every
+- The job-announcement automation **does not read `message` at all.** Every
   string it speaks is its own template. So the identify prose — the CLI hint with
   the backticks — is on the dashboard card and in `bays[].detail`, and **never
   reached TTS**.
-- `automation.control_optical_ripper_tower` **does** speak
+- The tower-control automation **does** speak
   `{{ trigger.payload_json.message }}` verbatim, but only on a tray *problem*
   (`not is_accepted`, or a refused or failed count). Its text is
   `buildTrayCommandMessage` — counts, colon lists, and on a failure the raw
@@ -89,7 +89,7 @@ vocabulary would mean a template per case in an automation shared with the 3D an
 2D printers.
 
 **Additive, so the shared contract holds.** `AGENTS.md` names
-`automation.job_status_announcement` as a contract owned elsewhere: replacing the
+the job-announcement automation as a contract owned elsewhere: replacing the
 disc pipeline changes only the source topic. `announcement.test.ts` locks the
 `rip/event` **shape**; a new optional field breaks nothing, the printer branches
 were not touched, and the fallback means the two sides can be deployed in either
@@ -110,10 +110,10 @@ Measured, same day:
 - Retained `rip-deck/tower/rip/last`:
   `{"title":"Unknown disc","result":"fail","drive":"09 - Pioneer BDR-211M",
   "verdict_message":"Not enough information to judge this rip yet."}`
-- HA trace `automation.job_status_announcement` run
+- An HA trace of a job-announcement automation run
   on 2026-07-30, spoken service data:
   `"message": "A rip failed on 09 - Pioneer BDR-211M. It may need a look."`
-- HA config `automation.control_optical_ripper_tower`, branch *"Speak a tray
+- The HA config of the tower-control automation, branch *"Speak a tray
   PROBLEM only"*: `"message": "{{ trigger.payload_json.message }}"`.
 
 Tests: `announcement.test.ts` (`spoken_message — what the speakers say`) and

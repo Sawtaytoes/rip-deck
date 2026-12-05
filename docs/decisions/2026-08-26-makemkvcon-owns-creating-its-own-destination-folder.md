@@ -32,11 +32,11 @@ The owner loaded eight DVDs from one box set on 2026-08-26. After the
 `starting`-bay wedge was fixed and disc names were supplied by hand, four rips
 started — and all four failed with `empty_output`, which names no cause.
 
-The robot log did name it:
+The robot log did name it (redacted: the job id is replaced):
 
 ```
-MSG:5072 "Backing up disc into folder file:///media/Disc-Rips/.rip-deck-incomplete-70000009-…"
-MSG:5068,516,1,"Folder /media/Disc-Rips/.rip-deck-incomplete-70000009-… already contains a backup, please choose another folder"
+MSG:5072 "Backing up disc into folder file:///media/Disc-Rips/.rip-deck-incomplete-<job id>"
+MSG:5068,516,1,"Folder /media/Disc-Rips/.rip-deck-incomplete-<job id> already contains a backup, please choose another folder"
 MSG:5069 "Backup failed"
 ```
 

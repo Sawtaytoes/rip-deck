@@ -15,7 +15,7 @@ import {
  * rode to `MSG:5070` / `MSG:5081` "Backup done" and left an
  * ISO of about 8 GB on the dataset. Rip Deck recorded
  * `fail`, reason `read_errors`, on the strength of ONE
- * `MSG:2003` — the scrambled-sector probe at offset 1 MB that
+ * `MSG:2003` — the scrambled-sector probe near the start of the disc that
  * MakeMKV raises on every protected DVD before `mmgplsrv`
  * supplies the key.
  *

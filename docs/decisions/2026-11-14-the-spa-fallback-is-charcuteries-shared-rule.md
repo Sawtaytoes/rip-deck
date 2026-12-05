@@ -57,7 +57,7 @@ dot "stopped being the only thing standing between a moved hash and an HTML
 response." Now the reserved namespace is the whole guard.
 
 The dot rule also needed a special case. Drive IDs contain dots, so
-`/kiosk/bays/2-2.3.2` had to be listed by hand as a client route. The shared rule
+`/kiosk/bays/3-2.3.2` had to be listed by hand as a client route. The shared rule
 needs no special case.
 
 ## Consequences

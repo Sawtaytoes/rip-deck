@@ -219,9 +219,9 @@ describe("where the rip happened", () => {
     // would not be.
     expect(
       historyBayText(
-        rip({ bay_name: "2-2.3.4.2", bay: null }),
+        rip({ bay_name: "3-2.3.4.2", bay: null }),
       ),
-    ).toBe("2-2.3.4.2")
+    ).toBe("3-2.3.4.2")
   })
 })
 

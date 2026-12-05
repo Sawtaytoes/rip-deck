@@ -111,7 +111,7 @@ describe("adoptBayAtStartup", () => {
     // The Stage 7 defect. The name and the destination existed
     // only inside `outcome.detail`'s English sentence, so the
     // dashboard fell back to the BAY's label — the owner's three
-    // Kite discs read as "07 - Pioneer BDR-211M" — and the path
+    // finished discs read as "07 - Pioneer BDR-211M" — and the path
     // was rendered as health evidence. Restoring them here is
     // what lets `towerFeed` pass both through as fields instead
     // of parsing prose.
@@ -217,7 +217,7 @@ describe("adoptBayAtStartup", () => {
     // The API has no other way to know. An adopted bay emits
     // exactly one "held on startup" note — which looks like any
     // other bay speaking — and never an outcome, so `/json`
-    // rendered three held Kite discs as idle bays with an `ok`
+    // rendered three held finished discs as idle bays with an `ok`
     // verdict until the bay itself said otherwise.
     const finishedAtMs = NOW_MS - 7_200_000
 

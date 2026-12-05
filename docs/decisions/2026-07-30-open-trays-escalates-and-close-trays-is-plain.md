@@ -46,7 +46,7 @@ tower **off** (`docs/tower-auto-power-off.md`); it has never powered it **on**.
 "Open trays while off powers the tower on" adds that, and it goes **over MQTT per
 the house rule**, never a REST/shell bridge: Rip Deck publishes a power-on
 command on its `cmd/*` topic space, and a small HA automation turns that into
-`switch.turn_on` on `switch.optical_ripper_power_control_power`. The button does
+`switch.turn_on` on the tower's power switch. The button does
 not touch the switch directly.
 
 ## Context

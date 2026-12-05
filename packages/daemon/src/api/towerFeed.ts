@@ -943,8 +943,8 @@ export const createTowerFeed = ({
     // bay went on to do published that stale id as `job_uuid`. The
     // dashboard's Logs button then asked `/logs` for a
     // `<uuid>.robot.log` that does not exist and got a 404.
-    // Measured 2026-07-30: bay 9 ripped 84 GB clean and its card
-    // pointed at `30000005…` while the capture was `e0000017…`.
+    // Measured 2026-07-30: bay 9 ripped clean, and its card
+    // pointed at one job id while the capture had another.
     // Not specific to the Rip button — any held bay that later rips
     // hit it.
     //

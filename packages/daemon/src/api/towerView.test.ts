@@ -57,7 +57,7 @@ import { buildTowerView } from "./towerView.ts"
  * equality with what `/json` serves. If someone reshapes a
  * payload on either side, this fails — which matters most for
  * `rip/event`, whose shape is a contract owned by
- * `automation.job_status_announcement` in Home Assistant.
+ * the job-announcement automation in Home Assistant.
  */
 
 const NOW_MS = 1_800_000_000_000
@@ -1606,14 +1606,14 @@ describe("the USB-flap banner", () => {
       snapshot: createTowerSnapshot({
         bays: [
           createBaySnapshot({
-            driveId: "2-2.3",
+            driveId: "3-2.3",
             label: "07 - Pioneer BDR-211M",
             bay: 7,
           }),
         ],
         usbStability: {
           isUnstable: true,
-          flappingDriveIds: ["2-2.3"],
+          flappingDriveIds: ["3-2.3"],
           transitionCount: 5,
         },
       }),
@@ -1626,7 +1626,7 @@ describe("the USB-flap banner", () => {
     expect(towerView.usb_alert?.verdict).toBe("hub_fault")
     expect(towerView.usb_alert?.action).toBe("check_hub")
     expect(towerView.usb_alert?.drive_ids).toEqual([
-      "2-2.3",
+      "3-2.3",
     ])
     expect(towerView.usb_alert?.labels).toEqual([
       "07 - Pioneer BDR-211M",
@@ -1646,7 +1646,7 @@ describe("the USB-flap banner", () => {
       snapshot: createTowerSnapshot({
         usbStability: {
           isUnstable: true,
-          flappingDriveIds: ["2-2.3"],
+          flappingDriveIds: ["3-2.3"],
           transitionCount: 5,
         },
       }),

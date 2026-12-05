@@ -17,22 +17,22 @@ The owner approved deleting it outright. Removed 2026-07-27:
 | --- | --- |
 | TrueNAS app `automatic-ripping-machine` | custom-compose app, `STOPPED`, service `arm`, image `automaticrippingmachine/automatic-ripping-machine:latest`, port `30080:8080` |
 | TrueNAS app `automatic-ripping-machine-viewer` | `STOPPED`, held all nine `/dev/sr0`–`/dev/sr8` passthroughs, ran the `arm_mqtt.py` bridge with `MQTT_USER=arm-viewer` |
-| NPM proxy host **65** | `example.com` → `10.0.0.10:30080` |
-| NPM proxy host **64** | `example.com` → `10.0.0.10:3006` |
+| A reverse-proxy host | the ARM web UI |
+| A second reverse-proxy host | the ARM viewer |
 
-Both NPM hosts were **disabled first**, verified to stop resolving, and re-read
+Both proxy hosts were **disabled first**, verified to stop resolving, and re-read
 by domain name immediately before the `DELETE`; proxy-host ids shift, so the id
 was never trusted on its own. Both apps were deleted with a dry run first.
 
 **Kept, deliberately:**
 
-- **`/srv/config/automatic-ripping-machine{,-viewer}/`** —
+- **The two apps' host-path config directories** —
   TrueNAS does not delete host-path datasets with an app, and these should not be
   deleted by hand either. `db/arm.db` is the historical record of every rip ARM
   ever made, and `config/arm.yaml` plus the seven `patches/*.sh` are the evidence
   behind several decisions in this directory.
-- **The `automatic-ripping-machine-viewer` git repo** on Forgejo, which is where
-  `arm_mqtt.py` actually lives (`/srv/Repos/automatic-ripping-machine-viewer/`).
+- **The viewer's git repository** on the household's private Git server, which is
+  where `arm_mqtt.py` actually lives.
   The *running* bridge died with the app it ran inside. Deleting a git repo is a
   different and larger act than deleting a deployment, and `packages/web` was
   harvested from that repo — its history is the provenance.
@@ -56,13 +56,12 @@ tower's only ripper with a working dashboard, MQTT publishing and a bay ledger.
   next person who restarts it to see what it does.
 - **Nothing referenced it.** Checked before deleting: no Home Assistant entity,
   automation, script or scene mentions ARM; the Homepage config has no remaining
-  ARM tile or widget; no other NPM host forwards to `:30080` or `:3006`.
+  ARM tile or widget; no other proxy host forwards to either app's port.
 
 ## Evidence
 
-Owner's approval is recorded in
-`HANDOFF-stage7-ui-and-naming.md` §9.2:
-*"Retire ARM. The app, its `arm_mqtt.py` bridge, and NPM proxy hosts 64 and 65
+Owner's approval is recorded in a private handoff note:
+*"Retire ARM. The app, its `arm_mqtt.py` bridge, and [its two] proxy hosts
 … Both already return **502**; the Homepage tiles are already replaced by one
 **Rip Deck** tile. … Disable before deleting."*
 

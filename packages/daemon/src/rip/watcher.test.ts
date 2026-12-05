@@ -1143,7 +1143,7 @@ describe("startWatcher bay memory", () => {
     )
     // And it knows WHICH disc it is holding. Without these the
     // dashboard falls back to the bay's own label, which is how
-    // three Kite discs came back as "07 - Pioneer BDR-211M".
+    // three finished discs came back as "07 - Pioneer BDR-211M".
     expect(watcher.getBays()[0].discName).toBe(
       "KITE - THEATRICAL CUT",
     )
@@ -1860,7 +1860,7 @@ describe("startWatcher loaded-discs memory", () => {
   })
 
   it("does not wipe latched records while blind just because trayCommands remain", async () => {
-    // Measured 2026-08-09 after THE PEOPLE VS LARRY FLYNT finished:
+    // Measured 2026-08-09 after a Blu-ray finished:
     // bays.json had `records: []` but a full set of close_bay
     // trayCommands. The old guard only skipped a blind write when
     // BOTH records AND trayCommands were empty, so tray memory
@@ -3666,7 +3666,7 @@ describe("the drive read offset reaches cyanrip", () => {
             trueModel: "LG WH14NS40",
             reportedModel: "BW-16D1HT",
             usbPortPath: OFFSET_DRIVE,
-            bridgeSerial: "123456789283",
+            bridgeSerial: "A00000000003",
             isUhdCapable: true,
             readOffsetSamples,
           },

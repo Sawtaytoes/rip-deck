@@ -471,7 +471,7 @@ describe("the dashboard", () => {
     const router = buildRouter(buildWebAssets())
     const response = handleSync(router, {
       method: "GET",
-      url: "/kiosk/bays/2-2.3.2",
+      url: "/kiosk/bays/3-2.3.2",
     })
     expect(response.status).toBe(200)
     expect(String(response.body)).toBe(INDEX_HTML)
@@ -591,7 +591,7 @@ describe("the dashboard", () => {
     it("says the dashboard is not built for a client route, too", () => {
       const response = handleSync(buildRouter(), {
         method: "GET",
-        url: "/kiosk/bays/2-2.3.2",
+        url: "/kiosk/bays/3-2.3.2",
       })
 
       expect(response.status).toBe(503)

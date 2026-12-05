@@ -932,7 +932,7 @@ export type TrayCommandResponsePayload = {
   /**
    * The same answer, written to be HEARD. Additive.
    *
-   * `automation.control_optical_ripper_tower` speaks a tray
+   * The tower-control automation speaks a tray
    * problem's text verbatim through ChimeTTS, and `message` is
    * written for a reader: it carries counts, colons, comma lists
    * and — on a failure — the device's own words, which come out of

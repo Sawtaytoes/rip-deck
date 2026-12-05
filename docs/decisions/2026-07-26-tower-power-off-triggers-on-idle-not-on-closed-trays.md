@@ -86,7 +86,7 @@ the root cause of the flap-storm that killed valid rips on other drives."*
   is the trade this decision makes, and it is the right way round: the failure
   mode is a wasted 30 W, not three destroyed rips.
 - **The window is tunable from the UI, not from YAML** —
-  `input_number.optical_ripper_idle_timeout_minutes`. If the owner finds himself
+  the idle-timeout helper. If the owner finds himself
   editing the automation to change the timing, the helper is wrong, not the
   rule.
 - If a future rip-deck ever does eject (it should not), this decision does not

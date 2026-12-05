@@ -793,7 +793,7 @@ describe("the feed", () => {
 
   it("shows a disc held from the last daemon as held", () => {
     // The defect that mattered most. `adoptBayAtStartup` latched
-    // three real Kite discs `done` + `needs_attention` and saved
+    // three real finished discs `done` + `needs_attention` and saved
     // 225 GB of duplicate rips — and `/json` rendered all three
     // as `state: "idle", verdict: "ok"`. An adopted bay fires no
     // outcome event BY DESIGN (an outcome publishes `rip/event`
@@ -1001,7 +1001,7 @@ describe("the feed", () => {
 
   it("names the disc, from the bay and not the sentence", () => {
     // Stage 7 §8. The card fell back to the BAY's label — the
-    // owner's three Kite discs read as "07 - Pioneer BDR-211M"
+    // owner's three finished discs read as "07 - Pioneer BDR-211M"
     // — because the only copy of the name was inside the
     // outcome's English sentence, and scraping that is
     // forbidden here. The bay carries it as a field now.

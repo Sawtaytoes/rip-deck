@@ -27,7 +27,7 @@ const registry: DriveRegistry = {
       trueModel: "ASUS BW-16D1HT",
       reportedModel: "BW-16D1HT",
       usbPortPath: "3-1.1.2.4.4.4",
-      bridgeSerial: "123456789254",
+      bridgeSerial: "A00000000001",
       isUhdCapable: true,
       readOffsetSamples: null,
     },
@@ -38,7 +38,7 @@ const registry: DriveRegistry = {
       trueModel: "Pioneer BDR-212U",
       reportedModel: "BD-RW BDR-212U",
       usbPortPath: "3-1.1.2.4.2",
-      bridgeSerial: "1234567891BA",
+      bridgeSerial: "A00000000005",
       isUhdCapable: true,
       readOffsetSamples: null,
     },
@@ -49,7 +49,7 @@ const registry: DriveRegistry = {
       trueModel: "Pioneer BDR-211M",
       reportedModel: "BD-RW BDR-211M",
       usbPortPath: "3-1.1.2.1",
-      bridgeSerial: "1234567892BB",
+      bridgeSerial: "A00000000009",
       isUhdCapable: true,
       readOffsetSamples: null,
     },
@@ -62,7 +62,7 @@ describe("resolveDrive", () => {
     // a makemkvcon call.
     const resolved = resolveDrive(registry, {
       usbPortPath: "3-1.1.2.4.2",
-      bridgeSerial: "1234567891BA",
+      bridgeSerial: "A00000000005",
     })
 
     expect(resolved.placement?.bay).toBe(5)
@@ -72,7 +72,7 @@ describe("resolveDrive", () => {
   it("prefers the firmware serial over the port path", () => {
     const resolved = resolveDrive(registry, {
       usbPortPath: "3-1.1.2.4.2",
-      bridgeSerial: "1234567891BA",
+      bridgeSerial: "A00000000005",
       firmwareSerial: "EXAMPLE00009",
     })
 
@@ -86,7 +86,7 @@ describe("resolveDrive", () => {
     // history and health baseline to the wrong physical unit.
     const resolved = resolveDrive(registry, {
       usbPortPath: "3-1.1.2.4.4.4",
-      bridgeSerial: "1234567892BB",
+      bridgeSerial: "A00000000009",
       firmwareSerial: "EXAMPLE00009",
     })
 
@@ -97,7 +97,7 @@ describe("resolveDrive", () => {
   it("falls back to the bridge serial when unique", () => {
     const resolved = resolveDrive(registry, {
       usbPortPath: "2-9.9.9",
-      bridgeSerial: "1234567892BB",
+      bridgeSerial: "A00000000009",
     })
 
     expect(resolved.placement?.bay).toBe(9)
@@ -114,13 +114,13 @@ describe("resolveDrive", () => {
       ...registry,
       entries: registry.entries.map((entry) => ({
         ...entry,
-        bridgeSerial: "123456789000",
+        bridgeSerial: "A00000000000",
       })),
     }
 
     const resolved = resolveDrive(colliding, {
       usbPortPath: "2-9.9.9",
-      bridgeSerial: "123456789000",
+      bridgeSerial: "A00000000000",
     })
 
     expect(resolved.placement).toBeNull()
@@ -226,7 +226,7 @@ const driveEntry = (
   trueModel: "LG WH14NS40",
   reportedModel: "BW-16D1HT",
   usbPortPath: "3-1.1.2.4.4.2",
-  bridgeSerial: "123456789283",
+  bridgeSerial: "A00000000003",
   isUhdCapable: true,
   readOffsetSamples,
 })

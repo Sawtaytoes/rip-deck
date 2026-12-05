@@ -52,11 +52,9 @@ Rip-deck keeps its semver line for rollback; consumption matches the fleet.
 
 ## Evidence
 
-- gallery-downloader running app: `image.repository
-  example.com/gallery-downloader`, `image.tag latest`,
+- Another fleet app's running config: `image.tag latest` and
   `image.pull_policy always` (TrueNAS `app.query`, 2026-08-02).
-- gallery-downloader `docker-deploy` job template:
-  `/srv/Repos/gallery-downloader/.gitea/workflows/ci.yml`.
+- That app's `docker-deploy` CI job served as the template.
 - Owner (coordinator, 2026-08-02): *"rip-deck is now treated as a real product…
   it must deploy the EXACT same way as the other fleet apps. Hand-built images
   are out. Mirror gallery-downloader's deploy exactly."*
