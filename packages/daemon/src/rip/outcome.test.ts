@@ -968,6 +968,23 @@ describe("a disc MakeMKV could not decrypt is not a disc fault", () => {
     expect(summary.hasVolumeKeyUnknown).toBe(true)
   })
 
+  it("lets a prompt keep its own reason, and keeps the missing key", () => {
+    // A prompt outranks a missing key in the fold, but the card
+    // still needs the key fact for its instruction.
+    const summary = summariseRip({
+      observations: fold([
+        'MSG:5100,776,0,"The disc appears to be copy ' +
+          'protected. Continue?","%1","x"',
+        VOLUME_KEY_UNKNOWN,
+      ]),
+      exitCode: 0,
+      termination: "exited",
+    })
+
+    expect(summary.failureReason).toBe("interactive_prompt")
+    expect(summary.hasVolumeKeyUnknown).toBe(true)
+  })
+
   it("lets MakeMKV's expired key outrank it", () => {
     expect(
       summariseRip({
