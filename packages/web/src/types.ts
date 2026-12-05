@@ -50,7 +50,7 @@ export type MediaKind =
  * the call site. The clearest case is the ETA: `start`+`percent`
  * only supports a linear extrapolation, and extrapolating across
  * a MakeMKV stage boundary is precisely what produced a false
- * "ETA RISING" on every healthy rip (HANDOFF §2.4). `eta_seconds`
+ * "ETA RISING" on every healthy rip. `eta_seconds`
  * and `eta_trend` are measured.
  */
 export type Rip = {
@@ -89,8 +89,7 @@ export type Rip = {
    * failed disc stays in the drive until a human asks for it.
    *
    * rip-deck DOES eject on request, over MQTT `cmd/drive`. See
-   * `docs/HANDOFF-eject-and-open-questions.md` §1, which is the
-   * correction, and `docs/eject-and-durable-bay-state.md` for
+   * `docs/decisions/2026-07-26-operator-triggered-eject-over-mqtt.md`, which is the correction and
    * the command surface.
    */
   ejected: boolean
@@ -108,7 +107,7 @@ export type Rip = {
   drive_id: string
   bay: number | null
   disctype: DiscType
-  /** House label for the disc type, e.g. "4K". */
+  /** Display label for the disc type, e.g. "4K". */
   disctype_label: string | null
   volume_label: string | null
   /** Measured, not extrapolated. */
@@ -130,7 +129,7 @@ export type Rip = {
    * The third state. A `completed` rip with a non-empty list
    * paints the warning chip and prints these sentences on the
    * card
-   * ([decision](https://mkdocs.octen.dev/workspace/rip-deck/docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure/)).
+   * ([decision](../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
    */
   warnings: string[]
   verdict: VerdictKind
@@ -241,14 +240,14 @@ export type RipEventPayload = {
  *
  * ⚠️ This comment previously said there would never be a REST
  * transport for any of these, because "drive commands go over
- * MQTT" is the house rule. **That reading was wrong and it
+ * MQTT" is the project rule. **That reading was wrong and it
  * shipped a red box at the owner.** The rule is about
  * SERVICE-TO-SERVICE integration — don't build a bespoke HTTP
  * bridge so Home Assistant can poke Rip Deck. Rip Deck's own
  * dashboard calling Rip Deck's own daemon, same origin, same port
  * that already serves `/json`, is one application talking to its
- * own backend; nothing else in the house gains a dependency.
- * (`docs/HANDOFF-stage7-ui-and-naming.md` §2.)
+ * own backend; nothing else gains a dependency.
+ * (`docs/decisions/2026-07-26-the-dashboard-may-call-its-own-daemon-over-http.md`.)
  *
  * So the two halves of this union now differ in transport, and
  * the difference is about what exists rather than what is
@@ -258,7 +257,7 @@ export type RipEventPayload = {
  *    `runTrayCommand` -> `POST /api/tray`, which calls the same
  *    `watcher.runTrayCommand` the MQTT path calls. The words are
  *    the daemon's own, spelled exactly as `cmd/drive` accepts
- *    them (`docs/eject-and-durable-bay-state.md` §1), so one
+ *    them (`docs/decisions/2026-07-26-operator-triggered-eject-over-mqtt.md`), so one
  *    vocabulary serves both callers. They are NOT in
  *    `bay.actions` — `format.trayActionsFor` derives them, and
  *    says why it is allowed to.
@@ -302,7 +301,7 @@ export type BayView = {
    * door: an open tray and a closed empty tray are the same
    * bytes, and telling them apart needs a `CDROM_DRIVE_STATUS`
    * ioctl Node cannot issue
-   * (`docs/eject-and-durable-bay-state.md` §2). Tray POSITION is
+   * (`docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md`). Tray POSITION is
    * unknowable here. Do not go looking for the sensor — it is
    * not missing, it does not exist.
    *
@@ -334,15 +333,13 @@ export type BayView = {
    * The bay outcome's own `detail` — the ONE sentence rip-deck
    * wrote for a human to read, naming the physical next step
    * (`BayOutcome.detail`; `UNKNOWN_AT_STARTUP_DETAIL` in
-   * `packages/daemon/src/rip/bayLedger.ts` is the one three
-   * discs in the tower are carrying right now).
+   * `packages/daemon/src/rip/bayLedger.ts` is one example).
    *
    * ⚠️ NOTHING SERVES THIS YET. `towerFeed.buildVerdict` folds
    * the detail into the verdict's `evidence` array, mixed in
    * with engine boilerplate, and picking it back out on this
-   * side would mean matching English prose — the exact mistake
-   * `docs/HANDOFF-eject-and-open-questions.md` §4.4 says not to
-   * repeat. So `HeldBayCard` renders the whole evidence list
+   * side would mean matching English prose — an earlier mistake
+   * not to repeat. So `HeldBayCard` renders the whole evidence list
    * until this arrives, and collapses to one clean sentence the
    * day it does. Optional, so the browser mock and the daemon
    * fixture stay the same shape while it does not exist.
@@ -451,8 +448,8 @@ export type ActionResult = {
  * module that reads a file into the browser bundle. Pull the
  * union from contracts the day it moves there.
  *
- * `open_trays` / `close_trays` are the bulk pair the physical
- * RODRET's two long presses send; `open_bay` / `close_bay` take
+ * `open_trays` / `close_trays` are the bulk pair a physical
+ * button's two long presses send; `open_bay` / `close_bay` take
  * one bay.
  */
 export type TrayCommandWord =
@@ -464,10 +461,10 @@ export type TrayCommandWord =
    * ⚠️ Not a tray command either. Cut mains to the whole tower.
    *
    * It rides this surface because it needs the same refusal: one
-   * bay mid-rip refuses the whole press, because there is one
-   * power lead. Loaded-but-idle discs are WARNED about and the
-   * tower goes off anyway
-   * ([decision](docs/decisions/2026-07-30-the-dashboard-can-switch-the-tower-off.md)).
+   * bay mid-rip refuses the whole press, because the command
+   * powers off the entire tower. Loaded-but-idle discs are
+   * WARNED about and the tower goes off anyway
+   * ([decision](../../../docs/decisions/2026-07-30-the-dashboard-can-switch-the-tower-off.md)).
    */
   | "power_off"
   /**
@@ -489,7 +486,7 @@ export type TrayCommandWord =
    * while the tower was off — so this clears rip-deck's memory of
    * them and the reminder falls silent. It moves no tray and takes
    * no target; the daemon rebuilds the reminder from its own ledger
-   * ([decision](docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
+   * ([decision](../../../docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
    */
   | "clear_loaded"
 
@@ -498,7 +495,7 @@ export type TrayCommandWord =
  *
  * `refused_ripping` is the one that outranks the feature: a bay
  * that is starting or ripping is refused, counted and named,
- * because opening that tray destroys 90 GB and an hour. The
+ * because opening that tray destroys a full disc's rip. The
  * refusal lives in the daemon (`decideTrayBayAction`'s first
  * branch) and the HTTP path goes THROUGH it, not around it — so
  * this value arriving here means the daemon said no, never that
@@ -604,9 +601,9 @@ export type TrayCommandReport = {
   /**
    * The same answer, written to be HEARD (`buildTraySpokenMessage`).
    *
-   * ⚠️ **Not for this dashboard.** It exists for the Home Assistant
-   * automation that speaks a tray problem through the house
-   * speakers, and it deliberately says LESS — no counts, no bay
+   * ⚠️ **Not for this dashboard.** It exists for a Home Assistant
+   * automation that speaks a tray problem through speakers, and
+   * it deliberately says LESS — no counts, no bay
    * lists, no device text. A reader can scroll back and a listener
    * cannot, so rendering this instead of `message` would drop the
    * per-bay detail that is the only thing an operator at the screen
@@ -645,9 +642,9 @@ export type TrayCommandReport = {
  *
  * (This file has now been wrong about tray commands twice: first
  * that "rip-deck never ejects" —
- * `docs/HANDOFF-eject-and-open-questions.md` §1 — and then that
- * a REST transport for them was forbidden by the MQTT house
- * rule, which is the refusal the owner hit on the live page.
+ * `docs/decisions/2026-07-26-operator-triggered-eject-over-mqtt.md` — and then that
+ * a REST transport for them was forbidden by an MQTT-only
+ * rule, which is the refusal the owner hit on the page.
  * See `BayAction` above.)
  *
  * `hideJob` / `clearRecent` / `unhideAll` really are gone: the
@@ -713,7 +710,7 @@ export type HistoryRip = {
   job_uuid: string
   drive_id: string
   bay: number | null
-  /** The bay's house label, or the raw drive id when unmapped. */
+  /** The bay's display label, or the raw drive id when unmapped. */
   bay_name: string
   disc_name: string | null
   /**

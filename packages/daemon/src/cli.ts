@@ -43,8 +43,8 @@ import { waitForSettledMedia } from "./rip/settle.ts"
  *
  * Both subcommands are READ-ONLY and safe to run while ARM is
  * ripping. That is the point of Stage 2: prove the identity
- * model and the robot-mode parser against the live rig at zero
- * risk, before anything of ours touches a disc.
+ * model and the robot-mode parser against real hardware at zero
+ * risk, before rip-deck itself touches a disc.
  */
 
 const MAKEMKVCON =
@@ -288,8 +288,8 @@ const STATE_DIR =
  * The destination as makemkvcon sees it.
  *
  * Only needed while makemkvcon runs somewhere with a different
- * filesystem view — e.g. borrowing ARM's container, where our
- * /media/Disc-Rips is its /home/arm/media.
+ * filesystem view — for example, when makemkvcon runs in another
+ * container that mounts `/media/Disc-Rips` at `/home/arm/media`.
  */
 const INNER_DEST = process.env.RIP_DECK_DEST_INNER
 
@@ -323,9 +323,9 @@ const formatDuration = (seconds: number): string => {
  * because of any limit on how many rips may run. The old refusal
  * here — "Stage 3 is bound to a single bay so ARM keeps the
  * other eight" — is gone: ARM is retired
- * ([decision](docs/decisions/2026-07-26-arm-stays-disabled.md))
+ * ([decision](../../../docs/decisions/2026-07-26-arm-stays-disabled.md))
  * and the owner has settled concurrency at nine
- * ([decision](docs/decisions/2026-07-26-auto-rip-every-inserted-disc-concurrently.md)).
+ * ([decision](../../../docs/decisions/2026-07-26-auto-rip-every-inserted-disc-concurrently.md)).
  * Running several of these at once is now supported, and
  * `rip-deck watch` does it without being asked.
  */
@@ -465,11 +465,11 @@ const runRip = async (flags: string[]) => {
   // see one drive always numbers it `disc:0`, so an index
   // resolved against the whole bus describes a bus the rip will
   // never see. Harmful because `info disc:9999` IS the full bus
-  // scan that hung for seventeen minutes at 0% CPU on a wedged
+  // scan that can hang for many minutes with the CPU idle on a wedged
   // sibling — so leaving it here would isolate the rip itself
   // while keeping the wedged-sibling delay on the START of every
-  // rip, which is the half of §2.2 that isolation is supposed to
-  // close.
+  // rip, which is the half of the wedged-sibling problem that
+  // isolation is supposed to close.
   //
   // That matters most at nine concurrent rips: nine pre-scans of
   // a bus where any one wedged drive stalls all nine starts.

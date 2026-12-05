@@ -26,8 +26,8 @@ import {
  *
  * ⚠️ **The most important test in this file is the refusal.**
  * `starting` and `ripping` must be refused for every command
- * kind, bulk or targeted: opening a tray mid-rip destroys 90 GB
- * and an hour, and this command surface is the only thing in
+ * kind, bulk or targeted: opening a tray mid-rip destroys a full
+ * disc and over an hour, and this command surface is the only thing in
  * rip-deck that can reach a drive a rip owns.
  *
  * The second most important is that a press always says
@@ -40,7 +40,7 @@ const NOW_MS = 1_780_000_000_000
 
 const bay = (input: Partial<BayState>): BayState => ({
   ...createBayState({
-    driveId: "usb-2-1.1.2.4.4.2",
+    driveId: "usb-7-4.3.4.6.5.2",
     atMs: NOW_MS,
   }),
   ...input,
@@ -50,7 +50,7 @@ const completedBay = (): BayState =>
   bay({
     phase: "done",
     sizeSectors: 23_000_000,
-    outcome: { kind: "completed", detail: "/dest/Troy" },
+    outcome: { kind: "completed", detail: "/dest/Kite" },
   })
 
 const loaded = (
@@ -65,9 +65,9 @@ const loaded = (
 const result = (
   input: Partial<TrayBayResult>,
 ): TrayBayResult => ({
-  driveId: "usb-2-1.1.2.4.4.2",
+  driveId: "usb-7-4.3.4.6.5.2",
   bay: 7,
-  label: "07 - Pioneer BDR-211M",
+  label: "07 - Example BD-X300",
   resultKind: "opened",
   detail: "opened",
   ...input,
@@ -185,14 +185,14 @@ describe("parseTrayCommand", () => {
 
     expect(
       parseTrayCommand(
-        '{"command":"close_bay","drive_id":"usb-2-1.1"}',
+        '{"command":"close_bay","drive_id":"usb-7-4.3"}',
       ),
     ).toEqual({
       isValid: true,
       requestId: null,
       request: {
         kind: "close_bay",
-        target: { driveId: "usb-2-1.1" },
+        target: { driveId: "usb-7-4.3" },
       },
     })
   })
@@ -232,7 +232,7 @@ describe("parseTrayCommand — rip_bay", () => {
       JSON.stringify({
         command: "rip_bay",
         bay: 9,
-        name: "Soylent Green - UHD",
+        name: "Amber Harvest - UHD",
       }),
     )
 
@@ -242,7 +242,7 @@ describe("parseTrayCommand — rip_bay", () => {
       request: {
         kind: "rip_bay",
         target: { bay: 9 },
-        name: "Soylent Green - UHD",
+        name: "Amber Harvest - UHD",
       },
     })
   })
@@ -255,7 +255,7 @@ describe("parseTrayCommand — rip_bay", () => {
       const parsed = parseTrayCommand(
         JSON.stringify({
           command: "rip_bay",
-          drive_id: "2-1.3.1",
+          drive_id: "7-4.6.2",
           name,
         }),
       )
@@ -265,7 +265,7 @@ describe("parseTrayCommand — rip_bay", () => {
         requestId: null,
         request: {
           kind: "rip_bay",
-          target: { driveId: "2-1.3.1" },
+          target: { driveId: "7-4.6.2" },
           name: null,
         },
       })
@@ -277,7 +277,7 @@ describe("parseTrayCommand — rip_bay", () => {
       JSON.stringify({
         command: "rip_bay",
         bay: 9,
-        name: "  Soylent Green - UHD  ",
+        name: "  Amber Harvest - UHD  ",
       }),
     )
 
@@ -285,14 +285,14 @@ describe("parseTrayCommand — rip_bay", () => {
       parsed.isValid && parsed.request.kind === "rip_bay"
         ? parsed.request.name
         : "unparsed",
-    ).toBe("Soylent Green - UHD")
+    ).toBe("Amber Harvest - UHD")
   })
 
   it("refuses a rip with no bay named", () => {
     const parsed = parseTrayCommand(
       JSON.stringify({
         command: "rip_bay",
-        name: "Soylent Green - UHD",
+        name: "Amber Harvest - UHD",
       }),
     )
 
@@ -303,7 +303,7 @@ describe("parseTrayCommand — rip_bay", () => {
   })
 
   it("is not a bare command word", () => {
-    // The bare form exists so the RODRET automation needs no
+    // The bare form exists so a physical-button automation needs no
     // template. Ripping a bay always names one, so it always
     // needs JSON.
     const parsed = parseTrayCommand("rip_bay")
@@ -327,7 +327,7 @@ describe("decideTrayBayAction", () => {
         {
           kind: "rip_bay",
           target: { bay: 7 },
-          name: "Soylent Green - UHD",
+          name: "Amber Harvest - UHD",
         },
       ] as const) {
         const decision = decideTrayBayAction({
@@ -363,13 +363,13 @@ describe("decideTrayBayAction", () => {
   })
 
   it("lets power_off through a bay that is only STARTING", () => {
-    // ⚠️ Regression, live 2026-08-26. `starting` is settle → type
+    // ⚠️ Regression, seen on real hardware. `starting` is settle → type
     // → identify and owns no ripper: `applyRipStarted` flips the
     // phase before the child is spawned, so not a byte has been
     // written and cutting mains destroys nothing.
     //
     // Refusing it anyway was a deadlock. `starting` has no upper
-    // bound — a wedged USB bus held five bays there for 75 minutes
+    // bound — a wedged USB bus held bays there for over an hour
     // — and one refused bay refuses the whole press, so the Tower
     // off button was disabled by exactly the fault it clears. The
     // owner had to go and pull the plug by hand.
@@ -516,7 +516,7 @@ describe("decideTrayBayAction", () => {
 
   it("⚠️ REFUSES a ripping bay in open 'all' scope too", () => {
     // The one that matters. In `"all"` scope ▲ is "open all" — and
-    // "all" still may not mean the bay holding 90 GB half-written.
+    // "all" still may not mean the bay holding a half-written disc.
     // The refusal is the FIRST branch; the scope logic lives inside
     // the command switch, below it, and cannot reach around it.
     expect(
@@ -533,13 +533,13 @@ describe("decideTrayBayAction", () => {
   })
 
   it("⚠️ closes an idle bay it opened even while another bay rips", () => {
-    // ⚠️ THE ONE THE OWNER ASKED FOR FOUR TIMES. Between
-    // 2026-08-29 and 2026-09-11 this asserted the opposite: a bulk
+    // ⚠️ THE ONE THE OWNER ASKED FOR REPEATEDLY. For a while
+    // this asserted the opposite: a bulk
     // close moved NOTHING anywhere while any bay ripped, so a rack
     // of open drawers stayed open until the last rip finished.
-    // Serial motion is what fixed the 2026-08-29 hub reset; the
+    // Serial motion is what fixed the hub reset; the
     // tower-wide block on top of it only broke the button
-    // ([decision](docs/decisions/2026-09-11-close-trays-closes-the-safe-bays-during-a-rip.md)).
+    // ([decision](../../../../docs/decisions/2026-09-11-close-trays-closes-the-safe-bays-during-a-rip.md)).
     //
     // `decideTrayBayAction` is per bay and no longer takes any
     // tower-wide rip fact at all, which is the structural half of
@@ -593,11 +593,11 @@ describe("decideTrayBayAction", () => {
   })
 
   it("closes a bay it opened, even one still reading a disc", () => {
-    // ⚠️ The regression that shipped and was caught on the rack,
-    // 2026-07-27. `open_trays` opened bays 7-9 and every
+    // ⚠️ The regression that shipped and was caught on real
+    // hardware. `open_trays` opened some bays and every
     // one of them went on reporting `hasMedia` — so the branch
     // above skipped exactly the bays the paired command had just
-    // opened, and the owner's short-▲ / short-▼ pair could not
+    // opened, and the paired bulk commands could not
     // round-trip. Only a per-bay `close_bay` could shut them.
     //
     // `lastTrayCommand` is a record of what rip-deck did to the
@@ -783,7 +783,7 @@ describe("isBayTargeted", () => {
     expect(
       isBayTargeted({
         target: { bay: 7 },
-        driveId: "usb-2-1.1",
+        driveId: "usb-7-4.3",
         bay: 7,
       }),
     ).toBe(true)
@@ -791,15 +791,15 @@ describe("isBayTargeted", () => {
     expect(
       isBayTargeted({
         target: { bay: 7 },
-        driveId: "usb-2-1.1",
+        driveId: "usb-7-4.3",
         bay: 8,
       }),
     ).toBe(false)
 
     expect(
       isBayTargeted({
-        target: { driveId: "usb-2-1.1" },
-        driveId: "usb-2-1.1",
+        target: { driveId: "usb-7-4.3" },
+        driveId: "usb-7-4.3",
         bay: null,
       }),
     ).toBe(true)
@@ -831,9 +831,9 @@ describe("formatBayList", () => {
   it("falls back to the label when there is no bay", () => {
     expect(
       formatBayList([
-        result({ bay: null, label: "usb-2-1.1" }),
+        result({ bay: null, label: "usb-7-4.3" }),
       ]),
-    ).toBe("bay usb-2-1.1")
+    ).toBe("bay usb-7-4.3")
   })
 })
 
@@ -882,7 +882,7 @@ describe("buildTrayCommandMessage", () => {
   })
 
   it("refuses in the VERB of the command that ran", () => {
-    // Measured on the live tower 2026-08-20: a `close_trays`
+    // Seen on real hardware: a `close_trays`
     // press with bay 2 mid-rip answered "Refused to OPEN bay 2",
     // which is the one sentence Home Assistant speaks out loud.
     // Every non-rip_bay, non-power_off command shared the open
@@ -918,7 +918,7 @@ describe("buildTrayCommandMessage", () => {
     // The list is what the operator walks the rack against, so it
     // reads in rack order. Concatenating `opened` then
     // `openedNotRipped` produced "bays 2, 1, 3, 4, 5, 6, 7, 8
-    // and 9" on the live tower: the single ripped bay sorted ahead
+    // and 9": the single ripped bay sorted ahead
     // of eight empty ones that were already in order. The
     // never-ripped split is a separate sentence and keeps its own
     // ordering.
@@ -1080,9 +1080,9 @@ describe("buildTrayCommandResponse", () => {
     })
     expect(payload.bays).toHaveLength(6)
     expect(payload.bays[0]).toEqual({
-      drive_id: "usb-2-1.1.2.4.4.2",
+      drive_id: "usb-7-4.3.4.6.5.2",
       bay: 7,
-      label: "07 - Pioneer BDR-211M",
+      label: "07 - Example BD-X300",
       result: "opened",
       detail: "opened",
     })
@@ -1149,19 +1149,19 @@ describe("buildClearLoadedResponse", () => {
 })
 
 /**
- * The half a house speaker reads.
+ * The half a speaker reads.
  *
- * `automation.control_optical_ripper_tower` speaks a tray
+ * A Home Assistant automation may speak a tray
  * problem's text verbatim, and `message` is written for a reader —
  * counts, colon lists and, on a failure, the device's own words.
  * Spoken, the owner called that "weird computer-style text"
- * ([decision](docs/decisions/2026-07-30-spoken-and-written-messages-are-separate-fields.md)).
+ * ([decision](../../../../docs/decisions/2026-07-30-spoken-and-written-messages-are-separate-fields.md)).
  * These tests are the guard on the difference: the spoken line
  * says less, and never says the parts a listener cannot act on.
  */
 describe("buildTrayCommandMessage — rip_bay", () => {
   it("says ripping ONCE", () => {
-    // Measured on the live tower 2026-07-30: gluing the bay's own
+    // Seen on real hardware: gluing the bay's own
     // detail onto the stem produced "Ripping bay 9: reading the
     // disc's own name, then ripping". Both strings are published;
     // the card renders the detail beside this one.
@@ -1270,10 +1270,9 @@ describe("buildTraySpokenMessage", () => {
   })
 
   it("speaks CLOSING when the command was close_trays", () => {
-    // Pressing "close trays" on the Zigbee button spoke "Not
+    // Pressing "close trays" on a physical button spoke "Not
     // opening bays 6, 7 and 8", which reads as the tower doing
-    // the opposite of what was asked. Reported from the live
-    // tower 2026-09-08.
+    // the opposite of what was asked.
     expect(
       buildTraySpokenMessage({
         request: { kind: "close_trays" },

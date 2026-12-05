@@ -12,7 +12,7 @@ import {
  * ⚠️ **No test in this repo may reach the real OMDb API.**
  * Every one below injects `fetchJson`, and a lookup that
  * escaped this file would be a test that fails when the
- * house's internet does and burns a shared rate limit while it
+ * network does and burns a shared rate limit while it
  * passes.
  *
  * The assertions that matter are the refusals: OMDb's `t=`
@@ -20,11 +20,11 @@ import {
  * throw away.
  */
 
-const TROY = {
-  Title: "Troy",
-  Year: "2004",
-  Poster: "https://m.media-amazon.com/images/troy.jpg",
-  imdbID: "tt0332452",
+const KITE = {
+  Title: "Kite",
+  Year: "2001",
+  Poster: "https://m.media-amazon.com/images/kite.jpg",
+  imdbID: "tt0000000",
   Response: "True",
 }
 
@@ -49,12 +49,12 @@ describe("buildOmdbUrl", () => {
     const url = new URL(
       buildOmdbUrl({
         apiKey: "k",
-        query: "troy",
+        query: "kite",
         year: null,
       }),
     )
 
-    expect(url.searchParams.get("t")).toBe("troy")
+    expect(url.searchParams.get("t")).toBe("kite")
     expect(url.searchParams.get("s")).toBeNull()
     expect(url.searchParams.get("apikey")).toBe("k")
     expect(url.searchParams.get("y")).toBeNull()
@@ -65,7 +65,7 @@ describe("buildOmdbUrl", () => {
       new URL(
         buildOmdbUrl({
           apiKey: "k",
-          query: "deadpool 2",
+          query: "sequel 2",
           year: 2018,
         }),
       ).searchParams.get("y"),
@@ -76,17 +76,17 @@ describe("buildOmdbUrl", () => {
 describe("parseOmdbPayload", () => {
   it("accepts an answer about the film we asked about", () => {
     const result = parseOmdbPayload({
-      payload: TROY,
-      query: "troy",
+      payload: KITE,
+      query: "kite",
     })
 
     expect(result).toEqual({
       kind: "matched",
       match: {
-        title: "Troy",
-        year: 2004,
-        posterUrl: TROY.Poster,
-        imdbId: "tt0332452",
+        title: "Kite",
+        year: 2001,
+        posterUrl: KITE.Poster,
+        imdbId: "tt0000000",
       },
     })
   })
@@ -95,8 +95,8 @@ describe("parseOmdbPayload", () => {
     // The whole guard: a wrong poster is worse than no poster,
     // so a near-miss is `unmatched` and the card stays bare.
     const result = parseOmdbPayload({
-      payload: { ...TROY, Title: "Troy: Fall of a City" },
-      query: "troy",
+      payload: { ...KITE, Title: "Kite: Fall of a City" },
+      query: "kite",
     })
 
     expect(result.kind).toBe("unmatched")
@@ -105,8 +105,8 @@ describe("parseOmdbPayload", () => {
   it("refuses a record with no artwork", () => {
     expect(
       parseOmdbPayload({
-        payload: { ...TROY, Poster: "N/A" },
-        query: "troy",
+        payload: { ...KITE, Poster: "N/A" },
+        query: "kite",
       }).kind,
     ).toBe("unmatched")
   })
@@ -118,7 +118,7 @@ describe("parseOmdbPayload", () => {
           Response: "False",
           Error: "Movie not found!",
         },
-        query: "troy",
+        query: "kite",
       }).kind,
     ).toBe("unmatched")
   })
@@ -132,7 +132,7 @@ describe("parseOmdbPayload", () => {
       expect(
         parseOmdbPayload({
           payload: { Response: "False", Error: message },
-          query: "troy",
+          query: "kite",
         }).kind,
       ).toBe("unavailable")
     },
@@ -141,17 +141,17 @@ describe("parseOmdbPayload", () => {
   it("reads a series year range as its first year", () => {
     expect(
       parseOmdbPayload({
-        payload: { ...TROY, Year: "2004–2010" },
-        query: "troy",
+        payload: { ...KITE, Year: "2001–2010" },
+        query: "kite",
       }),
-    ).toMatchObject({ match: { year: 2004 } })
+    ).toMatchObject({ match: { year: 2001 } })
   })
 
   it.each([null, "not json", 42])(
     "treats %s as no answer rather than throwing",
     (payload) => {
       expect(
-        parseOmdbPayload({ payload, query: "troy" }).kind,
+        parseOmdbPayload({ payload, query: "kite" }).kind,
       ).toBe("unavailable")
     },
   )
@@ -169,7 +169,7 @@ describe("createOmdbClient", () => {
     })
 
     expect(
-      await client.lookup({ query: "troy", year: null }),
+      await client.lookup({ query: "kite", year: null }),
     ).toEqual({
       kind: "unavailable",
       reason: "getaddrinfo ENOTFOUND",
@@ -188,12 +188,12 @@ describe("createOmdbClient", () => {
 
         return url.includes("y=2005")
           ? { Response: "False", Error: "Movie not found!" }
-          : TROY
+          : KITE
       },
     })
 
     const result = await client.lookup({
-      query: "troy",
+      query: "kite",
       year: 2005,
     })
 
@@ -203,12 +203,12 @@ describe("createOmdbClient", () => {
   })
 
   it("does not retry a match", async () => {
-    const { fetchJson, urls } = recordingFetch(TROY)
+    const { fetchJson, urls } = recordingFetch(KITE)
 
     await createOmdbClient({
       apiKey: "k",
       fetchJson,
-    }).lookup({ query: "troy", year: 2004 })
+    }).lookup({ query: "kite", year: 2001 })
 
     expect(urls).toHaveLength(1)
   })
@@ -224,7 +224,7 @@ describe("createOmdbClient", () => {
     const result = await createOmdbClient({
       apiKey: "k",
       fetchJson,
-    }).lookup({ query: "troy", year: 2004 })
+    }).lookup({ query: "kite", year: 2001 })
 
     expect(result.kind).toBe("unavailable")
     expect(urls).toHaveLength(1)

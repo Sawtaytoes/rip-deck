@@ -7,8 +7,8 @@ import type {
 /**
  * The Home Assistant announcement contract.
  *
- * `automation.job_status_announcement` is shared by disc rips,
- * 3D prints and 2D prints. Its rip branch reads a fixed payload
+ * A Home Assistant announcement automation may be shared with
+ * other job sources. Its rip branch reads a fixed payload
  * shape, and the spec is explicit that when the disc pipeline is
  * replaced, ONLY THE SOURCE TOPIC CHANGES. So this payload is a
  * contract, not an implementation detail — it is reproduced
@@ -38,7 +38,7 @@ export type RipEventPayload = {
    * The bay in the operator's own numbering. Null when unknown.
    *
    * Additive, and it exists for `spoken_message` below: `drive` is
-   * `"09 - Pioneer BDR-211M"`, which a house speaker reads out as
+   * `"09 - Example BD-X300"`, which a speaker reads out as
    * a part number. The bay is the identifier the owner uses when
    * he walks over to the tower.
    */
@@ -56,12 +56,12 @@ export type RipEventPayload = {
    * message with weird computer-style text"). rip-deck knows which
    * of those three things happened; the automation does not, and
    * cannot be given the vocabulary without a template per case
-   * ([decision](docs/decisions/2026-07-30-spoken-and-written-messages-are-separate-fields.md)).
+   * ([decision](../../../../docs/decisions/2026-07-30-spoken-and-written-messages-are-separate-fields.md)).
    *
    * So rip-deck owns the words and HA speaks this field, falling
    * back to its old templates. Everything else here is unchanged,
-   * which is what keeps the shared contract intact: 3D and 2D
-   * prints are on the same automation and were not touched.
+   * which is what keeps the shared contract intact: other job
+   * sources on the same automation are not touched.
    */
   spoken_message: string
 }
@@ -125,8 +125,8 @@ export const toLegacyHealth = (
  * How a bay is named ALOUD.
  *
  * The bay when there is one, because that is the number written
- * on the tower. Never the drive label: `"09 - Pioneer BDR-211M"`
- * is read out as "zero nine dash Pioneer B D R two one one M".
+ * on the tower. Never the drive label: `"09 - Example BD-X300"`
+ * is read out as "zero nine dash Example B D X three hundred".
  * A drive with no known bay — one absent from `config/drives.json` — gets
  * no name rather than a model number, and the sentences below are
  * written so that reads naturally.
@@ -200,7 +200,7 @@ export const buildRipSpokenMessage = (input: {
 export const buildRipEventPayload = (input: {
   job: Job
   verdict: Verdict
-  /** Display label for the bay, e.g. "07 - Pioneer BDR-211M". */
+  /** Display label for the bay, e.g. "07 - Example BD-X300". */
   driveLabel: string
   /** The bay number, for the spoken line. Null when unknown. */
   bay?: number | null

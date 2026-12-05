@@ -3,14 +3,16 @@
 Status: Accepted
 Date: 2026-07-26
 Type: capability / safety boundary
+Supersedes: —
+Superseded by: —
 Corrects: the claim *"rip-deck never ejects"* as it appears in
 [`2026-07-26-tower-power-off-triggers-on-idle-not-on-closed-trays.md`](2026-07-26-tower-power-off-triggers-on-idle-not-on-closed-trays.md)
 (that decision's own conclusion is unchanged and still correct)
 
 ## Decision
 
-`rip-deck` exposes tray commands on the MQTT command topics that
-`../mqtt.md` already reserved:
+`rip-deck` exposes tray commands on the MQTT command topics that the
+MQTT design already reserved (see [architecture](../architecture.md)):
 
 | Topic | Payload | Meaning |
 | --- | --- | --- |
@@ -49,9 +51,11 @@ asked for one:
 > stuff for Rip Deck that never existed. We were making something to replace ARM.
 > I was wanting it to auto-eject after ripping."* — owner, 2026-07-26
 
-He has since dropped auto-eject-after-ripping, and asked instead for a Zigbee
-button: hold up opens every completed drive, hold down closes every open drive,
-two presses with a human removing discs in between.
+He has since dropped auto-eject-after-ripping. The original requested workflow
+was two bulk MQTT commands: `open_completed` opens every completed drive, and
+`close_open` closes every open drive, with a human removing discs in between.
+These payloads are now aliases for `open_trays` and `close_trays`
+(`LEGACY_COMMAND_ALIASES` in `packages/daemon/src/rip/trayCommand.ts`).
 
 ## Why
 
@@ -89,18 +93,15 @@ deployment artefact: until the image is rebuilt, every tray command reports
   and reports the unripped ones as `opened_not_ripped` in their own count and in
   the spoken sentence. The owner said "every completed rip drive" and has not
   been asked about the rest. `isBulkOpenEligible` is the one function to change.
-- **Short presses on the RODRET are unassigned.** Tower on/off is the obvious
-  home and the owner has not said so. Nothing is wired.
+- **No other bulk command is assigned.** Tower on/off is the obvious
+  candidate and the owner has not asked for it. Nothing is wired.
 
 ## Evidence
 
-Owner, 2026-07-26, on the button: hold ▲ = *"open every completed rip drive"*,
-hold ▼ = *"close every open drive"*, auto-reinsert = *"No."*
-(`../HANDOFF-eject-and-open-questions.md` §1b, which records these as settled.)
+Owner, 2026-07-26, on the two bulk commands: open = *"open every completed rip
+drive"*, close = *"close every open drive"*, auto-reinsert = *"No."*
 
 `AGENTS.md` hard constraint, quoted in full because the narrow half is the part
 that binds: *"Fail closed on ambiguity. An unidentified disc stays in the drive
 and is marked needs-attention. **Never eject-loop** — that is the root cause of
 the flap-storm that killed valid rips on other drives."*
-
-Design detail: `../eject-and-durable-bay-state.md`.

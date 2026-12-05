@@ -19,7 +19,7 @@ physical button keeps using them.
 
 A first-party UI talking to its own backend, on the same origin and the same
 port that already serves `/json`, **is not two services**. No new bridge exists
-and nothing else in the house gains a dependency.
+and nothing else in the deployment gains a dependency.
 
 The refusal logic stays in the daemon: `decideTrayBayAction` refuses a
 `starting`/`ripping` bay as its first branch, and the HTTP path must go
@@ -29,7 +29,8 @@ The refusal logic stays in the daemon: `decideTrayBayAction` refuses a
 Stage 6 shipped a working dashboard with a per-bay "Open tray" button. Pressing
 it produced a red error box reading *"open tray failed: No REST endpoint for
 this, by design — tray commands go over MQTT. Publish
-`{"command":"open_bay","drive_id":"2-1.1.2.3"}` to `<base>/cmd/drive`…"*
+`{"command":"open_bay","drive_id":"<drive id>"}` to `<base>/cmd/drive`…"*
+(The drive id in this quote is replaced with a placeholder.)
 
 The unit that wrote it was following the rule as previously written down, and
 was explicitly told the refusal was correct. The rule was the problem, not the
@@ -54,19 +55,19 @@ capability ban and shipped.** The pattern is identical each time:
    (no auto-eject in the rip cycle). Widened across three documents and one UI;
    the owner had never agreed to it and in fact wanted the opposite.
 2. *"`unknown` verdict"* — means *nothing measured this rip*. Read as *this rip
-   is suspect*, so three successful 225 GB backups rendered as a red alert with
+   is suspect*, so successful UHD backups rendered as a red alert with
    a "Retry in another drive" button.
 3. **This one.** *"Services talk over MQTT"* — a rule about integration between
    services, read as a ban on the application's own UI reaching its own API.
 
-The lesson is written in `HANDOFF-eject-and-open-questions.md` §1 and is worth
+The lesson is written in an earlier private handoff note and is worth
 repeating here because it has now failed three times: **when a rule is cited,
 read the rule.** Check what it actually constrains before extending it to a case
 it does not mention.
 
 ## Evidence
 Owner, chat 2026-07-26 (Stage 6 review), quoted above, with a screenshot of the
-refusal box on the live `example.com` dashboard.
+refusal box on the live dashboard.
 
 The mechanism already exists in-process and needs no new machinery:
 `watcher.runTrayCommand` is on the watcher handle and is what the MQTT path

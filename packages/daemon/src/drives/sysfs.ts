@@ -56,7 +56,7 @@ const readIntAttr = async (
  *
  * Parsing it as base 10 silently yields 0 for `0x5c` and 5 for
  * `0x5`, so the error counter would look flat forever. Verified
- * against the live tower, where all nine drives report hex.
+ * on real hardware, where every drive reports hex.
  */
 export const parseIoErrorCount = (
   raw: string | null,
@@ -113,7 +113,7 @@ export const parseBlockStat = (
  *
  * We cannot compute this path: the number of intermediate
  * levels differs between a drive on a root port and one behind
- * three cascaded hub chips.
+ * several cascaded hubs.
  */
 const findUsbDeviceDir = async (
   startPath: string,
@@ -291,9 +291,9 @@ export const sampleDrive = async (
 }
 
 /**
- * The drive's SCSI generic node, e.g. `/dev/sg207`.
+ * The drive's SCSI generic node, e.g. `/dev/sg3`.
  *
- * **Measured on hardware 2026-07-26, and it is not optional.** A
+ * **Measured on real hardware, and it is not optional.** A
  * per-rip container given only `--device /dev/sr0` answers
  *
  *   MSG:5042 "The program can't find any usable optical drives."
@@ -303,9 +303,9 @@ export const sampleDrive = async (
  * can see and cannot use. Add the matching `sgN` and the very same
  * command reports exactly one drive at index 0.
  *
- * ⚠️ **The number does not follow `N`.** On this host `sr0..sr8`
- * are `sg207..sg215`, because the NAS's own pool disks hold the
- * low numbers — so `sg0` is somebody else's disk, and guessing it
+ * ⚠️ **The number does not follow `N`.** An `srN` node can map
+ * to a much higher `sgM`, because other SCSI disks on the host
+ * hold the low numbers — so `sg0` can be somebody else's disk, and guessing it
  * would hand a rip container the wrong device entirely. It has to
  * be read per drive, and read FRESH per rip: it renumbers on USB
  * re-enumeration exactly like `srN`.

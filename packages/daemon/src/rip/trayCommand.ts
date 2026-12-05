@@ -27,7 +27,7 @@ import type { BayObservation, BayState } from "./watcher.ts"
  * ## What the two bulk commands mean
  *
  * The two bulk buttons are **Open trays** and **Close trays**
- * ([decision](docs/decisions/2026-07-30-open-trays-escalates-and-close-trays-is-plain.md),
+ * ([decision](../../../../docs/decisions/2026-07-30-open-trays-escalates-and-close-trays-is-plain.md),
  * which supersedes the old toggling "Open all complete"). They do
  * not toggle: Open always opens, Close always closes.
  *
@@ -69,20 +69,20 @@ import type { BayObservation, BayState } from "./watcher.ts"
  * `open_bay`, and skips the rest as `skipped_already_closed`.
  * `lastTrayCommand` is the authority on tray position — disc
  * presence is NOT, because `open_trays` leaves `hasMedia` true on
- * the open tray (measured on the live tower 2026-07-27, which is
- * why the old close-all existed;
- * [decision](docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)).
+ * the open tray (measured on real hardware, which is why the old
+ * close-all existed;
+ * [decision](../../../../docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)).
  * `CDROMCLOSETRAY` on a shut tray is a no-op, so the old close-all
  * was harmless but noisy; closing only what is open is the honest
  * report.
  *
  * ⚠️ **A running rip does not stop a Close press any more, and
  * that is deliberate**
- * ([decision](docs/decisions/2026-09-11-close-trays-closes-the-safe-bays-during-a-rip.md)).
- * Between 2026-08-29 and 2026-09-11 a bulk Close was a tower-wide
+ * ([decision](../../../../docs/decisions/2026-09-11-close-trays-closes-the-safe-bays-during-a-rip.md)).
+ * For a while, a bulk Close was a tower-wide
  * no-op whenever any bay was `starting` or `ripping`. That guard
  * was written the same day bulk moves became SERIAL, after a
- * PARALLEL close reset the shared hub and destroyed three rips. The
+ * PARALLEL close reset the shared hub and killed running rips. The
  * serial rule is the guard that fixed the hardware fault; the block
  * was a second one over the top of it, and it is what made the
  * button do nothing in the state the owner needs it most — a rack
@@ -118,7 +118,7 @@ import type { BayObservation, BayState } from "./watcher.ts"
  * And the bulk commands deliberately act on a set — an operator
  * who wants exactly bay 4 open should be able to say so instead
  * of widening the rule everyone else gets. It is **not** wired
- * to the RODRET, which only ever sends the two bulk commands.
+ * to a physical button, which only ever sends the two bulk commands.
  */
 
 export type TrayCommandKind =
@@ -140,7 +140,7 @@ export type TrayCommandKind =
    * cannot run, and offered ⏏ as its only control — which does not
    * even un-hold on this hardware, because the drives keep
    * reporting the disc after the tray opens
-   * ([decision](docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)).
+   * ([decision](../../../../docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)).
    * Owner: *"Horrible user experience."*
    */
   | "rip_bay"
@@ -157,7 +157,8 @@ export type TrayCommandKind =
    * `switch.turn_on` (house rule: integrate over MQTT, not a REST
    * bridge).
    *
-   * Bulk by nature: there is one power lead. It takes no target.
+   * Bulk by nature: the command powers off the entire tower. It
+   * takes no target.
    */
   | "power_off"
   /**
@@ -169,7 +170,7 @@ export type TrayCommandKind =
    * — and this clears rip-deck's memory of them so the reminder
    * stops. It drops the on-disk ledger's latched records and any
    * kept-but-absent bay, then republishes an all-clear
-   * ([decision](docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
+   * ([decision](../../../../docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
    *
    * It rides this surface for the same reason `power_off` does: it
    * is a whole-tower act, not a drawer, and routing it here keeps
@@ -184,15 +185,15 @@ export type TrayCommandKind =
 
 /**
  * The command words the bulk buttons USED to send, before the
- * 2026-07-30 rename to `open_trays`/`close_trays`
- * ([decision](docs/decisions/2026-07-30-open-trays-escalates-and-close-trays-is-plain.md)).
+ * rename to `open_trays`/`close_trays`
+ * ([decision](../../../../docs/decisions/2026-07-30-open-trays-escalates-and-close-trays-is-plain.md)).
  *
  * Still accepted on the wire, mapped to the new kinds, for exactly
  * one reason: a **retained** `cmd/drive` payload or a not-yet-
  * reflashed physical button could still say the old word, and a
  * button that silently does nothing is the failure this surface
- * exists to prevent. New senders emit the new words; the physical
- * RODRET automation is updated in the same change.
+ * exists to prevent. New senders emit the new words; the
+ * physical-button automation is updated in the same change.
  */
 const LEGACY_COMMAND_ALIASES: Record<
   string,
@@ -573,7 +574,7 @@ export type TrayBayResultKind =
    * `close_trays` left this bay alone because rip-deck never
    * opened it — its tray is already shut, so there was nothing to
    * close. The authority is `lastTrayCommand`, not disc presence
-   * ([decision](docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)).
+   * ([decision](../../../../docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)).
    */
   | "skipped_already_closed"
   | "skipped_not_present"
@@ -651,7 +652,7 @@ export const decideTrayBayAction = (input: {
   /**
    * How wide an `open_trays` press reaches, resolved by the caller
    * over the whole probe and the tray memory
-   * ([decision](docs/decisions/2026-07-30-open-trays-escalates-and-close-trays-is-plain.md)):
+   * ([decision](../../../../docs/decisions/2026-07-30-open-trays-escalates-and-close-trays-is-plain.md)):
    *
    *  - **`"finished"`** — open only the bays that are finished with
    *    and still hold their disc (a completed or failed rip ready to
@@ -681,7 +682,7 @@ export const decideTrayBayAction = (input: {
 
   // ⚠️ THE REFUSAL. Ejecting mid-rip destroys the copy, and a
   // rip is the one thing here that cannot be re-done cheaply —
-  // 90 GB and an hour. Loud, not silent: this is reported and
+  // a full disc and over an hour. Loud, not silent: this is reported and
   // counted, never folded in with the bays that had nothing to
   // do.
   if (
@@ -696,11 +697,11 @@ export const decideTrayBayAction = (input: {
     // ripper child is spawned *after* `applyRipStarted` flips the
     // phase, on both the makemkv and the cyanrip path, so a
     // `starting` bay has never had a ripper. Cutting mains under
-    // it costs a re-read, not 90 GB.
+    // it costs a re-read, not a full disc.
     //
-    // Refusing it anyway was a deadlock, hit live on 2026-08-26.
-    // `starting` had no upper bound: a wedged USB bus left five
-    // bays there for 75 minutes, and one `starting` bay is enough
+    // Refusing it anyway was a deadlock, hit on real hardware.
+    // `starting` had no upper bound: a wedged USB bus left bays
+    // there for over an hour, and one `starting` bay is enough
     // to refuse the whole press. So the Tower off button — the
     // only control in this dashboard that can clear a wedged bus —
     // was held shut by the wedge it exists to clear, and the owner
@@ -767,25 +768,25 @@ export const decideTrayBayAction = (input: {
     }
   }
 
-  // ⚠️ A tower-wide block used to sit here, and it was REMOVED on
-  // 2026-09-11
-  // ([decision](docs/decisions/2026-09-11-close-trays-closes-the-safe-bays-during-a-rip.md)).
+  // ⚠️ A tower-wide block used to sit here, and it was REMOVED
+  // ([decision](../../../../docs/decisions/2026-09-11-close-trays-closes-the-safe-bays-during-a-rip.md)).
   // Do not put it back without new hardware evidence.
   //
-  // On 2026-08-29 a bulk Close moved several drawers AT ONCE while
-  // three bays ripped, the shared hub reset, and all three rips
-  // died. The repair that day did two things: it made every bulk
+  // A bulk Close once moved several drawers AT ONCE while bays
+  // ripped, the shared hub reset, and those rips died. The repair
+  // did two things: it made every bulk
   // tray move serial, and it also made a bulk Close move nothing at
   // all while any rip ran. Only the first of those addresses the
   // fault. The second left the owner with a button that does
   // nothing in the exact state he presses it in — drawers open,
   // discs collected, one long rip still running — and he reported
-  // it four times.
+  // it repeatedly.
   //
   // The asymmetry is the argument. `open_trays` already drives
-  // these same motors on this same hub, serially, while other bays
-  // rip; that is its normal daily use and it has never reset the
-  // bus. A close is the identical motor travelling the other way.
+  // these same motors on the same shared upstream USB link,
+  // serially, while other bays rip, and serial opens during a rip
+  // have not reset the bus. A close is the identical motor
+  // travelling the other way.
   // So the safe set is exactly what it says: every bay rip-deck
   // opened and no bay that is ripping, closed one at a time.
 
@@ -892,7 +893,7 @@ export const decideTrayBayAction = (input: {
       // Close only what rip-deck knows it opened. `lastTrayCommand`
       // is the authority on tray position — disc presence is not,
       // because `open_trays` leaves `hasMedia` true on the open
-      // tray ([decision](docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)).
+      // tray ([decision](../../../../docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)).
       // A bay it never opened is already shut, and `CDROMCLOSETRAY`
       // on a closed tray would be a no-op anyway, so skipping it is
       // the honest report rather than a phantom "closed".
@@ -932,15 +933,14 @@ export type TrayCommandResponsePayload = {
   /**
    * The same answer, written to be HEARD. Additive.
    *
-   * `automation.control_optical_ripper_tower` speaks a tray
-   * problem's text verbatim through ChimeTTS, and `message` is
-   * written for a reader: it carries counts, colons, comma lists
-   * and — on a failure — the device's own words, which come out of
-   * a house speaker as "weird computer-style text" (owner,
-   * 2026-07-30). The two audiences want genuinely different
-   * sentences, so this is a second field rather than a compromise
-   * that serves neither
-   * ([decision](docs/decisions/2026-07-30-spoken-and-written-messages-are-separate-fields.md)).
+   * A Home Assistant automation may speak a tray problem's text
+   * verbatim through a TTS service, and `message` is written for
+   * a reader: it carries counts, colons, comma lists and — on a
+   * failure — the device's own words, which come out of a speaker
+   * as "weird computer-style text" (owner). The two audiences
+   * want genuinely different sentences, so this is a second field
+   * rather than a compromise that serves neither
+   * ([decision](../../../../docs/decisions/2026-07-30-spoken-and-written-messages-are-separate-fields.md)).
    *
    * Rules it keeps and `message` does not: no backticks, no CLI
    * syntax, no raw device text, no drive model numbers, and at
@@ -1073,7 +1073,7 @@ export const buildTrayCommandMessage = (input: {
     // on its own card ("reading the disc's own name, then
     // ripping"), and glued to this stem it read "Ripping bay 9:
     // reading the disc's own name, then ripping" — saying ripping
-    // twice. Measured on the live tower 2026-07-30. Both strings
+    // twice. Both strings
     // are still published; the card renders the detail beside this.
     sentences.push(`Ripping ${formatBayList(ripStarted)}.`)
   }
@@ -1082,8 +1082,8 @@ export const buildTrayCommandMessage = (input: {
 
   if (openedTotal > 0) {
     // Sorted by bay, NOT `opened` then `openedNotRipped`. The
-    // concatenation read "bays 2, 1, 3, 4, 5, 6, 7, 8 and 9" on
-    // the live tower, because the one ripped bay sorts ahead of
+    // concatenation read "bays 2, 1, 3, 4, 5, 6, 7, 8 and 9",
+    // because the one ripped bay sorts ahead of
     // eight empty ones that happen to be in order. The split is
     // its own sentence below; this one is a list of drawers the
     // operator is about to walk over to, so it reads in the order
@@ -1221,9 +1221,9 @@ export const buildTraySpokenMessage = (input: {
 
     // ⚠️ The verb follows the COMMAND, never a default. This said
     // "Not opening…" for every kind, so pressing **close trays** on
-    // the Zigbee button spoke a refusal to *open* — which reads as
-    // the tower doing the opposite of what was asked. Reported from
-    // the live tower 2026-09-08 while bays 6, 7 and 8 were ripping.
+    // a physical button spoke a refusal to *open* — which reads as
+    // the tower doing the opposite of what was asked, while some
+    // bays were ripping.
     // `buildTrayCommandMessage` already branched correctly; only the
     // spoken half was wrong, so the dashboard looked fine.
     const verb =
@@ -1386,7 +1386,7 @@ export const buildTrayPowerOnResponse = (input: {
  * there until it comes back on. The owner was asked which of
  * warn / two-step confirm / refuse-until-empty he wanted and chose
  * **warn, then power off anyway**
- * ([decision](docs/decisions/2026-07-30-the-dashboard-can-switch-the-tower-off.md)) —
+ * ([decision](../../../../docs/decisions/2026-07-30-the-dashboard-can-switch-the-tower-off.md)) —
  * he knows what is in his own tower, and a control that argues
  * with him about a reversible, self-inflicted inconvenience is the
  * held-card defect again.
@@ -1394,8 +1394,8 @@ export const buildTrayPowerOnResponse = (input: {
  * ⚠️ **A RUNNING RIP is a different thing entirely and is refused,
  * not warned.** That is not this builder's branch — the refusal is
  * `decideTrayBayAction`'s first one, asked of every bay before
- * anything reaches here. Trapping a disc costs a walk downstairs;
- * cutting power mid-rip costs 90 GB and an hour.
+ * anything reaches here. Trapping a disc costs a walk to the tower;
+ * cutting power mid-rip costs a full disc and over an hour.
  */
 export const buildTowerPowerOffResponse = (input: {
   requestId: string | null
@@ -1454,7 +1454,7 @@ export const buildTowerPowerOffResponse = (input: {
  * how many discs rip-deck had been reminding about and has now
  * stopped. `cleared === 0` is a no-op the operator still gets an
  * honest answer to, rather than silence that reads as a broken
- * button ([decision](docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
+ * button ([decision](../../../../docs/decisions/2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md)).
  */
 export const buildClearLoadedResponse = (input: {
   requestId: string | null
@@ -1480,7 +1480,7 @@ export const buildClearLoadedResponse = (input: {
     is_accepted: true,
     message,
     // The reminder is a written chore, cleared from a screen; there
-    // is nothing for a house speaker to say about it.
+    // is nothing for a speaker to say about it.
     spoken_message: "",
     started_at: input.atMs,
     finished_at: input.atMs,

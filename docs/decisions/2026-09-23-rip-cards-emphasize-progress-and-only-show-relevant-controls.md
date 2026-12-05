@@ -28,7 +28,7 @@ The page should make progress and actual problems easy to recognize. Internal di
 
 ## Evidence
 
-Owner, thread `93858a0e-26d6-44f2-9424-9fdd94dbc85e`, 2026-09-23:
+Owner, chat, 2026-09-23:
 
 > When it's ripping no problem, "Keep Trying" makes _no_ sense to keep visible.
 
@@ -38,7 +38,7 @@ Owner, thread `93858a0e-26d6-44f2-9424-9fdd94dbc85e`, 2026-09-23:
 
 > The "Drive Info" accordion could be a modal instead.
 
-> And it says "9 bays * 4 ripping". yes, I can clearly see that. That info is useless as well!
+> And it says "9 bays * [count removed] ripping". yes, I can clearly see that. That info is useless as well!
 
 > We should know the state though. We can tell if there are health issues because it tells us we need to do something. Also, it's ripping just fine!
 

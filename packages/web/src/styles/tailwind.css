@@ -30,8 +30,7 @@
 
 /* The palette that used to live here is gone. `:root` set
    `color-scheme: dark` and `body` hardcoded `#0f1115` / `#e6e6e6`
-   — the same shape as mux-magic's 993 `*-slate-*` utilities and the
-   same reason neither app could have a light mode: a hardcoded hex
+   — and that is why the app could not have a light mode: a hardcoded hex
    is a decision no attribute can revisit. The scheme is an
    attribute now (`app.tsx`), and the two colours are
    `bg-surface-base` / `text-content-primary` on `<body>`. */
@@ -62,8 +61,8 @@ body {
    component's own docstring cites THIS bay's AACS/BD+ preamble as
    the case it was designed for — "Scanning CD-ROM devices",
    "Decrypting" and "Processing BD+ code" each running a full
-   0 -> max against the same counter the copy later uses, measured
-   at ~25s on a real Blu-ray, none of it progress through the disc.
+   0 -> max against the same counter the copy later uses, none of it
+   progress through the disc.
 
    Two things the shared one does that the 30 lines deleted here did
    not: it animates `inset-inline-start`, so the sweep runs the
@@ -74,13 +73,14 @@ body {
 /* Dank Mono — the owner's editor font, preferred over the shipped
    Victor Mono. It is a LICENSED font that must never enter this repo,
    so no woff2 lives here: in production the daemon serves the three
-   faces from `/fonts/*`, which a read-only bind mount off the NAS
-   supplies at container start (deploy/docker-compose.yaml mounts the
-   licensed Web-PS build onto `packages/web/dist/fonts`). See
-   charcuterie docs/decisions/2026-08-05-dank-mono-reaches-the-fleet-by-bind-mount.md.
+   faces from `/fonts/*`, which a read-only bind mount supplies at
+   container start (deploy/docker-compose.yaml mounts the licensed
+   Web-PS build onto `packages/web/dist/fonts`). The rule: a licensed
+   font reaches an app only by a deploy-time bind mount, never by a
+   commit.
 
    `local("Dank Mono")` is tried first, so a machine with the font
-   installed (the owner's Windows boxes, `yarn dev`) never fetches it;
+   installed (a developer machine, `yarn dev`) never fetches it;
    everywhere else — a fresh checkout, CI, a dev server without the
    mount — the `url()` 404s harmlessly and the stack degrades to Victor
    Mono, never to the system default. */
@@ -216,7 +216,7 @@ body {
 }
 /* One line per row: the rip name, then `status · type · ETA` after it
    on the same baseline. A 33px row cannot hold two lines anyone can
-   read from the workbench, so the second line was folded into the
+   read at a glance, so the second line was folded into the
    first. When the line overflows, the meta gives way before the name. */
 .rip-kiosk-line {
   display: flex;

@@ -17,7 +17,7 @@ The check must FAIL CLOSED, because the two dangerous answers look the same.
 This is the command:
 
 ```sh
-curl -sf --max-time 20 https://rip-deck.octen.dev/json | python3 -c '
+curl -sf --max-time 20 "https://${RIP_DECK_HOST:?Set RIP_DECK_HOST}/json" | python3 -c '
 import json, sys
 doc = json.load(sys.stdin)
 rips = [r for h in doc["hosts"] for r in h["rips"] if r.get("status") == "ripping"]
@@ -34,8 +34,8 @@ a timeout, a DNS failure. Those are opposite facts and the naive command
 gives them one answer, which is the same mistake as reading the container
 layout: a signal that cannot say "I do not know" will say "safe" instead. The
 command above pipes into a parser, so a failed fetch raises rather than
-printing zero. This was measured on 2026-08-27: a `grep -c` watch loop
-reported "0 bays ripping" while both bays were at 91%.
+printing zero. This was measured on real hardware: a `grep -c` watch loop
+reported "0 bays ripping" while both bays were still ripping.
 
 ## Context
 
@@ -43,7 +43,7 @@ Each rip runs in its own container. `docker ps` shows them beside the daemon:
 
 ```
 rip-deck-rip-<job_uuid>   ghcr.io/sawtaytoes/rip-deck:latest
-ix-rip-deck-rip-deck-1    ghcr.io/sawtaytoes/rip-deck:latest
+<daemon container>        ghcr.io/sawtaytoes/rip-deck:latest
 ```
 
 That separate container is what made a redeploy look safe. It is not safe. The
@@ -63,8 +63,8 @@ The daemon says this on every start, in its own banner:
 Ctrl-C cancels every running rip.
 ```
 
-On 2026-08-27 an agent redeployed the app to test a fix. Two DVD rips were at
-80% and 87%. Both died. The partial output was kept, but a partial ISO is not a
+An agent redeployed the app to test a fix. Two DVD rips were
+late in the rip. Both died. The partial output was kept, but a partial ISO is not a
 backup, and both discs had to start again from zero.
 
 ## Why
@@ -81,17 +81,19 @@ backup, and both discs had to start again from zero.
 
 Owner, 2026-08-27, after the two rips were destroyed:
 
-> "Also 5 and 6 failing because you canceled the rip, and they're not
+> "Also [two bays] failing because you canceled the rip, and they're not
 > re-ripping anything now."
 
 Daemon log from the restart that followed:
 
 ```
-[slot 5 · 05 - Pioneer BDR-212U] held on startup — cancelled_by_operator (exit 143).
-  Partial output KEPT at /media/Disc-Rips/.rip-deck-incomplete-36e0255d-…
-[slot 6 · 06 - Pioneer BDR-211M] held on startup — cancelled_by_operator (exit 143).
-  Partial output KEPT at /media/Disc-Rips/.rip-deck-incomplete-3b5d3968-…
+[slot <n> · <bay> - <drive model>] held on startup — cancelled_by_operator (exit 143).
+  Partial output KEPT at /media/Disc-Rips/.rip-deck-incomplete-50000001-…
+[slot <m> · <bay> - <drive model>] held on startup — cancelled_by_operator (exit 143).
+  Partial output KEPT at /media/Disc-Rips/.rip-deck-incomplete-50000002-…
 ```
+
+(The bays and drive models are redacted, and the job ids are placeholders.)
 
 Exit 143 is `SIGTERM`. The daemon recorded the cause correctly:
 `cancelled_by_operator`.

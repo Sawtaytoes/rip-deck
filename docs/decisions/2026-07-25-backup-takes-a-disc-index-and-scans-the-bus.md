@@ -3,6 +3,8 @@
 Status: Accepted
 Date: 2026-07-25
 Type: constraint / discovered on hardware
+Supersedes: —
+Superseded by: —
 Amends: the E2/E3 isolation claim, which `--noscan` alone does not deliver on a
 rip path
 Amended by: [Each rip runs in its own container that can see one
@@ -31,10 +33,10 @@ natural Stage 6 shape now that `rip-deck` owns its own image
 
 ## Context
 
-Measured on Tower, 2026-07-25, during the first rip attempt against a real
+Measured on real hardware, during the first rip attempt against a real
 disc. Two facts, neither documented by MakeMKV:
 
-1. **`backup` rejects a device source.** `backup --decrypt dev:/dev/sr0` exits
+1. **`backup` rejects a device source.** `backup --decrypt dev:/dev/srN` exits
    **10** with `Backup source must start with "disc:"` on stderr. `info`
    accepts `dev:`. `mkv` accepts `dev:`. The usage text lists the four source
    forms once, globally, and does not mention that `backup` takes exactly one
@@ -46,18 +48,18 @@ disc. Two facts, neither documented by MakeMKV:
    is *defined* in terms of that enumeration.
 
 The disc index is also a **third numbering**, agreeing with neither the physical
-slot nor the kernel's `srN`:
+slot nor the kernel's `srN` (illustrative values):
 
 | Slot | Device | Disc index |
 | --- | --- | --- |
-| 9 | `/dev/sr0` | `disc:5` |
-| 1 | `/dev/sr8` | `disc:0` |
+| 2 | `/dev/sr4` | `disc:1` |
+| 5 | `/dev/sr1` | `disc:3` |
 
 ## Why
 
 - **The requirement catalogue is now partly aspirational on rip paths, and
   saying so is better than quietly shipping the gap.** E3 names `--noscan` as
-  the direct fix for the 17-minute "Scanning CD-ROM devices" hang at 0% CPU.
+  the direct fix for the long "Scanning CD-ROM devices" hang with the CPU idle.
   That fix holds for `info` and does not hold for `backup`. A wedged sibling can
   therefore still delay the *start* of an unrelated rip. It cannot corrupt one:
   the scan completes before any read of our disc begins.
@@ -74,15 +76,18 @@ slot nor the kernel's `srN`:
 
 ## Evidence
 
+Illustrative excerpt: the disc index, serial, and device node are made up.
+
 ```
-$ makemkvcon -r --noscan ... backup --decrypt dev:/dev/sr0 <out>
+$ makemkvcon -r --noscan ... backup --decrypt dev:/dev/sr2 <out>
 Backup source must start with "disc:"
 exit=10
 
-$ makemkvcon -r --noscan ... backup --decrypt disc:5 <out>
+$ makemkvcon -r --noscan ... backup --decrypt disc:3 <out>
 PRGT:5018,0,"Scanning CD-ROM devices"
 PRGV:0,0,65536 ... PRGV:65536,65536,65536
-DRV:5,0,999,0,"BD-RE PIONEER BD-RW   BDR-211M 1.53 EXAMPLE00009","","/dev/sr0"
+DRV:3,0,999,0,"BD-RE EXAMPLE BD-RW   BD-X300 1.00 EXAMPLE00042","","/dev/sr2"
 ```
 
-Covered by `discIndex.test.ts`, whose fixture is this rig's real DRV output.
+Covered by `discIndex.test.ts`, whose fixture has the shape of a real DRV
+capture; the values are made up.

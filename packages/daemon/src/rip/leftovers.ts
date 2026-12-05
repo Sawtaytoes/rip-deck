@@ -11,7 +11,7 @@ import type { LiveRips } from "./liveRips.ts"
  * The folders a rip leaves behind when it does not land cleanly,
  * and the one control that clears them.
  *
- * Two kinds live in the destination dataset alongside 700-odd
+ * Two kinds live in the destination dataset alongside hundreds of
  * finished rips, and until now nothing in Rip Deck could see or
  * remove either. The owner had to be told to delete them by hand:
  * *"Clear the messed up folders, in fact, add a control inside
@@ -40,7 +40,7 @@ import type { LiveRips } from "./liveRips.ts"
  * bytes landed.
  *
  * ⚠️ **An empty incomplete folder is the MSG:5068 signature.**
- * Four of them appeared on 2026-08-26 when `makemkvcon` refused a
+ * Several appeared when `makemkvcon` refused a
  * destination Rip Deck had pre-created, exited 0 and wrote
  * nothing. That is fixed, but the shape is worth naming when it
  * recurs, because "0 bytes" and "half a disc" want opposite
@@ -74,7 +74,7 @@ export const DUPLICATE_MARKER = "(rip-deck-duplicate-"
  * What a folder in the destination root is, by name alone.
  *
  * Pure, and name-only on purpose: it runs against every entry in
- * a directory holding 700+ finished rips, and a `stat` per entry
+ * a directory holding hundreds of finished rips, and a `stat` per entry
  * to answer "is this even ours" would be a tree walk of the whole
  * library. Null means "a normal rip, or something that is not
  * ours" — both of which this must leave alone.
@@ -130,9 +130,9 @@ export const classifyLeftover = (
  * The first version of `classifyLeftover` tested `endsWith(")")`,
  * which is true of every Blu-ray duplicate and false of every DVD
  * one — so the panel that exists to resolve collisions could not
- * see the DVD collisions at all. The owner has one on the shelf
- * right now: two Ninja Turtles discs carry the same UDF volume
- * label, so the second landed marked, and it is an `.iso`.
+ * see the DVD collisions at all. Two discs of one box set can
+ * carry the same UDF volume label, so the second lands marked,
+ * and it is an `.iso`.
  *
  * Built from `DUPLICATE_MARKER` rather than spelled twice, so the
  * marker has exactly one definition. `[^)]+` for the uuid because
@@ -264,7 +264,7 @@ export const describeLeftover = (input: {
  * `withFileTypes` so this is one `readdir` rather than a `stat`
  * per entry, and the size walk runs ONLY for entries
  * `classifyLeftover` already claimed — otherwise a listing of the
- * dashboard's snapshot would walk the entire 700-folder library
+ * dashboard's snapshot would walk the entire library
  * on every poll.
  */
 export const scanLeftovers = async (input: {
@@ -417,7 +417,7 @@ export const refusalForLiveRip = (input: {
  * ⚠️ **The validation is the whole point of this function.** The
  * endpoint takes a path from an HTTP body and this is the only
  * thing standing between that and `rm -rf` on a dataset holding
- * 700 finished rips. Five rules, all of which must hold:
+ * hundreds of finished rips. Five rules, all of which must hold:
  *
  *  1. The resolved path is a DIRECT child of the destination
  *    root. `resolve` first, so `../` cannot climb out and a
@@ -550,10 +550,10 @@ export const deleteLeftover = async (input: {
 /**
  * Why a rename was refused, or null when the NAME is allowed.
  *
- * The owner, 2026-08-27, looking at a Ninja Turtles box set whose
- * discs carry wrong and inconsistent UDF volume labels — one disc
- * whose own menu reads *SEASON 4 / Disc Two* is labelled
- * `Teenage_Mutant_Ninja_Turtles_V7_Disc_2`, and two more share
+ * The owner, looking at a DVD box set whose discs carry wrong
+ * and inconsistent UDF volume labels (labels made up here) — one disc
+ * whose own menu reads *SEASON 2 / Disc Two* is labelled
+ * `Sample_Cartoon_Hero_Squadron_V2_Disc_2`, and two more share
  * one label outright so the second landed marked as a duplicate:
  *
  * > *"We need to be able to delete (which you added) AND also
@@ -673,7 +673,7 @@ export const refusalToRenameLeftover = (input: {
  * as `<name>.iso`
  * ([decision](../../../../docs/decisions/2026-08-26-a-dvd-backup-is-one-iso-file-not-a-directory.md)).
  * An operator retyping a name has no reason to remember that, and
- * an 8 GB extension-less ISO is the exact thing that decision
+ * a full-disc extension-less ISO is the exact thing that decision
  * exists to stop — Windows offers to open it in a text editor and
  * no scanner recognises it. So the suffix is appended for him.
  *
@@ -701,8 +701,8 @@ export const renamedLeftoverName = (input: {
  *
  * ⚠️ **It REFUSES rather than clobbers, and that is the whole
  * point of the feature.** The reason to rename is a name
- * collision; resolving one by silently overwriting an 8 GB ISO
- * with another 8 GB ISO would be the worst failure this code
+ * collision; resolving one by silently overwriting a full ISO
+ * with another full ISO would be the worst failure this code
  * could have. `finaliseDestination` makes the same promise on the
  * rip path and for the same reason — a rip that lands on a taken
  * name goes beside it, marked, and a human chooses.

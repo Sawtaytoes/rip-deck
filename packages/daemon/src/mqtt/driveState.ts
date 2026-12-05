@@ -15,7 +15,7 @@ import type { BayState } from "../rip/watcher.ts"
  * opposite of `rip/event`, which must never be retained.
  *
  * Field names are snake_case to match the `rip/event` contract
- * (H2) — one house style across every topic we publish, so an
+ * (H2) — one style across every topic we publish, so an
  * automation author never has to remember which topic uses
  * which convention.
  *
@@ -28,8 +28,8 @@ import type { BayState } from "../rip/watcher.ts"
  * `"idle"`, so **an empty bay and a bay holding a finished disc
  * were the same word on the wire**. They are opposite physical
  * situations: one needs nothing, the other has a disc a human
- * must take out. Three Troy discs sat latched `completed` in
- * bays 7-9 across restarts while Home Assistant's list of
+ * must take out. Three discs sat latched `completed` in
+ * their bays across restarts while Home Assistant's list of
  * loaded bays rendered `[]`.
  *
  * The fix is the PHYSICAL half below, added alongside `state`
@@ -210,7 +210,7 @@ export type DriveStatePayload = {
 export const buildDriveStatePayload = (input: {
   /** Null when the bay has no job attached. */
   job: Job | null
-  /** Display label for the bay, e.g. "07 - Pioneer BDR-211M". */
+  /** Display label for the bay, e.g. "07 - Example BD-X300". */
   driveLabel: string
   bay: number | null
   nowMs: number

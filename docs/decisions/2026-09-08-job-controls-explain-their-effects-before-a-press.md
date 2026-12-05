@@ -40,7 +40,7 @@ Owner, 2026-09-08: *"I also still have no clue what give up, cancel, and try
 again do. Do we have unmerged or open branches? These were supposed to be
 solved"*
 
-Repository inspection found no open pull request. The old
-`fix/cancel-and-bay-actions` branch was merged as pull request 34. Its decision
+Repository inspection found no open pull request. The earlier
+branch was merged as pull request 34. Its decision
 record specified the action semantics, but the live card only rendered the
 short labels.

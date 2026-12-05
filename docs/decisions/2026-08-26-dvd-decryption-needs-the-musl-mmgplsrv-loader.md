@@ -3,6 +3,8 @@
 Status: Accepted
 Date: 2026-08-26
 Type: build / correctness
+Supersedes: —
+Superseded by: —
 
 ## Decision
 
@@ -34,8 +36,8 @@ One binary, three files, one search path.
 
 ## Context
 
-The owner loaded 8 Teenage Mutant Ninja Turtles DVDs on 2026-08-26 — the first
-DVDs the tower had ever been given. Every drive failed. His question, which
+The owner loaded a batch of DVDs — the first DVDs the tower had ever
+been given. Every drive failed. His question, which
 turned out to be the whole answer: *"Is it something to do with DVDs vs BDs and
 UHD BDs that I typically rip?"*
 
@@ -79,13 +81,13 @@ helper.
 
 ## Evidence
 
-Same disc, same drive (slot 9, Pioneer BDR-211M), same argv, one isolated
+Same disc, same drive, same argv, one isolated
 container each. The only difference is the three files:
 
 | Image | Result |
 | --- | --- |
 | `ghcr.io/sawtaytoes/rip-deck:latest` | `MSG:4041` → `MSG:5069 Backup failed`, **0 bytes written** |
-| same + musl runtime | `MSG:1011 "Using LibreDrive mode (v02.1 id=…)"`, `MSG:5072`, **607 MB written in ~110 s**, `PRGV` climbing |
+| same + musl runtime | `MSG:1011 "Using LibreDrive mode (v… id=…)"`, `MSG:5072`, **data written**, `PRGV` climbing |
 
 `MSG:1011` is the tell. LibreDrive never announced itself before, because the
 drive was never successfully opened for a DVD.
@@ -97,9 +99,9 @@ drive was never successfully opened for a DVD.
   MakeMKV fell back to reading scrambled sectors directly and the drive
   correctly refused. They disappear with this fix. An earlier reading of this
   incident blamed the drives for those errors; that was wrong.
-- **This does not fix the three cross-flashed LG drives.** Their `scsi_eh`
-  threads sit in uninterruptible sleep and udev cannot even detect media in
-  them — a separate, real fault on the same night. See the tower's own notes.
+- **This does not fix some other drives.** Their `scsi_eh` threads sat in
+  uninterruptible sleep and udev could not even detect media in them — a
+  separate, real fault on the same night.
 - **A jlesage base bump can change the two library filenames.**
   `libstdc++.so.6.0.32` is copied by its versioned name on purpose, so a bump
   that moves it fails the build loudly rather than silently reverting DVD

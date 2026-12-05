@@ -23,32 +23,32 @@ const NOW = new Date("2026-07-26 12:12:00").getTime()
  * place the poster bay is exercised at all.
  */
 const POSTER = `data:image/svg+xml;utf8,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><rect width="200" height="300" fill="#1B1B2F"/><rect x="14" y="14" width="172" height="272" fill="none" stroke="#C9A227" stroke-width="2"/><text x="100" y="150" fill="#C9A227" font-family="Georgia, serif" font-size="26" letter-spacing="2" text-anchor="middle">THE</text><text x="100" y="184" fill="#F5F3E7" font-family="Georgia, serif" font-size="24" letter-spacing="2" text-anchor="middle">OUTFIT</text></svg>`,
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><rect width="200" height="300" fill="#1B1B2F"/><rect x="14" y="14" width="172" height="272" fill="none" stroke="#C9A227" stroke-width="2"/><text x="100" y="150" fill="#C9A227" font-family="Georgia, serif" font-size="26" letter-spacing="2" text-anchor="middle">THE</text><text x="100" y="184" fill="#F5F3E7" font-family="Georgia, serif" font-size="24" letter-spacing="2" text-anchor="middle">ORBIT</text></svg>`,
 )}`
 
 const buildRip = (overrides: Partial<Rip> = {}): Rip => ({
   job_id: 3_141_592,
   status: "ripping",
   kind: "bluray",
-  label: "The Outfit",
-  drive: "/dev/sr2",
-  path: "/data/Film/Disc-Rips/The Outfit",
+  label: "Example Feature",
+  drive: "/dev/sr6",
+  path: "/media/Disc-Rips/Example Feature",
   percent: 19,
   stage: "Copying file",
   active: true,
-  logfile: "the-outfit-slot7.log",
+  logfile: "the-orbit-slot7.log",
   ejected: false,
   poster: null,
-  drive_name: "07 - Pioneer BDR-211M",
+  drive_name: "07 - Example BD-X300",
   tray: "closed",
   start: "2026-07-26 12:00:00",
   stop: null,
-  job_uuid: "ace3f66f-a4a6-4847-be91-c5369e3119f3",
-  drive_id: "2-1.3.3",
+  job_uuid: "a0000014-0000-4000-8000-000000000014",
+  drive_id: "7-4.6.6",
   bay: 7,
   disctype: "bluray",
   disctype_label: "Blu-ray",
-  volume_label: "THE_OUTFIT",
+  volume_label: "THE_ORBIT",
   eta_seconds: 2_340,
   eta_trend: "rising",
   throughput_bytes_per_sec: 16.3 * 1024 * 1024,
@@ -262,10 +262,15 @@ export const EveryDiscKind: Story = {
     <div className="flex flex-col gap-3">
       {(
         [
-          ["music", "cd", "Audio CD", "Kind of Blue"],
-          ["dvd", "dvd", "DVD", "Ivanhoe"],
-          ["bluray", "bluray", "Blu-ray", "The Outfit"],
-          ["uhd", "uhd", "4K", "Dune Part Two"],
+          ["music", "cd", "Audio CD", "Shade of Teal"],
+          ["dvd", "dvd", "DVD", "Larkham"],
+          [
+            "bluray",
+            "bluray",
+            "Blu-ray",
+            "Example Feature",
+          ],
+          ["uhd", "uhd", "4K", "Saga Part Two"],
           ["data", "unknown", null, "BACKUP_2019"],
         ] as const
       ).map(([kind, disctype, label, title], index) => (
@@ -275,10 +280,10 @@ export const EveryDiscKind: Story = {
           rip={buildRip({
             disctype,
             disctype_label: label,
-            drive_name: `0${index + 1} - Pioneer BDR-211M`,
+            drive_name: `0${index + 1} - Example BD-X300`,
             kind,
             label: title,
-            path: `/data/Film/Disc-Rips/${title}`,
+            path: `/media/Disc-Rips/${title}`,
             bay: index + 1,
           })}
         />

@@ -9,12 +9,11 @@ import {
 /**
  * The concurrency cap.
  *
- * ⚠️ These tests prove the ARITHMETIC and the refusals. Nine
- * concurrent rips have never happened on this rig — not once, on
- * any branch — so nothing here says anything about whether nine
- * `makemkvcon` children, nine containers and nine `--cache=128`
- * allocations are actually survivable on a host that is also a
- * NAS (E4). That question needs the tower on.
+ * ⚠️ These tests prove the ARITHMETIC and the refusals. They
+ * do not run nine concurrent rips, so nothing here says anything
+ * about whether nine `makemkvcon` children, nine containers and
+ * nine `--cache=128` allocations are actually survivable on a host
+ * that is also a NAS (E4). That question needs the tower on.
  */
 
 const isolatedEnv = {
@@ -68,8 +67,8 @@ describe("resolveRipConcurrency", () => {
   it("clamps to one when rips are not device-isolated", () => {
     // AGENTS.md: per-rip device isolation "is not optional before
     // nine-way operation", because `backup` re-scans the whole bus
-    // and concurrent scans of this tower are what produced the
-    // 17-minute hang at 0% CPU.
+    // and concurrent scans are what produced a long hang with
+    // the CPU idle.
     const resolved = resolveRipConcurrency({})
 
     expect(resolved.maxConcurrentRips).toBe(1)

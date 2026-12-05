@@ -16,8 +16,8 @@ describe("DriveRail", () => {
           buildBayView({
             drive_id: "usb-a",
             bay: 7,
-            dev_path: "/dev/sr2",
-            label: "07 - Pioneer BDR-211M",
+            dev_path: "/dev/sr6",
+            label: "07 - Example BD-X300",
           }),
         ]}
       />,
@@ -25,7 +25,7 @@ describe("DriveRail", () => {
 
     expect(screen.getByText("07")).toBeInTheDocument()
     expect(
-      screen.queryByText("sr2"),
+      screen.queryByText("sr6"),
     ).not.toBeInTheDocument()
   })
 
@@ -191,7 +191,7 @@ describe("DriveRail", () => {
   // The THIRD state. Neither of the other two is true of it —
   // the backup exists (so not red) and it may be damaged (so
   // not green)
-  // ([decision](https://mkdocs.octen.dev/workspace/rip-deck/docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure/)).
+  // ([decision](../../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
   it("gives a finished rip with warnings its own colour", () => {
     render(
       <DriveRail

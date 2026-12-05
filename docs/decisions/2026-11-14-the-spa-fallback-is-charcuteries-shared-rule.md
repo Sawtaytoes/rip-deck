@@ -57,7 +57,8 @@ dot "stopped being the only thing standing between a moved hash and an HTML
 response." Now the reserved namespace is the whole guard.
 
 The dot rule also needed a special case. Drive IDs contain dots, so
-`/kiosk/bays/2-2.3.2` had to be listed by hand as a client route. The shared rule
+a bay route such as `/kiosk/bays/7-5.6.4` (an example drive ID) had to be listed
+by hand as a client route. The shared rule
 needs no special case.
 
 ## Consequences
@@ -65,8 +66,8 @@ needs no special case.
 - **A missing dotted file outside `/assets/` and the server's paths now gets the
   dashboard.** For example, a deleted `/kiosk/castkit.json` or a missing
   `/robots.txt` answers 200 HTML, not a JSON 404. Every file in `packages/web/public/`
-  exists in every build, so this happens only if one is removed. Folio, Foyer, and
-  Plinth took the same trade when they adopted the shared rule.
+  exists in every build, so this happens only if one is removed. Other fleet apps
+  took the same trade when they adopted the shared rule.
 - **An exact server pathname now owns its subpaths.** `/json/extra` and
   `/health/deep` are the server's JSON 404, not the dashboard.
 - A new top-level route still joins `SERVER_PATHNAMES`, and the drift tests still

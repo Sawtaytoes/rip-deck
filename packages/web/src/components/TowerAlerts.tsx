@@ -26,8 +26,8 @@ import type { TowerAlert } from "../types"
  * problem that is one problem in several places.
  *
  * `is_announceable` is shown because it answers a question the
- * owner will otherwise ask: whether the house speakers already
- * told him. Only `confirmed` verdicts announce, so a `suspected`
+ * owner will otherwise ask: whether an announcement already
+ * went out. Only `confirmed` verdicts announce, so a `suspected`
  * one appearing here for the first time is not a missed
  * notification.
  *

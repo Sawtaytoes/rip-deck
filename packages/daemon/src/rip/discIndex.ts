@@ -10,7 +10,7 @@ import type { MakemkvCommand } from "./ripCommand.ts"
 /**
  * Map `/dev/srN` to the disc index `backup` insists on.
  *
- * Discovered on hardware 2026-07-25, and it is the single most
+ * Discovered on real hardware, and it is the single most
  * annoying fact in this codebase: **`makemkvcon backup` refuses
  * a `dev:` source.** It answers
  *
@@ -22,15 +22,10 @@ import type { MakemkvCommand } from "./ripCommand.ts"
  * takes only one of them.
  *
  * That forces a THIRD numbering on us. We already juggle the
- * physical bay and the kernel's `srN` (which is the inverse of
+ * physical bay and the kernel's `srN` (which need not follow
  * physical order); the disc index is a separate sequence again,
- * assigned in MakeMKV's own scan order. Measured on this rig,
- * all three disagree:
- *
- *   bay 9  ->  /dev/sr0  ->  disc:5
- *   bay 1  ->  /dev/sr8  ->  disc:0
- *
- * So the index is meaningless without the lookup, and it must be
+ * assigned in MakeMKV's own scan order. All three can disagree,
+ * so the index is meaningless without the lookup, and it must be
  * resolved immediately before the rip: it is derived from
  * enumeration order, and a drive appearing or disappearing
  * renumbers everything after it. `verifyDiscIndex` exists
@@ -54,7 +49,7 @@ export type DriveEnumeration = {
  * Enumerate drives to learn their disc indices.
  *
  * This is a full `info disc:9999` bus scan, which is exactly the
- * call that hung for seventeen minutes at 0% CPU on a wedged
+ * call that hung for a long time with the CPU idle on a wedged
  * sibling — the failure `--noscan` and `dev:` scoping exist to
  * avoid (E3). We are forced into it here because `backup` has no
  * device-scoped form at all.

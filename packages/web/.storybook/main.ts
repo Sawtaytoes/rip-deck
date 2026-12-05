@@ -8,9 +8,8 @@ import type { StorybookConfig } from "@storybook/react-vite"
 /**
  * rip-deck's Storybook host. It lives in `packages/web` rather than
  * a separate `docs` package — this repo has one web package and no
- * others to keep stories out of — which is how castkit and mux-magic
- * host theirs. `example.com` composes it in through
- * `storybook-container/refs.json`; nothing here knows about that.
+ * others to keep stories out of. An external Storybook can
+ * compose it in; nothing here knows about that.
  *
  * The theme setup (first-paint seed, the `density`/`scheme` toolbars
  * and their writer, the Tailwind `viteFinal`) is

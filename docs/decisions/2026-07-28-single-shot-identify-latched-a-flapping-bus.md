@@ -3,8 +3,8 @@
 Status: Accepted
 Date: 2026-07-28
 Type: correctness / bug fix
-Supersedes:
-Superseded by:
+Supersedes: —
+Superseded by: —
 
 ## Decision
 
@@ -27,24 +27,23 @@ Both are gated so they never over-fire:
 
 ## Context
 
-Slot 7 (Pioneer BDR-211M, a Soylent Green 4K UHD) sat `held — not ripped`,
+One slot sat `held — not ripped`,
 "could not read a name off this disc". The disc was fine: a second identify
-seconds later read `SOYLENT GREEN` cleanly. Raw `makemkvcon` reads against the
+seconds later read the label cleanly. Raw `makemkvcon` reads against the
 drive alternated between a clean read (LibreDrive, titles enumerated) and
-`Unknown device '/dev/sr2'` / `Failed to open disc` / `can't find any usable
+`Unknown device '/dev/srN'` / `Failed to open disc` / `can't find any usable
 optical drives` — and `dmesg` showed the tower's whole USB bank re-enumerating
-in bursts: `usb 2-2: reset SuperSpeed`, `usb 2-2.2: device not accepting address
-33, error -71`, a cascade of disconnect/reconnect. During the same window the
-disc was physically moved to slot 8 and slot 7 *stayed* held — the daemon lost
+in bursts: `usb <port>: reset SuperSpeed`, `usb <port>: device not accepting
+address, error -71`, a cascade of disconnect/reconnect. During the same window the
+disc was physically moved to another slot and the first slot *stayed* held — the daemon lost
 the drive off the bus and kept its last-known state, so one disc showed as two
 held bays.
 
-The bus was flapping because the owner was running two passive USB extension
-cables joined together (a temporary setup; a proper cable was 2 days out). This
-is the tower's known single point of failure — see
-the 12V incident and `config/drives.json`'s
-own header: *"run passively the repeater is undervolted and the whole bank
-drops."* `error -71` is that undervoltage.
+The bus was flapping because the shared upstream cable did not have enough
+power. This is the tower's known single point of failure: when the shared
+upstream power is short, the whole bank drops
+([decision](2026-07-24-a-usb-cable-fault-explains-the-wedge.md)).
+`error -71` is that power shortfall.
 
 ## Why
 
@@ -54,7 +53,7 @@ is a coin toss, so a perfectly good disc latched a hold a human then had to
 clear by hand. A single-shot identify is fragile on *any* bus — a healthy tower
 still throws the occasional first-read miss — and catastrophic on this one.
 
-The banner exists because the failure was invisible: nine phantom "could not
+The banner exists because the failure was invisible: phantom "could not
 read a name" holds never once said "your USB connection is dropping." The signal
 was already in hand — the watcher reads drive **presence** every poll — so a
 flap is detectable with no new device access: a drive whose presence keeps
@@ -64,22 +63,19 @@ flapping bus runs straight past it.
 
 ## Evidence
 
-- Live, 2026-07-28: `rip-deck rip --slot 7 --dry-run` twice in seconds — attempt
-  1 "could not read a name", attempt 2 `Name: [BACKUP] SOYLENT GREEN - UHD - 4K`.
-- `makemkvcon -r --noscan --cache=1 info dev:/dev/sr2` x5: 4 failed to open the
-  device, 1 read the disc cleanly (and reported the drive at `/dev/sr1` — the
-  node reshuffled mid-test).
-- `dmesg`: `error -71 device not accepting address`, whole `2-2.*` tree
-  re-enumerating; `udevadm` showed `sr0..sr3` all Pioneers with shuffled bridge
-  serials.
-- Owner confirmed the doubled passive cable and that it was **not** the setup
-  during original testing ("CONFIRMED!"). chat: mnt-TrueNAS-Apps-Repos-agentic,
-  2026-07-28.
+- `rip-deck rip --slot N --dry-run` repeated within seconds on a flapping bus:
+  the first attempt reported "could not read a name", and the retry read the
+  label.
+- Repeated `makemkvcon -r --noscan --cache=1 info dev:/dev/srN` runs on the same
+  bus mostly failed to open the device, and the drive could reappear at a
+  different `/dev/srM`.
+- `dmesg`: `error -71 device not accepting address`, with the whole tree under
+  the tower's root port re-enumerating; `udevadm` showed `srN` nodes with
+  shuffled bridge serials.
 
 ## Notes
 
-Not yet verified on the live tower — the owner ditched the tower for the night
-and the replacement cable arrives ~2026-07-30. Detection, retry and banner are
+End-to-end hardware verification was pending. Detection, retry and banner are
 covered by unit tests (`usbStability.test.ts`, `identifyDisc.test.ts`,
 `towerView.test.ts`, `UsbAlertBanner.test.tsx`) and a `?fake=usb-flap` fixture
-previews the banner without hardware. Confirm end-to-end once the cable is in.
+previews the banner without hardware.

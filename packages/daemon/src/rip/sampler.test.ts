@@ -118,10 +118,10 @@ describe("the loop", () => {
 
     const sampler = startSampler(
       {
-        driveId: "bay-09",
+        driveId: "bay-01",
         kernelName: "sr0",
         jobId: "job-1",
-        discBytes: 34_535_584_646,
+        discBytes: 34_359_738_368,
         startedAtMs: Date.now(),
         store,
       },
@@ -142,7 +142,7 @@ describe("the loop", () => {
 
     const sampler = startSampler(
       {
-        driveId: "bay-09",
+        driveId: "bay-01",
         kernelName: "sr0",
         jobId: "job-1",
         discBytes: 1,
@@ -170,7 +170,7 @@ describe("the loop", () => {
 
     const sampler = startSampler(
       {
-        driveId: "bay-09",
+        driveId: "bay-01",
         kernelName: "sr0",
         jobId: "job-1",
         discBytes: 1,
@@ -203,7 +203,7 @@ describe("the loop", () => {
 
     const sampler = startSampler(
       {
-        driveId: "bay-09",
+        driveId: "bay-01",
         kernelName: "sr0",
         jobId: "job-1",
         discBytes: 1,
@@ -251,10 +251,10 @@ describe("the loop", () => {
 
     const sampler = startSampler(
       {
-        driveId: "bay-09",
+        driveId: "bay-01",
         kernelName: "sr0",
         jobId: "job-1",
-        discBytes: 34_535_584_646,
+        discBytes: 34_359_738_368,
         startedAtMs: Date.now(),
         store,
       },
@@ -277,7 +277,7 @@ describe("the loop", () => {
     expect(features.outcome.failureReason).toBe(
       "read_errors",
     )
-    expect(features.driveId).toBe("bay-09")
+    expect(features.driveId).toBe("bay-01")
   })
 })
 
@@ -294,7 +294,7 @@ describe("a drive that stops answering", () => {
 
     const sampler = startSampler(
       {
-        driveId: "bay-09",
+        driveId: "bay-01",
         kernelName: "sr0",
         jobId: "job-1",
         discBytes: 1,
@@ -335,7 +335,7 @@ describe("a drive that stops answering", () => {
 
     const sampler = startSampler(
       {
-        driveId: "bay-09",
+        driveId: "bay-01",
         kernelName: "sr0",
         jobId: "job-1",
         discBytes: 1,
@@ -364,7 +364,7 @@ describe("a drive that stops answering", () => {
 
     const sampler = startSampler(
       {
-        driveId: "bay-09",
+        driveId: "bay-01",
         kernelName: "sr0",
         jobId: "job-1",
         discBytes: 1,
@@ -413,7 +413,7 @@ describe("a slow but answering drive", () => {
 
     const sampler = startSampler(
       {
-        driveId: "bay-09",
+        driveId: "bay-01",
         kernelName: "sr0",
         jobId: "job-1",
         discBytes: 1,
@@ -484,7 +484,7 @@ describe("nine concurrent drives", () => {
 describe("buildRipContext", () => {
   it("reads MakeMKV's view out of the live tracker", () => {
     const tracker = createProgressTracker({
-      discBytes: 34_535_584_646,
+      discBytes: 34_359_738_368,
       startedAtMs: 0,
     })
 
@@ -531,7 +531,7 @@ describe("buildRipContext", () => {
 
     const sampler = startSampler(
       {
-        driveId: "bay-09",
+        driveId: "bay-01",
         kernelName: "sr0",
         jobId: "job-1",
         discBytes: 1,
@@ -624,10 +624,10 @@ const judgeSaying = (input: {
 const samplerWith = (store: SampleStore) =>
   startSampler(
     {
-      driveId: "2-1.1.2.3",
+      driveId: "7-4.3.4.3",
       kernelName: "sr2",
       jobId: "job-1",
-      discBytes: 46_659_338_240,
+      discBytes: 46_600_000_000,
       startedAtMs: Date.now(),
       store,
     },
@@ -664,7 +664,7 @@ describe("the health engine wire", () => {
 
     expect(seen).toHaveLength(1)
     expect(seen[0].sampleCount).toBe(2)
-    expect(seen[0].driveId).toBe("2-1.1.2.3")
+    expect(seen[0].driveId).toBe("7-4.3.4.3")
     // The judge sees the measurement, never its own answer.
     expect(seen[0].outcome.verdictKind).toBeNull()
   })

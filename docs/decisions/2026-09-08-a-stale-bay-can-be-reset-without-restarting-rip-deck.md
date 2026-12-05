@@ -21,7 +21,7 @@ stop or reconnect sibling jobs.
 A failed drive kept reporting the prior disc after the tray was empty. Logical
 state clearing alone was unsafe because the next poll could see the same stale
 kernel media and start another job for it. An exact USB-child rebind cleared the
-live condition while eight sibling rips continued.
+live condition while sibling rips continued.
 
 ## Why
 
@@ -32,5 +32,5 @@ state. The stable USB port id supplies a narrow hardware target that survives
 ## Evidence
 
 The owner said in the 2026-09-08 session: *"I would like some way for me to
-fix/clear that disc myself. It keeps trying to scan that STAR_TREK_TMP_... disc,
+fix/clear that disc myself. It keeps trying to scan that [disc label redacted] disc,
 but there's nothing there."*

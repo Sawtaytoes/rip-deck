@@ -146,7 +146,7 @@ const buildAsset = (input: {
 })
 
 /**
- * Named `load*` rather than the house's `create*` because it does
+ * Named `load*` rather than the codebase's `create*` because it does
  * real filesystem I/O, and the whole design depends on a reader
  * noticing that and keeping the call at startup.
  */

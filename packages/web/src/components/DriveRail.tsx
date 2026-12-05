@@ -123,7 +123,7 @@ function bayStatus(bay: BayView): {
 
   // A verdict that asks for nothing is not trouble. This read
   // `verdict !== "ok"` while three finished backups showed amber
-  // `unknown` chips on the live rack — `unknown` is what the
+  // `unknown` chips — `unknown` is what the
   // feed stamps on a bay it did not measure.
   if (isVerdictActionable(bay.state.verdict)) {
     return { state: "attention", detail: bay.state.verdict }
@@ -154,7 +154,7 @@ function bayStatus(bay: BayView): {
     // lie ARM tells; "failed" on it is the lie this repo told
     // until 2026-08-27. Neither is true, so there is a third
     // word
-    // ([decision](https://mkdocs.octen.dev/workspace/rip-deck/docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure/)).
+    // ([decision](../../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
     return bay.state.has_warnings === true
       ? { state: "warning", detail: "warning" }
       : { state: "done", detail: "done" }

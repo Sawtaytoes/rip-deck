@@ -13,44 +13,46 @@ import {
 } from "./registry.ts"
 
 /**
- * The real tower, as correlated on 2026-07-24 from three
- * independent sources: the operator's physical bay callout,
- * MakeMKV's DRV lines, and sysfs.
+ * An example tower, in the same shape as `config/drives.json`.
+ * The models, serials, and port paths are made up. The real
+ * map is correlated from three independent sources: the
+ * operator's physical bay callout, MakeMKV's DRV lines, and
+ * sysfs.
  */
 const registry: DriveRegistry = {
-  towerRootPortPath: "2-1.1.2",
+  towerRootPortPath: "7-4.3.4",
   entries: [
     {
       bay: 1,
-      name: "01 - ASUS BW-16D1HT",
+      name: "01 - Example BD-U100",
       firmwareSerial: "EXAMPLE00001",
-      trueModel: "ASUS BW-16D1HT",
-      reportedModel: "BW-16D1HT",
-      usbPortPath: "2-1.1.2.4.4.4",
-      bridgeSerial: "123456789254",
+      trueModel: "Example BD-U100",
+      reportedModel: "BD-U100",
+      usbPortPath: "7-4.3.4.6.5.4",
+      bridgeSerial: "A00000000001",
       isUhdCapable: true,
       readOffsetSamples: null,
     },
     {
       bay: 5,
-      name: "05 - Pioneer BDR-212U",
+      name: "05 - Example BD-X300",
       firmwareSerial: "EXAMPLE00005",
-      trueModel: "Pioneer BDR-212U",
-      reportedModel: "BD-RW BDR-212U",
-      usbPortPath: "2-1.1.2.4.2",
-      bridgeSerial: "1234567891BA",
+      trueModel: "Example BD-X300",
+      reportedModel: "BD-X300",
+      usbPortPath: "7-4.3.4.6.2",
+      bridgeSerial: "A00000000005",
       isUhdCapable: true,
       readOffsetSamples: null,
     },
     {
       bay: 9,
-      name: "09 - Pioneer BDR-211M",
+      name: "09 - Example DVD-M10",
       firmwareSerial: "EXAMPLE00009",
-      trueModel: "Pioneer BDR-211M",
-      reportedModel: "BD-RW BDR-211M",
-      usbPortPath: "2-1.1.2.1",
-      bridgeSerial: "1234567892BB",
-      isUhdCapable: true,
+      trueModel: "Example DVD-M10",
+      reportedModel: "DVD-M10",
+      usbPortPath: "7-4.3.4.1",
+      bridgeSerial: "A00000000009",
+      isUhdCapable: false,
       readOffsetSamples: null,
     },
   ],
@@ -61,8 +63,8 @@ describe("resolveDrive", () => {
     // The 2-second sampler takes this path. It must never need
     // a makemkvcon call.
     const resolved = resolveDrive(registry, {
-      usbPortPath: "2-1.1.2.4.2",
-      bridgeSerial: "1234567891BA",
+      usbPortPath: "7-4.3.4.6.2",
+      bridgeSerial: "A00000000005",
     })
 
     expect(resolved.placement?.bay).toBe(5)
@@ -71,8 +73,8 @@ describe("resolveDrive", () => {
 
   it("prefers the firmware serial over the port path", () => {
     const resolved = resolveDrive(registry, {
-      usbPortPath: "2-1.1.2.4.2",
-      bridgeSerial: "1234567891BA",
+      usbPortPath: "7-4.3.4.6.2",
+      bridgeSerial: "A00000000005",
       firmwareSerial: "EXAMPLE00009",
     })
 
@@ -85,8 +87,8 @@ describe("resolveDrive", () => {
     // on the port path would silently attribute bay 9's rip
     // history and health baseline to the wrong physical unit.
     const resolved = resolveDrive(registry, {
-      usbPortPath: "2-1.1.2.4.4.4",
-      bridgeSerial: "1234567892BB",
+      usbPortPath: "7-4.3.4.6.5.4",
+      bridgeSerial: "A00000000009",
       firmwareSerial: "EXAMPLE00009",
     })
 
@@ -97,7 +99,7 @@ describe("resolveDrive", () => {
   it("falls back to the bridge serial when unique", () => {
     const resolved = resolveDrive(registry, {
       usbPortPath: "2-9.9.9",
-      bridgeSerial: "1234567892BB",
+      bridgeSerial: "A00000000009",
     })
 
     expect(resolved.placement?.bay).toBe(9)
@@ -105,22 +107,21 @@ describe("resolveDrive", () => {
   })
 
   it("refuses to guess when bridge serials collide", () => {
-    // The ASMedia adapters share a `123456789` vendor prefix.
-    // Ours happen to differ in the trailing hex, but a
-    // replacement could collide — and a wrong bay is worse
+    // USB bridge serials can share a vendor prefix, and a
+    // replacement adapter could collide — and a wrong bay is worse
     // than an unknown one, because the owner would walk to the
     // wrong bay.
     const colliding: DriveRegistry = {
       ...registry,
       entries: registry.entries.map((entry) => ({
         ...entry,
-        bridgeSerial: "123456789000",
+        bridgeSerial: "A00000000000",
       })),
     }
 
     const resolved = resolveDrive(colliding, {
       usbPortPath: "2-9.9.9",
-      bridgeSerial: "123456789000",
+      bridgeSerial: "A00000000000",
     })
 
     expect(resolved.placement).toBeNull()
@@ -142,15 +143,14 @@ describe("resolveDrive", () => {
 
 describe("drivesSharingHub", () => {
   it("groups the drives behind one internal hub chip", () => {
-    const shared = drivesSharingHub(registry, "2-1.1.2.4.4")
+    const shared = drivesSharingHub(registry, "7-4.3.4.6.5")
 
     expect(shared.map((entry) => entry.bay)).toEqual([1])
   })
 
   it("groups every drive at the tower root", () => {
-    // All nine share one long active USB extension into one
-    // physical hub, so a fault here — most likely the aux power
-    // on that extension — takes out the whole bank rather than
+    // Every drive can share one upstream hub or cable, so a
+    // fault there takes out the whole bank rather than
     // one subtree. The correlation detector must be able to say
     // "the tower", not "nine bad discs".
     const shared = drivesSharingHub(
@@ -164,29 +164,29 @@ describe("drivesSharingHub", () => {
 
 describe("parseTrueModel", () => {
   it("splits the operator's one string into two columns", () => {
-    // `config/drives.json` writes `Pioneer BDR-211M` because
-    // that is how the owner says it; the dashboard has a maker
+    // `config/drives.json` writes the maker and model as one
+    // string because that is how an operator says it; the dashboard has a maker
     // column and a model column.
-    expect(parseTrueModel("Pioneer BDR-211M")).toEqual({
-      vendor: "Pioneer",
-      model: "BDR-211M",
+    expect(parseTrueModel("Example BD-X300")).toEqual({
+      vendor: "Example",
+      model: "BD-X300",
     })
   })
 
   it("is the only honest source for a reflashed drive", () => {
-    // Bay 2 is an LG whose OmniDrive firmware reports it as
-    // ASUS BW-16D1HT, so sysfs cannot answer this and the
+    // A cross-flashed drive can report another vendor's
+    // model, so sysfs cannot answer this and the
     // operator's file is the truth.
-    expect(parseTrueModel("LG WH14NS40")).toEqual({
-      vendor: "LG",
-      model: "WH14NS40",
+    expect(parseTrueModel("Example BD-R200")).toEqual({
+      vendor: "Example",
+      model: "BD-R200",
     })
   })
 
   it("invents no maker out of half a model number", () => {
-    expect(parseTrueModel("BDR-211M")).toEqual({
+    expect(parseTrueModel("BD-X300")).toEqual({
       vendor: null,
-      model: "BDR-211M",
+      model: "BD-X300",
     })
 
     expect(parseTrueModel("")).toEqual({
@@ -221,12 +221,12 @@ const driveEntry = (
   readOffsetSamples: unknown,
 ): Record<string, unknown> => ({
   bay: 3,
-  name: "03 - LG WH14NS40",
+  name: "03 - Example BD-R200",
   firmwareSerial: "EXAMPLE00003",
-  trueModel: "LG WH14NS40",
-  reportedModel: "BW-16D1HT",
-  usbPortPath: "2-1.1.2.4.4.2",
-  bridgeSerial: "123456789283",
+  trueModel: "Example BD-R200",
+  reportedModel: "BD-U100",
+  usbPortPath: "7-4.3.4.6.5.2",
+  bridgeSerial: "A00000000003",
   isUhdCapable: true,
   readOffsetSamples,
 })
@@ -242,7 +242,7 @@ const loadWithOffset = async (
   await writeFile(
     path,
     JSON.stringify({
-      towerRootPortPath: "2-1.1.2",
+      towerRootPortPath: "7-4.3.4",
       drives: [driveEntry(readOffsetSamples)],
     }),
   )
@@ -296,8 +296,8 @@ it("refuses conflicting bay and legacy slot numbers", async () => {
 describe("loadDriveRegistry read offsets", () => {
   it("carries a measured offset off the file", async () => {
     // The value cyanrip's `-f` prints for a drive, negative
-    // because plenty of real drives read early. Nothing else on
-    // this tower may derive it — it is keyed on the serial in
+    // because plenty of real drives read early. Nothing else
+    // may derive it — it is keyed on the serial in
     // the file and read back verbatim.
     expect(await loadWithOffset(-472)).toBe(-472)
   })
@@ -310,7 +310,7 @@ describe("loadDriveRegistry read offsets", () => {
   })
 
   it("treats an absent offset as unmeasured, not an error", async () => {
-    // The state every drive on this tower is in today. It must
+    // The state a newly installed drive is in. It must
     // load exactly like a missing `RIP_DECK_MQTT_URL` does:
     // supported, silent, and no flag.
     expect(await loadWithOffset(undefined)).toBeNull()
@@ -353,37 +353,11 @@ describe("loadDriveRegistry read offsets", () => {
 
     expect(registry.entries).toHaveLength(9)
 
-    // ⚠️ These are MEASURED values, not a requirement, and the
-    // instruction from the version of this test that asserted
-    // nine nulls still stands: when a bay is measured, change
-    // this — do not delete it. It is what proves the number in
-    // the file reached the parser.
-    //
-    // Measured 2026-07-27 with `cyanrip -f` against the live
-    // tower, one real audio CD per bay. Bays 1-4 are the ASUS
-    // BW-16D1HT group — which INCLUDES the three LG drives
-    // running OmniDrive firmware that report as ASUS — and all
-    // four returned +6 independently, which is the strongest
-    // evidence in this file that a model string cannot be
-    // trusted here but the behaviour is still per-family.
-    // Bay 6 is a Pioneer BDR-211M at +667, confidence 87.
-    //
-    // The four nulls are honest gaps, not defaults: bay 5 is a
-    // BDR-212U (a DIFFERENT model, so +667 may not carry) whose
-    // disc had no AccurateRip entry, and every Pioneer -- the 212U in
-    // bay 5 as well as the four 211Ms -- returned +667, from
-    // five different discs.
-    //
-    // ⚠️ SLOT 7 (EXAMPLE00007) IS INFERRED, NOT MEASURED. That
-    // drive would not accept a tray-close command and reported
-    // no medium whatever was put in it, and it carries 77 I/O
-    // errors against a 26-38 baseline across its eight siblings
-    // -- the one drive on the tower showing a hardware signal.
-    // +667 is recorded because the alternative is null, which
-    // emits no `-s` at all and therefore rips at offset 0, and
-    // 0 is KNOWN wrong for a Pioneer. A marked inference beats a
-    // known-wrong default. Re-measure it if that drive is ever
-    // repaired or replaced.
+    // The shipped file is a made-up example, so these values
+    // prove only that the number in the file reached the parser.
+    // It covers a positive offset, a negative one, and the null
+    // that means "not measured yet". Change this with the file;
+    // do not delete it.
     expect(
       Object.fromEntries(
         registry.entries.map((entry) => [
@@ -392,15 +366,15 @@ describe("loadDriveRegistry read offsets", () => {
         ]),
       ),
     ).toEqual({
-      EXAMPLE00001: 6,
-      EXAMPLE00002: 6,
-      EXAMPLE00003: 6,
-      EXAMPLE00004: 6,
-      EXAMPLE00005: 667,
-      EXAMPLE00006: 667,
-      EXAMPLE00007: 667,
-      EXAMPLE00008: 667,
-      EXAMPLE00009: 667,
+      EXAMPLE00001: 48,
+      EXAMPLE00002: null,
+      EXAMPLE00003: 102,
+      EXAMPLE00004: 48,
+      EXAMPLE00005: 102,
+      EXAMPLE00006: null,
+      EXAMPLE00007: 48,
+      EXAMPLE00008: 102,
+      EXAMPLE00009: -12,
     })
 
     // Every entry keys on its own serial, which is the whole

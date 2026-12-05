@@ -24,7 +24,7 @@ applies the [number-only label rule](2026-09-08-a-bay-is-labelled-by-its-number-
 
 The first kiosk rendered every row in the same outline treatment with a 200px bar,
 the word "Slot", a percentage, and only the state and disc type as text. On the
-physical WT32-SC01 Plus it read as one blue block; nothing said which rip was
+physical kiosk display it read as one blue block; nothing said which rip was
 which, and a failed bay looked like a ripping one from across the room. Three
 candidates were served at the true 480×320 size: a coloured left rail on dark rows,
 whole-row tinting, and a fixed hue per slot number.
@@ -47,7 +47,6 @@ paid for it.
 
 > "B is the way to go! I agree :)"
 
-Owner, 2026-09-08, T3 Code chat on the kiosk colour pass (agentic worktree
-`t3code-5bd9f91d`, branch `t3code/5bd9f91d`).
+Owner, 2026-09-08, chat on the kiosk colour pass.
 [Candidates](../previews/2026-09-08-rip-deck-kiosk-colour.html),
 [render](../previews/2026-09-08-rip-deck-kiosk-colour.png).

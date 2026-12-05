@@ -10,16 +10,17 @@ import {
 /**
  * A mapfile GNU ddrescue 1.29 actually wrote.
  *
- * Captured on 2026-09-15 by running the invocation
+ * Captured by running the invocation
  * `buildDdrescueArgs` produces, unaltered, against a 5,000,000
  * byte input. Pasted rather than hand-written on purpose: a
  * parser tested against its author's idea of a format passes
- * every time and proves nothing.
+ * every time and proves nothing. The start and current times
+ * are replaced with fixed timestamps; nothing reads them.
  */
 const COMPLETE_MAPFILE = `# Mapfile. Created by GNU ddrescue version 1.29
 # Command line: ddrescue --sector-size 2048 --retry-passes 1 --timeout 300s infile out.iso out.iso.map
-# Start time:   2026-09-15 07:07:11
-# Current time: 2026-09-15 07:07:11
+# Start time:   2026-01-01 12:00:00
+# Current time: 2026-01-01 12:00:00
 # Finished
 # current_pos  current_status  current_pass
 0x004C0000     +               1
@@ -39,8 +40,8 @@ const COMPLETE_MAPFILE = `# Mapfile. Created by GNU ddrescue version 1.29
  */
 const INTERRUPTED_MAPFILE = `# Mapfile. Created by GNU ddrescue version 1.29
 # Command line: ddrescue --sector-size 2048 --retry-passes 1 --timeout 300s --max-read-rate 100k infile out.iso out.iso.map
-# Start time:   2026-09-15 07:07:43
-# Current time: 2026-09-15 07:07:46
+# Start time:   2026-01-01 12:00:30
+# Current time: 2026-01-01 12:00:33
 # Copying non-tried blocks... Pass 1 (forwards)
 # current_pos  current_status  current_pass
 0x00060000     ?               1
@@ -261,7 +262,7 @@ describe("reading a ddrescue mapfile", () => {
       parseDiscImageMap(
         [
           "# Mapfile. Created by GNU ddrescue version 1.29",
-          "# Start time:   2026-09-15 07:07:11",
+          "# Start time:   2026-01-01 12:00:00",
         ].join("\n"),
       ),
     ).toBeNull()

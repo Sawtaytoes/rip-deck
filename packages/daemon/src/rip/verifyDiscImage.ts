@@ -155,7 +155,7 @@ export const verifyDiscImage = async (input: {
       reason:
         "ddrescue left no readable mapfile, so nothing can " +
         `say which sectors were read. ${formatBytes(image.size)} ` +
-        "is on the pool and it is NOT being published as a " +
+        "is on disk and it is NOT being published as a " +
         "complete disc",
     }
   }

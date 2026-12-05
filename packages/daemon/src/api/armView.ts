@@ -25,7 +25,7 @@ import type {
  * retired as the ripper, but its viewer still runs. Pointing it
  * at rip-deck is worth far more than a from-scratch UI we do not
  * have, so this projection matches
- * `automatic-ripping-machine-viewer`'s `ArmState`/`Host`/`Rip`/
+ * the ARM viewer's `ArmState`/`Host`/`Rip`/
  * `Drive` types exactly, and adds rip-deck's richer fields
  * ALONGSIDE rather than in place of them. The viewer ignores
  * what it does not know; a rip-deck-aware UI reads the extras.

@@ -57,7 +57,7 @@ import { TrayToggle } from "./TrayToggle"
  * its only control. ⏏ does not even un-hold on this hardware: the
  * drives keep reporting the disc after the tray opens, so the bay
  * never reads empty and never re-arms
- * ([decision](docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)).
+ * ([decision](../../../../docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md)).
  * Physically pulling the disc out was the only thing that worked.
  * The owner: *"It's waiting on me, but what am I supposed to do?
  * Is there an input to fix the name? I don't have a way to do
@@ -65,7 +65,7 @@ import { TrayToggle } from "./TrayToggle"
  * experience."*
  *
  * So the card carries the fix: a name box and one button
- * ([decision](docs/decisions/2026-07-30-a-held-bay-is-ripped-from-the-dashboard.md)).
+ * ([decision](../../../../docs/decisions/2026-07-30-a-held-bay-is-ripped-from-the-dashboard.md)).
  * **A name the operator types is not an invented name** — B3
  * forbids *rip-deck* inventing one, and this is exactly what
  * `rip-deck rip --name` has always been, through a text box
@@ -91,8 +91,8 @@ export function HeldBayCard({
    *
    * The startup hold fires on every loaded bay at once, so three
    * discs produce three copies of the same paragraph — the same
-   * shape as the hub-fault text that ended up repeated on five
-   * surfaces (`docs/HANDOFF-eject-and-open-questions.md` §4).
+   * shape as the hub-fault text that once ended up repeated on
+   * five surfaces.
    * The repetition also buries the one thing that DOES differ
    * per card, which is which disc is in which bay. So this
    * borrows `VerdictBadge`'s answer: say it once, then point.

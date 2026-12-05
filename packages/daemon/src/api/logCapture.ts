@@ -6,13 +6,13 @@ import { join } from "node:path"
  *
  * The owner's question was *"if something goes wrong, do you
  * wanna see the log?"* The captures have existed all along —
- * `$RIP_DECK_STATE_DIR/<job_uuid>.robot.log`, 1–3 MB each, written
+ * `$RIP_DECK_STATE_DIR/<job_uuid>.robot.log`, a few MB each, written
  * because a diagnosis must not cost a second rip — and the only
  * missing piece was serving them.
  *
  * Three constraints shape everything below.
  *
- * ⚠️ **Never a synchronous read.** A 3 MB `readFileSync` on the
+ * ⚠️ **Never a synchronous read.** A multi-MB `readFileSync` on the
  * request path is exactly the thing the child-per-drive
  * architecture exists to prevent: the parent process supervises
  * nine bays, and anything that blocks it blocks all of them plus
@@ -74,7 +74,7 @@ export const LOG_CAPTURE_TUNING = {
   /**
    * The most `?all=1` will ever return, from the END of the file.
    *
-   * Real captures are 1–3 MB, so this never fires in practice.
+   * Real captures are a few MB, so this never fires in practice.
    * It exists because "read the whole file into a string" with
    * no bound is one runaway logger away from an OOM in the
    * process that is supervising nine rips.

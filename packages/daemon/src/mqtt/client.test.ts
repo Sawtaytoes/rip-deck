@@ -76,7 +76,7 @@ const createFakeClient = () => {
 
 const config: MqttConnectionConfig = {
   url: "mqtts://mqtt.example.invalid:8883",
-  username: "rip-deck",
+  username: "example-mqtt-user",
   password: "not-a-real-password",
   caFile: undefined,
   isRejectUnauthorized: true,
@@ -384,16 +384,16 @@ describe("createMqttPublisher — subscription routing", () => {
     })
 
     fake.deliver({
-      topic: "rip-deck/tower/drive/usb_2_1/cmd",
+      topic: "rip-deck/tower/drive/usb_7_4/cmd",
       payload: "{}",
     })
     fake.deliver({
-      topic: "rip-deck/tower/drive/usb_2_1/alert",
+      topic: "rip-deck/tower/drive/usb_7_4/alert",
       payload: "{}",
     })
 
     expect(seen).toEqual([
-      "rip-deck/tower/drive/usb_2_1/cmd",
+      "rip-deck/tower/drive/usb_7_4/cmd",
     ])
 
     await publisher.close()

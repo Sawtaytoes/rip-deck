@@ -69,27 +69,27 @@ const lastRequest = (
 const buildRip = (
   overrides: Partial<HistoryRip> = {},
 ): HistoryRip => ({
-  job_uuid: "a1659124-308c-4f16-be4f-e0be021fee87",
-  drive_id: "2-1.1.2.4.2",
+  job_uuid: "a0000013-0000-4000-8000-000000000013",
+  drive_id: "7-4.3.4.6.5.5",
   bay: 5,
-  bay_name: "05 - Pioneer BDR-212U",
-  disc_name: "THE MUMMY",
+  bay_name: "05 - Example BD-U100",
+  disc_name: "THE ORBIT",
   is_named: true,
   disctype: "bluray",
-  destination_path: "/media/Disc-Rips/The Mummy - Blu-ray",
-  size_bytes: 45_400_000_000,
+  destination_path: "/media/Disc-Rips/The Orbit - Blu-ray",
+  size_bytes: 45_000_000_000,
   started_at_ms: 1_787_800_000_000,
-  finished_at_ms: 1_787_801_830_000,
-  duration_ms: 1_830_000,
+  finished_at_ms: 1_787_800_000_000,
+  duration_ms: 1_800_000,
   outcome_kind: "completed",
   outcome_detail:
-    "Backup at /media/Disc-Rips/The Mummy - Blu-ray.",
+    "Backup at /media/Disc-Rips/The Orbit - Blu-ray.",
   is_successful: true,
   failure_reason: null,
   verdict: "unknown",
   verdict_message: null,
   read_error_count: 0,
-  throughput_bytes_per_sec: 24_800_000,
+  throughput_bytes_per_sec: 25_000_000,
   has_log: true,
   source: "live",
   ...overrides,
@@ -126,11 +126,11 @@ describe("History", () => {
     )
 
     expect(
-      await screen.findByText("THE MUMMY"),
+      await screen.findByText("THE ORBIT"),
     ).toBeInTheDocument()
     expect(
       screen.getByText(
-        "Backup at /media/Disc-Rips/The Mummy - Blu-ray.",
+        "Backup at /media/Disc-Rips/The Orbit - Blu-ray.",
       ),
     ).toBeInTheDocument()
     expect(
@@ -268,7 +268,7 @@ describe("History", () => {
       }),
     )
 
-    await screen.findByText("THE MUMMY")
+    await screen.findByText("THE ORBIT")
 
     expect(
       screen.queryByRole("button", { name: "Logs" }),
@@ -289,7 +289,7 @@ describe("History", () => {
       createStubDataSource({ fetchHistory }),
     )
 
-    await screen.findByText("THE MUMMY")
+    await screen.findByText("THE ORBIT")
 
     await userEvent.type(
       screen.getByLabelText("Search"),
@@ -333,7 +333,7 @@ describe("History", () => {
       createStubDataSource({ fetchHistory }),
     )
 
-    await screen.findByText("THE MUMMY")
+    await screen.findByText("THE ORBIT")
 
     await userEvent.click(
       screen.getByRole("radio", { name: "Not finished" }),
@@ -359,7 +359,7 @@ describe("History", () => {
       createStubDataSource({ fetchHistory }),
     )
 
-    await screen.findByText("THE MUMMY")
+    await screen.findByText("THE ORBIT")
 
     await userEvent.click(
       screen.getByRole("button", { name: "Older" }),
@@ -387,7 +387,7 @@ describe("History", () => {
       }),
     )
 
-    await screen.findByText("THE MUMMY")
+    await screen.findByText("THE ORBIT")
 
     expect(
       screen.queryByRole("button", { name: "Older" }),

@@ -39,32 +39,32 @@ A finished rip has **three** outcomes, not two.
 
 ## Context
 
-Slot 1 of the live tower, 2026-08-27. The MakeMKV capture ends:
+One slot, on real hardware. The MakeMKV capture ends:
 
 ```
 MSG:5070,128,0,"Backup done","Backup done"
 MSG:5081,260,0,"Backup done.","Backup done."
 ```
 
-The ISO is on the dataset at 8,070,922,240 bytes. Rip Deck recorded `fail`,
+The ISO is on the dataset at full size. Rip Deck recorded `fail`,
 reason `read_errors`, and the daemon printed:
 
 ```
-[slot 1 · 01 - ASUS BW-16D1HT] held on startup — read_errors (makemkvcon
+[slot N · 0N - <drive model>] held on startup — read_errors (makemkvcon
 exited 0 — the silent-success case ARM reports as a completed rip)
 ```
 
-The entire evidence for that verdict was **one** `MSG:2003`, at offset
-1 MB, 28 lines into a 51,811-line capture and **before** the backup had
-started:
+The entire evidence for that verdict was **one** `MSG:2003`, near the start
+of the capture and **before** copying had started:
 
 ```
 MSG:2003,0,3,"Error 'Scsi error - ILLEGAL REQUEST:READ OF SCRAMBLED SECTOR
-WITHOUT AUTHENTICATION' occurred while reading 'BD-RE ASUS BW-16D1HT 3.02
-EXAMPLE00001' at offset '1048576'", …
+WITHOUT AUTHENTICATION' occurred while reading 'BD-RE EXAMPLE BD-U100 2.00
+EXAMPLE00001' at offset '6291456'", …
 
-(The drive's firmware serial is redacted here and in the fixture, the same
-way the Blu-ray capture beside it already is.)
+(The drive's firmware serial and the read offset are replaced with
+placeholders here and in the fixture, the same way the Blu-ray capture
+beside it already is.)
 ```
 
 That is MakeMKV probing a CSS-protected DVD before `mmgplsrv` supplies the
@@ -165,7 +165,7 @@ match with the codes the first time a capture carries one.**
 ### Why `MSG:5069` / `MSG:5080` had to be wired at the same time
 
 `isRipSuccessful` has declared a `hasFailureMessage` input since it was
-written, and **nothing ever set it.** Four TMNT DVDs emitted the pair on
+written, and **nothing ever set it.** Four DVDs emitted the pair on
 2026-08-26 and exited 0; the only thing that failed them was the structural
 check. With the read-error gate removed, the message is the second half of the
 failure test and could not be left unread.
@@ -174,26 +174,26 @@ failure test and could not be left unread.
 
 `verifyBackupStructure` already writes a plain-language sentence for every way
 it can say no — "nothing was written at the destination at all", "the output
-is a file with no ISO9660 signature in it", "only 3.9 GB landed for a 7.5 GB
-disc". `ripJob` computed it and threw it away, so all three arrived at the
+is a file with no ISO9660 signature in it", "only X GB landed for a
+Y GB disc". `ripJob` computed it and threw it away, so all three arrived at the
 owner as the single word `empty_output`. They want three different actions,
-and the bare word cost a full investigation on 2026-08-27 before anybody could
+and the bare word cost a full investigation before anybody could
 say which had happened. The sentence now travels with the failure.
 
 ## Evidence
 
-- Slot 1's capture, 2026-08-27: one `MSG:2003` at offset 1048576, before
-  `MSG:5072`; `MSG:5070` + `MSG:5081` at the end; 8,070,922,240-byte ISO on
-  the dataset; recorded outcome `fail` / `read_errors`. A trimmed copy is the
-  fixture `packages/daemon/src/makemkv/__fixtures__/real-dvd-backup-css-probe.robot.log`
-  and `rip/cssProbeCapture.test.ts` replays it.
+- The slot's capture: one `MSG:2003` near the start of the disc, before
+  `MSG:5072`; `MSG:5070` + `MSG:5081` at the end; ISO on the dataset; recorded outcome `fail` / `read_errors`. The fixture
+  `packages/daemon/src/makemkv/__fixtures__/real-dvd-backup-css-probe.robot.log`
+  is a synthetic replay that keeps the probe-before-copy order, and
+  `rip/cssProbeCapture.test.ts` replays it.
 - The owner's two quotes above.
-- `MSG:5069` and `MSG:5080` counts across this repo's whole capture corpus:
-  five of each, all on runs that exited 0.
+- `MSG:5069` and `MSG:5080` in this repo's capture corpus occurred only on runs
+  that exited 0.
 - MakeMKV 1.18.4's own message catalogue, read out of
   `/opt/makemkv/lib/libmakemkv.so.1` in this repo's image: no retry or
   recovery message; the four hash-check strings quoted above.
-- One `MSG:2003` in the entire corpus before this change — the CSS probe.
+- Before this change, the only `MSG:2003` in the corpus was the CSS probe.
   Nothing in this repo had ever seen a genuine read error, which is why the
   hard gate survived so long.
 

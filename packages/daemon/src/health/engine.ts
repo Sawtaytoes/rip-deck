@@ -403,10 +403,8 @@ export const evaluateHealth = (
       `${collapsedHub.driveCount} drives under ${collapsedHub.hubPath}` +
         ` collapsed together.`,
       isTowerWide
-        ? "That node is the tower's shared USB extension and " +
-          "hub. Check the extension cable's aux power first — " +
-          "run passively its repeater is undervolted and the " +
-          "whole bank drops."
+        ? "That node is the shared upstream hub or cable. " +
+          "Check its power first."
         : "That node is one internal hub chip, so the fault is " +
           "below the shared cable.",
     ]
@@ -605,7 +603,7 @@ export const evaluateDrive = (
   // One or two errors do not contain enough shape to call the
   // disc dirty or scratched. They are still positive evidence
   // of a failed read. Never let a later throughput branch call
-  // such a run "reading cleanly", as the live bay 4 failure did.
+  // such a run "reading cleanly".
   if (observation.errorLbas.length > 0) {
     return makeVerdict("disc_read_error", confidence, [
       `${observation.errorLbas.length} read ` +

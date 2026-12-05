@@ -10,7 +10,7 @@
      attribute is set by the inline first-paint script below before
      the browser paints, not written into this tag. The header's
      one button cycles light → dark → system.
-     ([decision](docs/decisions/2026-08-03-first-paint-follows-the-os-scheme.md))
+     ([decision](../../docs/decisions/2026-08-03-first-paint-follows-the-os-scheme.md))
 
      `data-density="comfortable"` says the default out loud because
      the kiosk value is the interesting one: `compact` fits nine
@@ -23,8 +23,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- The PRODUCT, one word and camel-cased, the way the
-         Homepage tile already spells it. Lowercase `rip-deck` is
+    <!-- The PRODUCT, one word and camel-cased. Lowercase `rip-deck` is
          the repo, the CLI, the Docker image, the npm scopes, the
          MQTT topic base and the HA entity ids — all identifiers,
          none of them prose. A tab title is prose. -->
@@ -76,7 +75,6 @@
          is exactly the round-trip this exists to beat.
          `firstPaintColour.test.ts` asserts the library's own string,
          so `index.html` and the generator can never drift. See
-         `2026-07-31-tokens-ships-the-first-paint-snippet.md` and
          `docs/decisions/2026-08-03-first-paint-follows-the-os-scheme.md`. -->
 <script>
   (function () {

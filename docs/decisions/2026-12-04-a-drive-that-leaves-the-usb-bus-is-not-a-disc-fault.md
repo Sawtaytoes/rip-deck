@@ -11,7 +11,7 @@
   to each bay's card. The live alert's words (rule 7) stand, except in an
   event with a disc that has no decryption key, where the alert sends the
   owner to each bay's own instruction.
-- **Related:** [The rip tower's USB wedge is explained by an active extension cable run passively](2026-07-24-active-usb-extension-aux-power-explains-the-wedge.md)
+- **Related:** [The rip tower's USB wedge is explained by a USB cable fault](2026-07-24-a-usb-cable-fault-explains-the-wedge.md)
   (the bank drop itself, and why the engine correlates up the hub chain).
   [A stale bay can be reset without restarting Rip Deck](2026-09-08-a-stale-bay-can-be-reset-without-restarting-rip-deck.md)
   (Reset bay, the way back).
@@ -80,7 +80,7 @@ removed the drive while MakeMKV was reading it. Rip Deck treats it that way.
    appears twice in sysfs, on a High Speed bus and on a SuperSpeed bus, so each
    rip reads its drive's hubs as physical hubs when it starts, while the hub is
    present: a hub whose companion port the kernel's `peer` links confirm, in
-   both directions, is named by both paths (`1-5.2/2-5.2`). Any other hub keeps
+   both directions, is named by both paths (for example `1-4.2/2-4.2`). Any other hub keeps
    its own path. Before grouping, every hub is given one name across all the
    drives (`normalizeHubChains`): a confirmed pair names both of its paths
    everywhere, so a drive whose read failed on either speed still meets its

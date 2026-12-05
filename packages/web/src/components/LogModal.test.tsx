@@ -28,7 +28,7 @@ beforeAll(() => {
 
 const TARGET = {
   jobUuid: "fixture-job-7",
-  label: "Ivanhoe",
+  label: "Larkham",
 }
 
 // A robot log is a parsed format. This is a real-shaped scrap of

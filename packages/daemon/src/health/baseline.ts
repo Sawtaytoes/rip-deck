@@ -3,13 +3,13 @@ import { HEALTH_THRESHOLDS } from "@rip-deck/contracts"
 /**
  * Per-drive throughput baseline.
  *
- * Per DRIVE, not global, because the nine units are three
+ * Per DRIVE, not global, because a tower can hold drives of
  * different models with genuinely different sustained rates.
  * A global baseline would permanently flag the slowest model as
  * unhealthy and mask a real collapse on the fastest.
  *
- * Measured baseline on this tower is ~17-18 MB/s per streaming
- * drive, disc-read and AACS-decrypt bound rather than CPU or
+ * Measured on real hardware, a streaming drive's baseline is
+ * tens of MB/s, disc-read and AACS-decrypt bound rather than CPU or
  * USB bound. That is the seed until a drive earns its own.
  */
 

@@ -3,6 +3,8 @@
 Status: Accepted
 Date: 2026-07-30
 Type: code / UX
+Supersedes: —
+Superseded by: —
 Refined by: [The loaded-discs reminder is rebuilt from the on-disk ledger, not held in MQTT](2026-07-30-loaded-discs-rebuild-from-the-bay-ledger.md) — the loaded-discs half below (answered from the bay/sighting tables, retained-MQTT as the cross-restart memory) is superseded by rebuilding the reminder from the on-disk ledger; the retained topic becomes a downstream mirror. The `power_off` half stands.
 
 ## Decision
@@ -17,7 +19,7 @@ ask for `on`.
 
 - **⚠️ A running rip refuses the whole press.** Every bay goes through
   `decideTrayBayAction` exactly as it would for ⏏, and one bay mid-rip is enough,
-  because there is one power lead. A bus that will not answer also refuses — the
+  because the command powers off the entire tower. A bus that will not answer also refuses — the
   one input that could say no is missing, so the press is refused rather than
   guessed.
 - **Loaded-but-idle discs are WARNED about and the tower goes off anyway.** The
@@ -38,11 +40,11 @@ Two owner messages on 2026-07-30, one after the other:
 > *"I'd like to see a way to turn off the tower from the Rip Deck Web UI."*
 
 > *"The UI can note that something was in a tray when you power it off. It
-> doesn't today. But I was outta the house when it finished ripping, so
-> normally, it'd go off after 30 min or so. I manually turned it off. It'd be
+> doesn't today. But I was [whereabouts removed] when it finished ripping, so
+> normally, it'd go off after [interval removed]. I manually turned it off. It'd be
 > good to know in the UI or through a Home Assistant automation as a reminder to
 > take out the disc. Kinda like taking out the trash or there's a leak. It's
-> something I need to do eventually but wasn't at home to do it."*
+> something I need to do eventually but [whereabouts removed] to do it."*
 
 The second is the harder one and it is not a UI request. It is a request for a
 fact that **survives the tower going dark**, and everything rip-deck publishes
@@ -63,8 +65,8 @@ which is the argument `rip_bay` already made
 ([decision](2026-07-30-a-held-bay-is-ripped-from-the-dashboard.md)).
 
 **Because trapping a disc and killing a rip are not the same size of mistake.**
-A trapped disc costs a walk downstairs and a power-on; a rip cut at 80% costs
-90 GB and an hour, and it is unrecoverable. So one is warned about and the other
+A trapped disc costs a trip to the tower and a power-on; a rip cut at 80% costs
+a full disc's rip and an hour, and it is unrecoverable. So one is warned about and the other
 is refused, and they are not traded off against each other. The owner's own call
 on the first: he knows what is in his tower, and a control that argues with him
 about a reversible, self-inflicted inconvenience is the held-card defect again.
@@ -94,7 +96,7 @@ published nothing to `loaded`.
 because rip-deck declined to act. This is neither — the rip worked, the drive is
 fine, and the only thing outstanding is a walk to the rack. A chore rendered as a
 warning is how a person learns to ignore warnings. The Home Assistant side is a
-**phone push, never TTS**, for the same reason and one more: the whole point is
+**push notification, never TTS**, for the same reason and one more: the whole point is
 that it reaches him when he is *not* at the dashboard.
 
 ## Evidence
@@ -111,16 +113,16 @@ was updated **before** the daemon that publishes `off` was deployed.
 Live on `rip-deck:1.2.1`:
 
 - `homeassistant/sensor/rip-deck_tower/discs_loaded/config` discovered;
-  `sensor.rip_deck_discs_loaded` exists, `unknown` while the tower is
+  the discs-loaded sensor exists, `unknown` while the tower is
   dark and rip-deck knows nothing.
 - `rip-deck/tower/loaded` correctly has **no retained payload** after a
   restart against a powered-off tower.
-- `automation.control_optical_ripper_tower` and
-  `automation.optical_ripper_discs_reminder` both loaded and `on`.
+- The Home Assistant automation that relays power commands and
+  the discs-reminder automation both loaded and `on`.
 
 1260 tests green. The load-bearing ones:
 
-- `watcher.test.ts` — the refusal cuts nothing and speaks the RODRET's own
+- `watcher.test.ts` — the refusal cuts nothing and speaks the physical button's own
   sentence; a bus that will not answer refuses too; the trapped-disc warning is
   in the report and the tower still goes off; and `getLoadedDiscs` still answers
   **after every drive has left the bus**, which is the reminder's whole reason

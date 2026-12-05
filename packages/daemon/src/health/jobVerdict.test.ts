@@ -59,7 +59,7 @@ import {
 const MB = 1024 * 1024
 
 /**
- * A job row shaped like the real ones on the tower: a 46 GB
+ * A job row in the shape of a real rip: a 46 GB
  * Blu-ray that finished cleanly in about 33 minutes. The values
  * are made up, at the scale a healthy rip shows, so the
  * "healthy" case here clears every threshold the way a healthy
@@ -70,7 +70,7 @@ const vector = (
 ): JobFeatureVector => ({
   schemaVersion: HEALTH_FEATURE_SCHEMA_VERSION,
   jobId: "00000000-0000-4000-8000-000000000001",
-  driveId: "6-3.1.2.3",
+  driveId: "6-3.2.3.3",
   kernelName: "sr9",
   discBytes: 46_000_000_000,
   startedAtMs: 1_700_000_000_000,
@@ -333,13 +333,13 @@ describe("the observation built from a sealed job", () => {
     // bay by `drive.identity.usbPortPath`. Root-first, and the
     // drive's own leaf is not a hub.
     const observation = buildDriveObservation({
-      vector: vector({ driveId: "6-3.1.2.3" }),
+      vector: vector({ driveId: "6-3.2.3.3" }),
     })
 
     expect(observation.hubChain).toEqual([
       "6-3",
-      "6-3.1",
-      "6-3.1.2",
+      "6-3.2",
+      "6-3.2.3",
     ])
   })
 
@@ -410,7 +410,7 @@ describe("what one job's evaluation can conclude", () => {
     // `disc_read_error` before the rule.
     const computed = evaluateJobHealth({
       vector: vector({
-        driveId: "6-3.1.2.4.4.4",
+        driveId: "6-3.2.3.6.5.4",
         driveThroughputP50BytesPerSec: 15_000_000,
         longestNoProgressMs: 7_500,
       }),
@@ -514,7 +514,7 @@ describe("what one job's evaluation can conclude", () => {
       vector: vector(),
       evidence: {
         baseline: {
-          ...createBaseline("6-3.1.2.3"),
+          ...createBaseline("6-3.2.3.3"),
           bytesPerSec: 90 * MB,
           sampleCount: 30,
         },
@@ -548,7 +548,7 @@ describe("the record it writes", () => {
     expect(computed.observation.errorLbas).toEqual([
       1, 2, 3,
     ])
-    expect(computed.observation.driveId).toBe("6-3.1.2.3")
+    expect(computed.observation.driveId).toBe("6-3.2.3.3")
   })
 
   it("is stamped with the job and the instant it ended", () => {
@@ -890,23 +890,23 @@ describe("drives that left the bus together, as the daemon judges them", () => {
     const window = createDisconnectWindow()
 
     window.record({
-      driveId: "6-3.1.2.1",
-      usbPortPath: "6-3.1.2.1",
+      driveId: "6-3.2.3.1",
+      usbPortPath: "6-3.2.3.1",
       atMs: 1_000_000,
       atMonoMs: 1_000_000,
       jobId: null,
     })
     window.record({
-      driveId: "6-3.1.2.2",
-      usbPortPath: "6-3.1.2.2",
+      driveId: "6-3.2.3.2",
+      usbPortPath: "6-3.2.3.2",
       atMs: 1_000_400,
       atMonoMs: 1_000_400,
       jobId: null,
     })
 
     for (const [driveId, atMs] of [
-      ["6-3.1.2.1", 1_000_000],
-      ["6-3.1.2.2", 1_000_400],
+      ["6-3.2.3.1", 1_000_000],
+      ["6-3.2.3.2", 1_000_400],
     ] as const) {
       const verdict = judge({ window, driveId, atMs })
 
@@ -915,7 +915,7 @@ describe("drives that left the bus together, as the daemon judges them", () => {
         HUB_DISCONNECT_VERDICT_MESSAGE,
       )
       expect(verdict.evidence[0]).toContain(
-        "2 drives under 6-3.1.2",
+        "2 drives under 6-3.2.3",
       )
     }
   })
@@ -924,9 +924,9 @@ describe("drives that left the bus together, as the daemon judges them", () => {
     const window = createDisconnectWindow()
 
     for (const [driveId, atMs] of [
-      ["6-3.1.2.1", 1_000_000],
-      ["6-3.1.2.2", 1_000_100],
-      ["3-4.1", 1_000_050],
+      ["6-3.2.3.1", 1_000_000],
+      ["6-3.2.3.2", 1_000_100],
+      ["9-2.1", 1_000_050],
     ] as const) {
       window.record({
         driveId,
@@ -939,16 +939,16 @@ describe("drives that left the bus together, as the daemon judges them", () => {
 
     const pair = judge({
       window,
-      driveId: "6-3.1.2.1",
+      driveId: "6-3.2.3.1",
       atMs: 1_000_000,
     })
 
     expect(pair.kind).toBe("hub_fault")
     expect(pair.evidence[0]).toContain(
-      "2 drives under 6-3.1.2",
+      "2 drives under 6-3.2.3",
     )
     expect(
-      judge({ window, driveId: "3-4.1", atMs: 1_000_050 })
+      judge({ window, driveId: "9-2.1", atMs: 1_000_050 })
         .kind,
     ).toBe("drive_disappeared")
   })
@@ -957,17 +957,17 @@ describe("drives that left the bus together, as the daemon judges them", () => {
     // The engine's own rule, without the window's grouping: the
     // drive on another root must not hide the pair's hub.
     const computed = evaluateJobHealth({
-      vector: lostVector("6-3.1.2.1"),
+      vector: lostVector("6-3.2.3.1"),
       evidence: {
         disconnectPeers: [
           {
-            driveId: "6-3.1.2.2",
-            usbPortPath: "6-3.1.2.2",
+            driveId: "6-3.2.3.2",
+            usbPortPath: "6-3.2.3.2",
             atMs: 1_000_100,
           },
           {
-            driveId: "3-4.1",
-            usbPortPath: "3-4.1",
+            driveId: "9-2.1",
+            usbPortPath: "9-2.1",
             atMs: 1_000_050,
           },
         ],
@@ -976,7 +976,7 @@ describe("drives that left the bus together, as the daemon judges them", () => {
 
     expect(computed.verdict.kind).toBe("hub_fault")
     expect(computed.verdict.evidence[0]).toContain(
-      "2 drives under 6-3.1.2",
+      "2 drives under 6-3.2.3",
     )
   })
 
@@ -984,7 +984,7 @@ describe("drives that left the bus together, as the daemon judges them", () => {
     // `ripJob` saves the peers in the outcome, so a replay of the
     // sealed vector, with no evidence, reaches the same verdict.
     const sealed = vector({
-      driveId: "6-3.1.2.1",
+      driveId: "6-3.2.3.1",
       outcome: {
         isSuccessful: false,
         failureReason: "drive_disappeared",
@@ -994,8 +994,8 @@ describe("drives that left the bus together, as the daemon judges them", () => {
         hasKeyExpired: false,
         disconnectPeers: [
           {
-            driveId: "6-3.1.2.2",
-            usbPortPath: "6-3.1.2.2",
+            driveId: "6-3.2.3.2",
+            usbPortPath: "6-3.2.3.2",
             atMs: 1_000_100,
           },
         ],
@@ -1126,14 +1126,14 @@ describe("drives that left the bus together, as the daemon judges them", () => {
     // reported an expired key, so Reset bay cannot work yet.
     const disconnectPeers = [
       {
-        driveId: "6-3.1.2.2",
-        usbPortPath: "6-3.1.2.2",
+        driveId: "6-3.2.3.2",
+        usbPortPath: "6-3.2.3.2",
         atMs: 1_000_100,
         hasKeyExpired: true,
       },
     ]
     const sealed = vector({
-      driveId: "6-3.1.2.1",
+      driveId: "6-3.2.3.1",
       outcome: {
         isSuccessful: false,
         failureReason: "drive_disappeared",
@@ -1169,14 +1169,14 @@ describe("drives that left the bus together, as the daemon judges them", () => {
       // with a sibling's. Reset bay alone fails again here.
       const disconnectPeers = [
         {
-          driveId: "6-3.1.2.2",
-          usbPortPath: "6-3.1.2.2",
+          driveId: "6-3.2.3.2",
+          usbPortPath: "6-3.2.3.2",
           atMs: 1_000_100,
           hasKeyExpired,
         },
       ]
       const sealed = vector({
-        driveId: "6-3.1.2.1",
+        driveId: "6-3.2.3.1",
         outcome: {
           isSuccessful: false,
           failureReason: "volume_key_unknown",
@@ -1366,12 +1366,12 @@ describe("drives that left the bus together, as the daemon judges them", () => {
           monoNow: () => monoMs,
         })
 
-      const first = settle(record("6-3.1.2.1", 0))
+      const first = settle(record("6-3.2.3.1", 0))
 
       monoMs = 10_000
       await vi.advanceTimersByTimeAsync(10_000)
 
-      const second = settle(record("6-3.1.2.2", 10_000))
+      const second = settle(record("6-3.2.3.2", 10_000))
 
       // Past the second drop's cutoff, which it still takes.
       monoMs = 10_000 + DISCONNECT_WINDOW_MS + 1
@@ -1380,8 +1380,8 @@ describe("drives that left the bus together, as the daemon judges them", () => {
       )
 
       for (const [driveId, settled] of [
-        ["6-3.1.2.1", first],
-        ["6-3.1.2.2", second],
+        ["6-3.2.3.1", first],
+        ["6-3.2.3.2", second],
       ] as const) {
         const placement = await settled
         const sealed = vector({
@@ -1411,16 +1411,16 @@ describe("drives that left the bus together, as the daemon judges them", () => {
     const window = createDisconnectWindow()
 
     window.record({
-      driveId: "6-3.1.2.1",
-      usbPortPath: "6-3.1.2.1",
+      driveId: "6-3.2.3.1",
+      usbPortPath: "6-3.2.3.1",
       atMs: 1_000_000,
       atMonoMs: 1_000_000,
       jobId: null,
     })
     // Ten minutes later, another drive.
     window.record({
-      driveId: "6-3.1.2.2",
-      usbPortPath: "6-3.1.2.2",
+      driveId: "6-3.2.3.2",
+      usbPortPath: "6-3.2.3.2",
       atMs: 1_600_000,
       atMonoMs: 1_600_000,
       jobId: null,
@@ -1429,14 +1429,14 @@ describe("drives that left the bus together, as the daemon judges them", () => {
     expect(
       judge({
         window,
-        driveId: "6-3.1.2.1",
+        driveId: "6-3.2.3.1",
         atMs: 1_000_000,
       }).kind,
     ).toBe("drive_disappeared")
     expect(
       judge({
         window,
-        driveId: "6-3.1.2.2",
+        driveId: "6-3.2.3.2",
         atMs: 1_600_000,
       }).kind,
     ).toBe("drive_disappeared")
@@ -1446,15 +1446,15 @@ describe("drives that left the bus together, as the daemon judges them", () => {
     const window = createDisconnectWindow()
 
     window.record({
-      driveId: "6-3.1.2.1",
-      usbPortPath: "6-3.1.2.1",
+      driveId: "6-3.2.3.1",
+      usbPortPath: "6-3.2.3.1",
       atMs: 1_000_000,
       atMonoMs: 1_000_000,
       jobId: null,
     })
     window.record({
-      driveId: "6-3.1.2.1",
-      usbPortPath: "6-3.1.2.1",
+      driveId: "6-3.2.3.1",
+      usbPortPath: "6-3.2.3.1",
       atMs: 1_000_500,
       atMonoMs: 1_000_500,
       jobId: null,
@@ -1463,7 +1463,7 @@ describe("drives that left the bus together, as the daemon judges them", () => {
     expect(
       judge({
         window,
-        driveId: "6-3.1.2.1",
+        driveId: "6-3.2.3.1",
         atMs: 1_000_500,
       }).kind,
     ).toBe("drive_disappeared")
@@ -1472,17 +1472,17 @@ describe("drives that left the bus together, as the daemon judges them", () => {
   it("gives a healthy job no hub fault from other drives", () => {
     // Peers only matter to a drive that left itself.
     const computed = evaluateJobHealth({
-      vector: vector({ driveId: "6-3.1.2.3" }),
+      vector: vector({ driveId: "6-3.2.3.3" }),
       evidence: {
         disconnectPeers: [
           {
-            driveId: "6-3.1.2.1",
-            usbPortPath: "6-3.1.2.1",
+            driveId: "6-3.2.3.1",
+            usbPortPath: "6-3.2.3.1",
             atMs: 1_000_000,
           },
           {
-            driveId: "6-3.1.2.2",
-            usbPortPath: "6-3.1.2.2",
+            driveId: "6-3.2.3.2",
+            usbPortPath: "6-3.2.3.2",
             atMs: 1_000_000,
           },
         ],
@@ -1495,7 +1495,7 @@ describe("drives that left the bus together, as the daemon judges them", () => {
   it("lets this job's expired key outrank its peers", () => {
     const computed = evaluateJobHealth({
       vector: vector({
-        driveId: "6-3.1.2.1",
+        driveId: "6-3.2.3.1",
         outcome: {
           isSuccessful: false,
           failureReason: "key_expired",
@@ -1508,8 +1508,8 @@ describe("drives that left the bus together, as the daemon judges them", () => {
       evidence: {
         disconnectPeers: [
           {
-            driveId: "6-3.1.2.2",
-            usbPortPath: "6-3.1.2.2",
+            driveId: "6-3.2.3.2",
+            usbPortPath: "6-3.2.3.2",
             atMs: 1_000_000,
           },
         ],

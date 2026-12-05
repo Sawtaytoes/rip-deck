@@ -49,12 +49,12 @@ const record = (
 ): RipHistoryRecord => ({
   v: RIP_HISTORY_VERSION,
   jobUuid: "11111111-1111-4111-8111-111111111111",
-  driveId: "2-1.1.2.4.2",
+  driveId: "9-1.5",
   bay: 5,
-  bayName: "05 - Pioneer BDR-212U",
-  discName: "THE MUMMY",
+  bayName: "05 - Example BD-U100",
+  discName: "THE ORBIT",
   discType: "bluray",
-  destinationPath: "/media/Disc-Rips/The Mummy - Blu-ray",
+  destinationPath: "/media/Disc-Rips/The Orbit - Blu-ray",
   sizeSectors: 1_000,
   startedAtMs: AUGUST_25 - 60_000,
   finishedAtMs: AUGUST_25,
@@ -257,33 +257,33 @@ describe("listing the history over HTTP", () => {
 
   it("searches the disc name, the bay and the drive id", async () => {
     await seed([
-      record({ jobUuid: "mummy", discName: "THE MUMMY" }),
+      record({ jobUuid: "orbit", discName: "THE ORBIT" }),
       record({
         jobUuid: "other",
-        discName: "EYES WIDE SHUT",
-        driveId: "2-1.1.2.3",
-        bayName: "07 - Pioneer BDR-211M",
+        discName: "QUIET OPEN SEA",
+        driveId: "9-1.7",
+        bayName: "07 - Example BD-X300",
         // Its own destination, because the search covers that
         // field too — sharing the default would make every
         // query match both rows.
-        destinationPath: "/media/Disc-Rips/EYES WIDE SHUT",
+        destinationPath: "/media/Disc-Rips/QUIET OPEN SEA",
       }),
     ])
 
     expect(
-      (await list({ q: "mummy" })).rips.map(
+      (await list({ q: "orbit" })).rips.map(
         (one) => one.job_uuid,
       ),
-    ).toEqual(["mummy"])
+    ).toEqual(["orbit"])
 
     expect(
-      (await list({ q: "2-1.1.2.3" })).rips.map(
+      (await list({ q: "9-1.7" })).rips.map(
         (one) => one.job_uuid,
       ),
     ).toEqual(["other"])
 
     expect(
-      (await list({ q: "bdr-211m" })).rips.map(
+      (await list({ q: "bd-x300" })).rips.map(
         (one) => one.job_uuid,
       ),
     ).toEqual(["other"])
@@ -315,7 +315,7 @@ describe("listing the history over HTTP", () => {
       join(tmpRoot, `${uuid("aaaaaaaa")}.features.json`),
       JSON.stringify({
         discBytes: 45_000_000_000,
-        driveThroughputP50BytesPerSec: 24_981_706.85,
+        driveThroughputP50BytesPerSec: 20_000_000.75,
         durationMs: 1_800_000,
         readErrorCount: 3,
         outcome: {
@@ -332,26 +332,25 @@ describe("listing the history over HTTP", () => {
     expect(row.duration_ms).toBe(1_800_000)
     expect(row.read_error_count).toBe(3)
     expect(row.failure_reason).toBe("read_errors")
-    expect(row.throughput_bytes_per_sec).toBe(24_981_707)
+    expect(row.throughput_bytes_per_sec).toBe(20_000_001)
   })
 
   it("⚠️ never divides the disc size by a FAILED rip's duration", async () => {
     // The whole-disc assumption that division makes is false the
-    // moment a rip gives up early. It shipped "2175.6 MB/s" on a
-    // 4-second failure and "77186.5 MB/s" on a 1-second one,
-    // both on the live page, because a 7.5 GB disc was divided by
-    // the time before the ripper stopped. A plausible wrong
+    // moment a rip gives up early. It once showed thousands of
+    // MB/s on failures a few seconds long, because a full disc
+    // was divided by the time before the ripper stopped. A plausible wrong
     // number is worse than a blank.
     await seed([record({ jobUuid: uuid("eeeeeeee") })])
 
     await writeFile(
       join(tmpRoot, `${uuid("eeeeeeee")}.features.json`),
       JSON.stringify({
-        discBytes: 8_086_454_272,
+        discBytes: 8_000_000_000,
         // What a 4-second failure actually records: the sampler
         // never got a rate, so there is nothing measured to show.
         driveThroughputP50BytesPerSec: null,
-        durationMs: 3_608,
+        durationMs: 4_000,
         outcome: {
           isSuccessful: false,
           failureReason: "empty_output",
@@ -375,7 +374,7 @@ describe("listing the history over HTTP", () => {
       join(tmpRoot, `${uuid("ffffffff")}.features.json`),
       JSON.stringify({
         driveThroughputP50BytesPerSec: 0,
-        durationMs: 1_121_000,
+        durationMs: 1_000_000,
         outcome: {
           isSuccessful: false,
           failureReason: "empty_output",
@@ -545,11 +544,11 @@ describe("listing the history over HTTP", () => {
 
   it("⚠️ stops saying partial output is kept once the folder is gone", async () => {
     // The stored row is frozen at the moment the rip failed. The
-    // folder it names is not: on 2026-09-11 a `stall_timeout` row
+    // folder it names is not: once a `stall_timeout` row
     // still said "KEPT at" after the folder had been removed.
     const kept = join(
       tmpRoot,
-      ".rip-deck-incomplete-e7874a8b-cbf6-473d-a1c5-a6a8466b6d0f",
+      ".rip-deck-incomplete-e0000016-0000-4000-8000-000000000016",
     )
     const stored = `stall_timeout (exit null). Partial output KEPT at ${kept}`
 

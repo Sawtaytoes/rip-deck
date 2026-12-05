@@ -57,24 +57,24 @@ import { buildTowerView } from "./towerView.ts"
  * equality with what `/json` serves. If someone reshapes a
  * payload on either side, this fails — which matters most for
  * `rip/event`, whose shape is a contract owned by
- * `automation.job_status_announcement` in Home Assistant.
+ * a Home Assistant automation.
  */
 
 const NOW_MS = 1_800_000_000_000
 
 const buildJob = (overrides: Partial<Job> = {}): Job => ({
   id: "job-a",
-  driveId: "usb-6-3-1-2-4-4-2",
+  driveId: "usb-6-3-2-3-6-5-2",
   state: "ripping",
   startedAt: NOW_MS - 600_000,
   finishedAt: null,
   identity: {
-    title: "Ivanhoe",
-    year: 1952,
+    title: "Larkham",
+    year: 1950,
     discType: "bluray",
     source: "tmdb",
     posterUrl: null,
-    volumeLabel: "IVANHOE",
+    volumeLabel: "LARKHAM",
     discNumber: null,
     discTotal: null,
   },
@@ -89,7 +89,7 @@ const buildJob = (overrides: Partial<Job> = {}): Job => ({
   },
   verdict: makeVerdict("ok", "suspected", []),
   failureReason: null,
-  destinationPath: "/media/Disc-Rips/Ivanhoe",
+  destinationPath: "/media/Disc-Rips/Larkham",
   readErrorCount: 0,
   warnings: [],
   isAdopted: false,
@@ -103,17 +103,17 @@ const heldDiscFacts = (
 ): BayDiscFacts => ({
   bay: {
     ...createBayState({
-      driveId: "usb-6-3-1-2-4-4-2",
+      driveId: "usb-6-3-2-3-6-5-2",
       atMs: NOW_MS,
     }),
     phase: "done",
-    sizeSectors: 22_468_608,
-    discName: "TROY",
+    sizeSectors: 22_500_000,
+    discName: "KITE",
     discType: "bluray",
-    destinationPath: "/media/Disc-Rips/TROY",
+    destinationPath: "/media/Disc-Rips/KITE",
     outcome: {
       kind: "completed",
-      detail: "/media/Disc-Rips/TROY",
+      detail: "/media/Disc-Rips/KITE",
     },
     latchedAtMs: NOW_MS - 600_000,
     ...overrides,
@@ -128,14 +128,14 @@ const buildBay = (input: {
   disc?: BayDiscFacts
 }) =>
   createBaySnapshot({
-    driveId: `usb-6-3-1-2-4-4-${input.bay}`,
-    label: `0${input.bay} - Pioneer BDR-211M`,
+    driveId: `usb-6-3-2-3-6-5-${input.bay}`,
+    label: `0${input.bay} - Example BD-X300`,
     bay: input.bay,
-    devPath: `/dev/sr${9 - input.bay}`,
+    devPath: `/dev/sr${input.bay - 1}`,
     job: input.job ?? null,
     disc: input.disc ?? null,
     supervision: {
-      driveId: `usb-6-3-1-2-4-4-${input.bay}`,
+      driveId: `usb-6-3-2-3-6-5-${input.bay}`,
       restartCount: input.isQuarantined ? 3 : 0,
       startedAt: null,
       isQuarantined: input.isQuarantined ?? false,
@@ -169,7 +169,7 @@ const createFakeBroker = () => {
 
 const brokerConfig: MqttConnectionConfig = {
   url: "mqtts://broker.invalid:8883",
-  username: "rip-deck",
+  username: "example-mqtt-user",
   password: "not-a-real-password",
   caFile: undefined,
   isRejectUnauthorized: true,
@@ -218,9 +218,9 @@ describe("MQTT parity", () => {
     const job = buildJob()
 
     await mqtt.publishDriveState({
-      driveId: "usb-6-3-1-2-4-4-2",
+      driveId: "usb-6-3-2-3-6-5-2",
       job,
-      driveLabel: "02 - Pioneer BDR-211M",
+      driveLabel: "02 - Example BD-X300",
       bay: 2,
       nowMs: NOW_MS,
     })
@@ -259,9 +259,9 @@ describe("MQTT parity", () => {
     const disc = heldDiscFacts()
 
     await mqtt.publishDriveState({
-      driveId: "usb-6-3-1-2-4-4-2",
+      driveId: "usb-6-3-2-3-6-5-2",
       job: null,
-      driveLabel: "02 - Pioneer BDR-211M",
+      driveLabel: "02 - Example BD-X300",
       bay: 2,
       nowMs: NOW_MS,
       disc,
@@ -274,7 +274,7 @@ describe("MQTT parity", () => {
     expect(bay.state).toMatchObject({
       has_disc: true,
       is_holding_finished_disc: true,
-      disc_name: "TROY",
+      disc_name: "KITE",
     })
 
     const message = broker.published.find(
@@ -341,7 +341,7 @@ describe("MQTT parity", () => {
     await mqtt.publishRipEvent({
       job,
       verdict,
-      driveLabel: "02 - Pioneer BDR-211M",
+      driveLabel: "02 - Example BD-X300",
     })
 
     const towerView = view({
@@ -349,7 +349,7 @@ describe("MQTT parity", () => {
       lastRip: {
         job,
         verdict,
-        driveLabel: "02 - Pioneer BDR-211M",
+        driveLabel: "02 - Example BD-X300",
       },
     })
 
@@ -380,9 +380,9 @@ describe("MQTT parity", () => {
     const job = buildJob({ verdict, readErrorCount: 11 })
 
     const isPublished = await mqtt.publishDriveAlert({
-      driveId: "usb-6-3-1-2-4-4-2",
+      driveId: "usb-6-3-2-3-6-5-2",
       verdict,
-      driveLabel: "02 - Pioneer BDR-211M",
+      driveLabel: "02 - Example BD-X300",
       bay: 2,
     })
 
@@ -418,7 +418,7 @@ describe("suspected vs confirmed", () => {
     // The card exists — that is the whole point of `suspected`.
     expect(bay.alert?.verdict).toBe("disc_dirty")
     expect(bay.verdict_confidence).toBe("suspected")
-    // …but only two drives agreeing may wake the house.
+    // …but only two drives agreeing may announce.
     expect(bay.is_announceable).toBe(false)
     expect(bay.actions).not.toContain(
       "retry_in_another_drive",
@@ -486,7 +486,7 @@ describe("the tower view", () => {
 
   it("groups a hub fault into ONE alert, not four", () => {
     const verdict = makeVerdict("hub_fault", "confirmed", [
-      "4 drives under hub 6-3.1.2.4 stopped together",
+      "4 drives under hub 6-3.2.3.6 stopped together",
     ])
 
     const towerView = view({
@@ -507,7 +507,7 @@ describe("the tower view", () => {
 
   describe("drives that left the bus together", () => {
     const driveIdOf = (bay: number) =>
-      `usb-6-3-1-2-4-4-${bay}`
+      `usb-6-3-2-3-6-5-${bay}`
 
     const event = (
       bays: number[],
@@ -515,12 +515,12 @@ describe("the tower view", () => {
     ): DisconnectEvent => ({
       id: `disconnect:job-1-${String(atMs)}`,
       rootPath: "6-3",
-      hubPath: "6-3.1.2",
+      hubPath: "6-3.2.3",
       atMs,
       hasKeyExpired: false,
       drives: bays.map((bay) => ({
         driveId: driveIdOf(bay),
-        usbPortPath: `6-3.1.2.${bay}`,
+        usbPortPath: `6-3.2.3.${bay}`,
         atMs,
         atMonoMs: atMs,
         jobId: `job-${bay}-${String(atMs)}`,
@@ -544,7 +544,7 @@ describe("the tower view", () => {
 
     const hubVerdict: Verdict = {
       ...makeVerdict("hub_fault", "suspected", [
-        "2 drives under 6-3.1.2 left the USB bus during their rips.",
+        "2 drives under 6-3.2.3 left the USB bus during their rips.",
       ]),
       message: HUB_DISCONNECT_VERDICT_MESSAGE,
     }
@@ -675,7 +675,7 @@ describe("the tower view", () => {
 
         window.record({
           driveId: driveIdOf(1),
-          usbPortPath: "6-3.1.2.1",
+          usbPortPath: "6-3.2.3.1",
           atMs: 1_000_000,
           atMonoMs: 1_000_000,
           jobId: "job-1-1000000",
@@ -683,7 +683,7 @@ describe("the tower view", () => {
         })
         window.record({
           driveId: driveIdOf(2),
-          usbPortPath: "6-3.1.2.2",
+          usbPortPath: "6-3.2.3.2",
           atMs: 1_000_000,
           atMonoMs: 1_000_000,
           jobId: "job-2-1000000",
@@ -1006,7 +1006,7 @@ describe("the tower view", () => {
 
         window.record({
           driveId: driveIdOf(1),
-          usbPortPath: "6-3.1.2.1",
+          usbPortPath: "6-3.2.3.1",
           atMs: 1_000_000,
           atMonoMs: 1_000_000,
           jobId: "job-1-1000000",
@@ -1015,7 +1015,7 @@ describe("the tower view", () => {
         })
         window.record({
           driveId: driveIdOf(2),
-          usbPortPath: "6-3.1.2.2",
+          usbPortPath: "6-3.2.3.2",
           atMs: 1_000_000,
           atMonoMs: 1_000_000,
           jobId: "job-2-1000000",
@@ -1069,7 +1069,7 @@ describe("the tower view", () => {
 
         window.record({
           driveId: driveIdOf(1),
-          usbPortPath: "6-3.1.2.1",
+          usbPortPath: "6-3.2.3.1",
           atMs: 1_000_000,
           atMonoMs: 1_000_000,
           jobId: "job-1-1000000",
@@ -1078,7 +1078,7 @@ describe("the tower view", () => {
         })
         window.record({
           driveId: driveIdOf(2),
-          usbPortPath: "6-3.1.2.2",
+          usbPortPath: "6-3.2.3.2",
           atMs: 1_000_000,
           atMonoMs: 1_000_000,
           jobId: "job-2-1000000",
@@ -1267,7 +1267,7 @@ describe("the tower view", () => {
       const collapsed = makeVerdict(
         "hub_fault",
         "suspected",
-        ["2 drives under 6-3.1.2.4 collapsed together."],
+        ["2 drives under 6-3.2.3.6 collapsed together."],
       )
       const towerView = view({
         bays: [
@@ -1606,14 +1606,14 @@ describe("the USB-flap banner", () => {
       snapshot: createTowerSnapshot({
         bays: [
           createBaySnapshot({
-            driveId: "2-2.3",
-            label: "07 - Pioneer BDR-211M",
+            driveId: "7-5.6",
+            label: "07 - Example BD-X300",
             bay: 7,
           }),
         ],
         usbStability: {
           isUnstable: true,
-          flappingDriveIds: ["2-2.3"],
+          flappingDriveIds: ["7-5.6"],
           transitionCount: 5,
         },
       }),
@@ -1626,10 +1626,10 @@ describe("the USB-flap banner", () => {
     expect(towerView.usb_alert?.verdict).toBe("hub_fault")
     expect(towerView.usb_alert?.action).toBe("check_hub")
     expect(towerView.usb_alert?.drive_ids).toEqual([
-      "2-2.3",
+      "7-5.6",
     ])
     expect(towerView.usb_alert?.labels).toEqual([
-      "07 - Pioneer BDR-211M",
+      "07 - Example BD-X300",
     ])
     expect(towerView.usb_alert?.message).toContain(
       "keeps dropping and reconnecting",
@@ -1646,7 +1646,7 @@ describe("the USB-flap banner", () => {
       snapshot: createTowerSnapshot({
         usbStability: {
           isUnstable: true,
-          flappingDriveIds: ["2-2.3"],
+          flappingDriveIds: ["7-5.6"],
           transitionCount: 5,
         },
       }),

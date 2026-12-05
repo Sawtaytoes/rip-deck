@@ -15,11 +15,8 @@ const usbAlert = (
     "reconnecting. Try a different USB cable or port.",
   confidence: "confirmed",
   is_announceable: false,
-  drive_ids: ["usb-2-1-1-2-4-4-7", "usb-2-1-1-2-4-4-8"],
-  labels: [
-    "07 - Pioneer BDR-211M",
-    "08 - Pioneer BDR-211M",
-  ],
+  drive_ids: ["usb-7-4-3-4-6-5-7", "usb-7-4-3-4-6-5-8"],
+  labels: ["07 - Example BD-X300", "08 - Example BD-X300"],
   ...overrides,
 })
 
@@ -38,7 +35,7 @@ describe("UsbAlertBanner", () => {
       screen.getByText(/keeps dropping and reconnecting/),
     ).toBeInTheDocument()
     expect(
-      screen.getByText(/07 - Pioneer BDR-211M/),
+      screen.getByText(/07 - Example BD-X300/),
     ).toBeInTheDocument()
   })
 

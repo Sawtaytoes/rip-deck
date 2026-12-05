@@ -30,7 +30,7 @@ import { TrayToggle } from "./TrayToggle"
  * daemon has not published: quarantine's documented way out is
  * "take the disc out to re-arm this bay", and without it a disc
  * can be locked in a drive no button opens
- * (`docs/eject-and-durable-bay-state.md` §2). `trayActionsFor`
+ * (`docs/decisions/2026-07-27-tray-memory-beats-disc-presence.md`). `trayActionsFor`
  * says a quarantined bay is eligible for BOTH directions,
  * because quarantine says nothing about what is in the drive —
  * so this is exactly where the ⏏ toggle earns its second press.

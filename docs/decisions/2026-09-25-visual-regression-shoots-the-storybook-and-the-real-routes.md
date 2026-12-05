@@ -11,7 +11,7 @@
 Rip Deck runs a `vrt` job on every non-docs pull request and on every push to `main`,
 through Charcuterie's shared `shared-vrt.yml@workflows-v1`. Reg-suit compares the
 shots against the baseline in the repo's own bucket and reports at
-`https://rip-deck.reg-suit.octen.dev`. Two sources feed one directory:
+the repo's private reg-suit report site. Two sources feed one directory:
 
 1. **`storybook/`** — every story in `packages/web` (VerdictBadge, RipCard,
    DriveRail), in the dark and light schemes, captured by Charcuterie's shared
@@ -69,15 +69,14 @@ on the tower, and the history, and none of them has a story.
 
 ## Evidence
 
-- Owner, 2026-09-25, T3 Code chat on the agentic branch
-  `t3code/fix-castkit-time-weather-text`: *"We have Storybook, so that's on avenue for
-  VRT shots, and some tests can also do them if it makes sense."* Fleet decision:
-  `agentic/docs/decisions/2026-09-25-every-owned-charcuterie-app-runs-vrt.md`.
+- Owner, 2026-09-25, in chat: *"We have Storybook, so that's on avenue for
+  VRT shots, and some tests can also do them if it makes sense."* The owner's fleet-wide
+  rule, in a private workspace record, is that every owned app runs VRT.
 - Determinism, measured locally on 2026-09-25: the full CI sequence (Storybook build,
   shared Storybook capture, `yarn vrt:capture`) ran twice into `.vrt-actual`, and all
   PNGs had identical sha256 sums. A third route capture with the host set to
   `TZ=America/Los_Angeles` was also identical, which shows that the context's time
   zone pin holds.
 - Found by the first capture: in the Narrow View, a history card with the wide UHD
-  logo squeezes its title to one letter per line (`EYES WIDE SHUT - 4K`). The
+  logo squeezes its title to one letter per line (`QUIET OPEN SEA - 4K`). The
   baseline records the page as it is. The fix belongs to its own change.

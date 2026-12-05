@@ -18,8 +18,8 @@ describe("the tower store", () => {
     for (const bay of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
       store.setBay({
         bay: createBaySnapshot({
-          driveId: `usb-2-1-1-2-4-4-${bay}`,
-          label: `0${bay} - Pioneer BDR-211M`,
+          driveId: `usb-7-4-3-4-6-5-${bay}`,
+          label: `0${bay} - Example BD-X300`,
           bay,
         }),
       })
@@ -34,8 +34,8 @@ describe("the tower store", () => {
     for (const bay of [7, 1, 4]) {
       store.setBay({
         bay: createBaySnapshot({
-          driveId: `usb-2-1-1-2-4-4-${bay}`,
-          label: `0${bay} - Pioneer BDR-211M`,
+          driveId: `usb-7-4-3-4-6-5-${bay}`,
+          label: `0${bay} - Example BD-X300`,
           bay,
         }),
       })
@@ -57,8 +57,8 @@ describe("the tower store", () => {
     const store = createTowerStore()
 
     const bay = createBaySnapshot({
-      driveId: "usb-2-1-1-2-4-4-2",
-      label: "02 - Pioneer BDR-211M",
+      driveId: "usb-7-4-3-4-6-5-2",
+      label: "02 - Example BD-X300",
       bay: 2,
     })
 
@@ -76,12 +76,12 @@ describe("the tower store", () => {
 
     store.setBay({
       bay: createBaySnapshot({
-        driveId: "usb-2-1-1-2-4-4-2",
-        label: "02 - Pioneer BDR-211M",
+        driveId: "usb-7-4-3-4-6-5-2",
+        label: "02 - Example BD-X300",
         bay: 2,
       }),
     })
-    store.removeBay({ driveId: "usb-2-1-1-2-4-4-2" })
+    store.removeBay({ driveId: "usb-7-4-3-4-6-5-2" })
 
     const snapshot = store.readSnapshot()
 

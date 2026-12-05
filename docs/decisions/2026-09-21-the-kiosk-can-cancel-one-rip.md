@@ -26,7 +26,7 @@ existing ownership and rip-exit checks remain the final safety boundary.
 
 ## Context
 
-The main dashboard could cancel a rip safely, but the basement tower kiosk only
+The main dashboard could cancel a rip safely, but the tower kiosk only
 offered disabled tray controls while a rip was active. An operator standing at
 the tower had to leave the kiosk to stop the job. Reusing the dashboard's native
 confirmation would not solve that gap because the remote CastKit touch path
@@ -42,14 +42,14 @@ cannot interact with a Chromium browser dialog.
 
 ## Evidence
 
-Owner, 2026-09-21, T3 Code chat `36527ea2`:
+Owner, 2026-09-21, in chat:
 
-> "Basement Rip Deck Kiosk needs a way to cancel a rip."
+> "[Room redacted] Rip Deck Kiosk needs a way to cancel a rip."
 
 The 480×320 browser verification measured every detail control at 46 px high;
 the narrowest was 73.8 px wide. Both confirmation controls measured 48 px high.
-The live-path check sent exactly
-`{"action":"cancel","drive_id":"usb-2-1-1-2-4-4-1"}`, closed the modal, and
+The live-path check sent
+`{"action":"cancel","drive_id":"[drive ID redacted]"}`, closed the modal, and
 rendered the daemon's success report. See the [detail
 view](../previews/kiosk-disc-details.png) and [confirmation
 view](../previews/kiosk-cancel-confirmation.png).
@@ -61,19 +61,15 @@ Pull request [#65](https://github.com/Sawtaytoes/rip-deck/pull/65) merged as
 published the image. The required fail-closed `/json` check reported zero active
 rips before the TrueNAS update.
 
-TrueNAS `app.pull_images` job 3490 completed successfully and redeployed the YAML
-app. The running container changed from image
-`sha256:53a5401bc06c44da0b4eb6116e36530f630da7c24c419dffb73ed996cc38d973` to
-`sha256:5fd4dcebfcdafc4005c77f9f21298411e3da53156edbc420b5c8b99a52efe14d`.
-The deployed `/assets/index-CsNsCBqx.js` contains all three new-build markers:
+A TrueNAS `app.pull_images` job completed successfully and redeployed the YAML
+app, and the running container changed to the new image. The deployed `/assets/index-<hash>.js` contains all three new-build markers:
 `Cancel this rip?`, `confirm-cancel:`, and `Keep ripping`. The live state feed
 reported no error and every host healthy.
 
-TrueNAS `app.redeploy` job 3496 then restarted `castkit-remote-display` so its
+A TrueNAS `app.redeploy` job then restarted the kiosk's display renderer so its
 browser loaded the new Rip Deck bundle. The renderer logged
-`castkit-remote-display-v1 starting`, connected to firmware
-`2026-09-18 23:09:18 -0500`, and acknowledged new frames. A final production
-browser check at 480×320 found the disabled preview control with the stable
-identity
-`cancel:usb-2-1-1-2-4-4-2:fixture-job-2:ripping` and the complete visible effect
-text.
+`castkit-remote-display-v1 starting`, connected to the current firmware build,
+and acknowledged new frames. A final production
+browser check at 480×320 found the disabled preview control and the complete visible effect text. The
+control's stable identity has the form `cancel:<drive id>:<job id>:ripping`; the
+sanitized fixture value is `cancel:usb-7-4-3-4-6-5-2:fixture-job-2:ripping`.

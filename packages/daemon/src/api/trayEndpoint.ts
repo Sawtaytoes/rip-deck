@@ -10,19 +10,20 @@ import {
  *
  * ## Why this is not the MQTT rule being broken
  *
- * The house rule is *"services talk to each other over MQTT — not
+ * The integration rule is *"services talk to each other over MQTT — not
  * new REST/shell bridges"*, and it is about **service-to-service**
  * integration: nobody may build a bespoke HTTP bridge so Home
  * Assistant can poke rip-deck. Rip Deck's own dashboard calling
  * Rip Deck's own daemon is not two services — it is one
  * application's UI talking to its own backend, same origin, same
  * port that already serves `/json`. No bridge exists and nothing
- * else in the house gains a dependency.
+ * else in the deployment gains a dependency.
  *
  * The owner pressed **Open tray** and got a red box refusing him
  * on those grounds. That refusal was wrong, and it was the third
  * time on this project a narrow rule was widened into a
- * capability ban (`docs/HANDOFF-stage7-ui-and-naming.md` §2).
+ * capability ban
+ * (`docs/decisions/2026-07-26-the-dashboard-may-call-its-own-daemon-over-http.md`).
  * When you cite a rule, read the rule.
  *
  * ## Why there is no second implementation here

@@ -40,6 +40,6 @@ Owner, 2026-08-29:
 
 > "There's no way to remove these errors even if the drives have no discs."
 
-Live `/json` after the press: `loaded_discs.count` was `0`, while slots 1–4
+Live `/json` after the press: `loaded_discs.count` was `0`, while several slots
 still each reported `state: "failed"`, `has_disc: true`, and the obsolete Retry
 in another drive action.

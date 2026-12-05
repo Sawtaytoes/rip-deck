@@ -53,7 +53,7 @@ describe("ClearLoadedButton", () => {
     // The silence that made a wrong answer look like a broken
     // button: the daemon replied "nothing to clear", the banner
     // stayed put, and this component rendered none of it — so the
-    // owner pressed it again, and again (2026-08-20).
+    // owner pressed it again, and again.
     renderWithProviders(
       <ClearLoadedButton />,
       createStubDataSource({

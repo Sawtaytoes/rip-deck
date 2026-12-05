@@ -10,8 +10,8 @@ import { isConfidentMatch } from "./discQuery.ts"
  * ## Why OMDb and not TMDB
  *
  * ARM uses TMDB and every write-up of this feature assumes it.
- * There is no TMDB key in this house; there IS an `OMDB_API_KEY`
- * in the workspace root `.env`. OMDb returns `Poster` and
+ * The deployment supplies an `OMDB_API_KEY`, not a TMDB key.
+ * OMDb returns `Poster` and
  * `Year`, which is the whole of B1, so the provider changed and
  * the feature did not.
  *

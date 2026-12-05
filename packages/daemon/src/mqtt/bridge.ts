@@ -49,7 +49,7 @@ import {
  *
  *  - `rip/event` is **NOT retained**. Retaining it would let
  *    Home Assistant re-announce a finished rip every time it
- *    reconnects, so the house would say "Ivanhoe finished
+ *    reconnects, so the speakers would say "<title> finished
  *    ripping" at 3am after an HA restart.
  *  - `rip/last` **IS retained**, carrying the same payload, so
  *    the sensors read the last rip instead of `Unknown`.
@@ -207,7 +207,7 @@ export const createRipDeckMqtt = async ({
     },
 
     publishActivity: async ({ payload }) => {
-      // Retained, and that is the point: the power-off
+      // Retained, and that is the point: an idle power-off
       // automation must be able to read "nothing is running"
       // the instant Home Assistant restarts, rather than
       // waiting a heartbeat to find out.

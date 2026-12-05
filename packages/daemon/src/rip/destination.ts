@@ -27,8 +27,8 @@ import {
  * succeeds. That rename is atomic and costs zero bytes.
  *
  * The alternative — stage somewhere else, copy on success — is
- * wrong twice over here. ZFS dedup is OFF on this pool, so a
- * copy silently doubles the space a 90 GB UHD rip occupies; and
+ * wrong twice over. Unless the dataset deduplicates, a copy
+ * silently doubles the space a full-disc UHD rip occupies; and
  * staging inside a container's overlay is abcde's old wart,
  * where a mid-rip kill left zero output because the work
  * directory died with the container.
@@ -47,7 +47,7 @@ export const SPACE_HEADROOM_FRACTION = 1.1
  * What a DVD backup gets called once it lands.
  *
  * `makemkvcon` writes a DVD image with NO extension at all, so
- * without this the library gains an 8 GB file named
+ * without this the library gains a full-disc file named
  * `[BACKUP] Some Film (1987) - DVD` that Windows offers to open
  * with a text editor. A Blu-ray backup is a directory and takes
  * no suffix.
@@ -61,8 +61,8 @@ export const incompleteDirName = (
 /**
  * Marks a folder as a WHOLE-DISC BACKUP, not a finished rip.
  *
- * The two things live side by side in one dataset — 723 of ARM's
- * finished rips and, now, ours — and they want completely
+ * The two things can live side by side in one dataset — ARM's
+ * finished rips and Rip Deck's — and they want completely
  * different treatment. A backup is a full disc structure that
  * still has to be opened in MakeMKV and have its real titles
  * pulled out; a finished rip is done. Telling them apart by
@@ -219,10 +219,10 @@ const MAX_FOLDER_NAME_LENGTH = 200
 /**
  * Strip what a filesystem or an SMB client would choke on.
  *
- * The library is served over SMB to Windows, so this is the
- * Windows-illegal set rather than the (much smaller) POSIX one —
- * a folder Linux accepts but Windows cannot open is a folder the
- * owner cannot reach.
+ * Use Windows-safe folder names for compatibility with SMB clients,
+ * so this is the Windows-illegal set rather than the (much smaller)
+ * POSIX one — a folder Linux accepts but Windows cannot open is a
+ * folder an SMB client cannot reach.
  */
 export const sanitiseFolderName = (
   name: string,
@@ -278,10 +278,9 @@ export type PreparedDestination = {
    * The same directory as `makemkvcon` must be told to address it.
    *
    * Identical to `incompletePath` unless makemkvcon is running
-   * somewhere with a different filesystem view. Measured on
-   * Tower 2026-07-25: the destination dataset is
-   * `/media/Disc-Rips` to us and `/home/arm/media`
-   * inside the `arm` container, so handing our path to a
+   * somewhere with a different filesystem view. For example, the
+   * destination dataset can be `/media/Disc-Rips` to us and
+   * `/home/arm/media` inside an ARM container, so handing our path to a
    * container-side makemkvcon addresses a directory that does
    * not exist there. The rename stays ours; only the argument
    * changes.
@@ -306,9 +305,9 @@ export type PreparedDestination = {
  *
  * and then exits **0** having written nothing, so the only
  * symptom upstream is an `empty_output` summary that names no
- * cause. Four TMNT DVDs failed exactly that way on 2026-08-26.
+ * cause. DVDs have failed exactly that way.
  *
- * Proven by A/B on the live tower that day, same disc, same
+ * Proven by an A/B test on real hardware, same disc, same
  * drive, one isolated container each — the only difference being
  * whether the directory was there first:
  *
@@ -369,25 +368,12 @@ export type OutputOwnership = {
  * Who a finished rip must belong to (§2.7).
  *
  * `rip-deck` runs as root, so without this the output lands
- * `root:root` and Plex — which runs as the TrueNAS `apps`
- * account — cannot read a single byte of it. That is not
- * hypothetical: the Ivanhoe rip landed unreadable and was fixed
- * by hand with `chown -R apps:apps`.
+ * `root:root` and a media server running as the TrueNAS `apps`
+ * account cannot read a single byte of it.
  *
- * The numbers are not guessed. Measured read-only on Tower
- * 2026-07-26 by counting the existing library:
- *
- *   find /media/Disc-Rips -maxdepth 1 -mindepth 1 \
- *     -type d -printf '%U:%G\n' | sort | uniq -c | sort -rn
- *     591 568:568
- *     131 568:0
- *       1 1000:1001
- *       1 1000:1000
- *
- * So every rip ARM ever made is uid 568, and the overwhelming
- * majority is gid 568 too — TrueNAS SCALE's `apps:apps`. The
- * 568:0 minority is ARM's own root-gid wart, i.e. the same class
- * of bug this fixes, so it is not the pattern to copy. (`getent
+ * TrueNAS SCALE `apps:apps` is 568:568. ARM output with gid 0 is
+ * ARM's own root-gid wart, i.e. the same class of bug this
+ * fixes, so it is not the pattern to copy. (`getent
  * passwd 568` returns nothing inside the container, which is
  * exactly why the numeric ids are the durable form here.)
  */
@@ -430,10 +416,9 @@ const parseId = (
 /**
  * Hand the whole tree to the library's owner.
  *
- * `chown` only, and deliberately no `chmod`: measured on the
- * Bunnies pool, `chmod` FAILS outright because the dataset is
- * NFSv4-ACL, and it is also unnecessary — the inherited ACL
- * supplies the mode. Adding one "for safety" would turn every
+ * `chown` only, and deliberately no `chmod`: on an NFSv4-ACL
+ * dataset, `chmod` FAILS outright, and it is also unnecessary —
+ * the inherited ACL supplies the mode. Adding one "for safety" would turn every
  * successful rip into a thrown error.
  *
  * Symlink-safe in both directions, which costs nothing and rules
@@ -566,8 +551,9 @@ export const finaliseDestination = async (
           `${prepared.incompletePath} and ${finalPath} are on ` +
           `different filesystems, so the atomic rename failed. ` +
           `The incomplete directory MUST live on the ` +
-          `destination dataset — copying would silently double ` +
-          `the space this rip uses, because ZFS dedup is off.`,
+          `destination dataset — unless the dataset ` +
+          `deduplicates, copying would silently double the ` +
+          `space this rip uses.`,
         { cause: error },
       )
     }
@@ -589,11 +575,11 @@ export const finaliseDestination = async (
         ? null
         : `This rip landed with the wrong owner: could not ` +
           `chown it to ${ownership.uid}:${ownership.gid}, so ` +
-          `Plex and anything else running as that account ` +
-          `cannot read it. Fix with ` +
-          `\`chown -R ${ownership.uid}:${ownership.gid} ` +
-          `"${path}"\` — NOT chmod, which fails on this ` +
-          `NFSv4-ACL pool. (${ownershipFailure})`,
+          `the configured media server cannot read it. Fix ` +
+          `with \`chown -R ${ownership.uid}:${ownership.gid} ` +
+          `"${path}"\`. Do not use chmod if the dataset uses ` +
+          `NFSv4 ACLs, because chmod fails there. ` +
+          `(${ownershipFailure})`,
   }
 }
 

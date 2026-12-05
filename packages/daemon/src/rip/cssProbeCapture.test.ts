@@ -11,28 +11,30 @@ import {
 /**
  * The rip that made this change necessary, replayed.
  *
- * Bay 1 of the live tower, 2026-08-27: a CSS-protected DVD that
- * rode to `MSG:5070` / `MSG:5081` "Backup done" and left an
- * 8,070,922,240-byte ISO on the dataset. Rip Deck recorded
+ * A CSS-protected DVD that rode to `MSG:5070` / `MSG:5081`
+ * "Backup done" and left a full ISO on the dataset. Rip Deck recorded
  * `fail`, reason `read_errors`, on the strength of ONE
- * `MSG:2003` — the scrambled-sector probe at offset 1 MB that
+ * `MSG:2003` — the scrambled-sector probe near the start of the disc that
  * MakeMKV raises on every protected DVD before `mmgplsrv`
  * supplies the key.
  *
  * ## Why this capture is TRIMMED and the Blu-ray one is not
  *
- * The Blu-ray fixture beside it is 57k complete lines because
- * the claims made about it are about the whole stream — "no line
- * is malformed", "no read error anywhere". The claim here is
- * about the SHAPE at the two ends: what arrives before the
- * backup starts, and what arrives after it finishes. The 51,700
- * `PRGV:` lines in between prove nothing this file needs, so the
- * middle is dropped and the ends are byte-for-byte.
+ * The Blu-ray fixture beside it is a synthetic replay derived
+ * from a capture, tens of thousands of lines long, because the
+ * claims made about it are about the whole
+ * stream — "no line is malformed", "no read error anywhere". The
+ * claim here is about the SHAPE at the two ends: what arrives
+ * before the backup starts, and what arrives after it finishes.
+ * The `PRGV:` lines in between prove nothing this file needs.
  *
- * The job uuid in `MSG:5072` is rewritten to a nil-ish one and
- * the drive's firmware serial to `EXAMPLE00001`, matching the
- * redaction the Blu-ray fixture beside it already carries.
- * Nothing here reads either.
+ * This is a synthetic replay derived from the capture. The event
+ * order is kept: the scan, the drive list, the probe error before
+ * the backup starts, the copy phases, and "Backup done". The
+ * progress values, the number of progress lines, the job uuid in
+ * `MSG:5072`, the drive's firmware serial, and the probe's read
+ * offset are made up. Nothing here reads the uuid or the serial,
+ * and the offset only has to be a number.
  */
 
 const capture = readFileSync(

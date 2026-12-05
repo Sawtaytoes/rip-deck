@@ -142,7 +142,7 @@ export type RipJobInput = {
    * Optional and off by default, but the first real rip proved
    * why it should usually be on: the answer to "why did this
    * fail" had gone to a closed pipe, and recovering it cost a
-   * second 25-minute rip.
+   * second full rip.
    */
   eventLog?: EventLog
   /** Operator has answered "keep trying" (D4). */
@@ -228,9 +228,9 @@ export type RipJobResult = RipSummary & {
    * cost was measured: `empty_output` on its own says a backup
    * produced nothing, which is the same sentence for "the
    * destination is not there", "the output is a file with no
-   * ISO9660 signature in it" and "only 3.9 GB landed for a
-   * 7.5 GB disc". Those want three different actions, and on
-   * 2026-08-27 the bare reason cost a full investigation before
+   * ISO9660 signature in it" and "only part of the disc
+   * landed". Those want three different actions, and once
+   * the bare reason cost a full investigation before
    * anybody could say which of them had happened.
    * `verifyBackupStructure` already writes the sentence.
    */
@@ -403,9 +403,9 @@ const superviseChild = async (
 
   // Feed the health engine while the rip runs.
   //
-  // On by default, for the same reason raw capture is (§5): two
-  // real rips have completed and every HEALTH_THRESHOLDS value is
-  // still invented, because nothing has ever produced the data
+  // On by default, for the same reason raw capture is: when
+  // this was written every HEALTH_THRESHOLDS value was
+  // still invented, because nothing had produced the data
   // that would let anyone tune them. An opt-in corpus is a corpus
   // nobody has.
   //
@@ -714,7 +714,7 @@ const superviseChild = async (
   // Close the feature vector BEFORE the success branch, so a
   // FAILED rip is sampled too. A rip that went badly is the more
   // valuable row of the two — every assertion in the current
-  // corpus is about a healthy disc (§3).
+  // corpus is about a healthy disc.
   //
   // The engine runs here, on the real path, for every job. What
   // it does NOT do is decide anything: its answer is written to
@@ -938,7 +938,7 @@ const superviseChild = async (
  * A no-op unless makemkvcon is being run through `docker exec`,
  * which does not proxy signals — killing our child there kills
  * only the client and leaves a makemkvcon holding the drive
- * forever (E5). Verified on Tower 2026-07-25.
+ * forever (E5). Verified on real hardware.
  *
  * Under per-rip isolation the outer `docker run` client *does*
  * proxy signals, and `--init` gives them somewhere to land, so
@@ -976,8 +976,8 @@ const killInsideContainer = (
 /**
  * Signal one rip, including the exact per-rip container.
  *
- * `pkill -f <uuid>` matched both MakeMKV and docker-init. On the
- * live tower that left docker-init alive with a zombie child, and
+ * `pkill -f <uuid>` matched both MakeMKV and docker-init. On real
+ * hardware that left docker-init alive with a zombie child, and
  * Docker could not remove the container because no exit event ever
  * arrived. An isolated job has a stronger identity: its container
  * name. `docker kill --signal … <name>` makes the runtime deliver

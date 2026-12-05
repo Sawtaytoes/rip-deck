@@ -52,5 +52,6 @@ Owner, 2026-09-23, current T3 Code chat:
 > real estate for text and font size."
 
 The 480×320 browser renders cover the adaptive ends exercised by the fixtures:
-[four active rips](../previews/2026-09-23-kiosk-active-rips-four.png) and
-[one active rip](../previews/2026-09-23-kiosk-active-rips-one.png).
+[four active rips](../previews/2026-09-23-kiosk-active-rips-four.png) and one
+active rip. The one-rip render showed a real disc title, so it was removed from
+the public repository.

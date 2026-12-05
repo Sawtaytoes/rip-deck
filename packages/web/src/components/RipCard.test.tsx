@@ -63,7 +63,7 @@ describe("RipCard", () => {
     )
 
     expect(screen.getByText("7")).toBeInTheDocument()
-    expect(screen.getByText("Ivanhoe")).toBeInTheDocument()
+    expect(screen.getByText("Larkham")).toBeInTheDocument()
 
     // The logo keeps its accessible name without repeating the type below.
     expect(screen.getAllByText("Blu-ray")).toHaveLength(1)
@@ -86,10 +86,10 @@ describe("RipCard", () => {
 
     // The bare drive model is the fallback title. Drive details live in a modal.
     expect(
-      screen.getAllByText("Pioneer BDR-211M"),
+      screen.getAllByText("Example BD-X300"),
     ).toHaveLength(1)
     expect(
-      screen.queryByText(/07 - Pioneer/),
+      screen.queryByText(/07 - Example/),
     ).not.toBeInTheDocument()
   })
 
@@ -107,7 +107,7 @@ describe("RipCard", () => {
       />,
     )
 
-    const path = screen.getByText(/Disc-Rips\/Ivanhoe/)
+    const path = screen.getByText(/Disc-Rips\/Larkham/)
 
     expect(path).toBeInTheDocument()
     // The evidence list is a `<ul>` inside `VerdictBadge`. The
@@ -117,7 +117,7 @@ describe("RipCard", () => {
   })
 
   it("shows the measured ETA, never an extrapolation", () => {
-    // §2.4: extrapolating from elapsed and percent crosses a
+    // Extrapolating from elapsed and percent crosses a
     // PRGV reset at every stage boundary and reported a rising
     // ETA on a healthy rip.
     renderCard(
@@ -224,7 +224,7 @@ describe("RipCard", () => {
   // The third state on the card. The count is amber rather than
   // red on a rip that WORKED, and the sentence explaining it is
   // not behind the collapse
-  // ([decision](https://mkdocs.octen.dev/workspace/rip-deck/docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure/)).
+  // ([decision](../../../../docs/decisions/2026-08-27-a-read-error-on-a-verified-backup-is-a-warning-not-a-failure.md)).
   it("prints the warning sentence on a rip that still worked", () => {
     renderCard(
       <RipCard
@@ -234,7 +234,7 @@ describe("RipCard", () => {
           percent: 100,
           read_error_count: 4,
           warnings: [
-            "4 read errors at 3.20 GB. The backup finished " +
+            "4 read errors at 1.50 GB. The backup finished " +
               "and its structure verified.",
           ],
         })}
@@ -245,7 +245,7 @@ describe("RipCard", () => {
     )
 
     expect(
-      screen.getByText(/4 read errors at 3\.20 GB/),
+      screen.getByText(/4 read errors at 1\.50 GB/),
     ).toBeInTheDocument()
     expect(
       screen.getByText("4 read errors").className,
@@ -513,8 +513,8 @@ describe("RipCard", () => {
       screen.getByRole("button", { name: "Cancel" }),
     )
     expect(onAction).toHaveBeenCalledWith({
-      driveId: "usb-2-1-1-2-4-4-7",
-      label: "07 - Pioneer BDR-211M",
+      driveId: "usb-7-4-3-4-6-5-7",
+      label: "07 - Example BD-X300",
       action: "cancel",
     })
   })
@@ -578,7 +578,7 @@ describe("RipCard", () => {
     // inference. Next press opens it.
     expect(runTrayCommand).toHaveBeenCalledWith({
       command: "open_bay",
-      driveId: "usb-2-1-1-2-4-4-7",
+      driveId: "usb-7-4-3-4-6-5-7",
     })
   })
 
@@ -745,7 +745,7 @@ describe("RipCard", () => {
     const { container } = renderCard(
       <RipCard
         rip={buildRip({
-          poster: "/posters/ivanhoe.jpg",
+          poster: "/posters/larkham.jpg",
         })}
         onShowLog={noop}
         onAction={noop}
@@ -755,14 +755,14 @@ describe("RipCard", () => {
 
     expect(container.querySelector("img")).toHaveAttribute(
       "src",
-      "/posters/ivanhoe.jpg",
+      "/posters/larkham.jpg",
     )
   })
 
   it("puts the bay above the thumbnail when artwork exists", () => {
     const { container } = renderCard(
       <RipCard
-        rip={buildRip({ poster: "/posters/ivanhoe.jpg" })}
+        rip={buildRip({ poster: "/posters/larkham.jpg" })}
         onShowLog={noop}
         onAction={noop}
         now={NOW}
@@ -808,8 +808,8 @@ describe("RipCard", () => {
     const { container } = renderCard(
       <RipCard
         rip={buildRip({
-          label: "The People vs Larry Flynt",
-          poster: "/posters/larry-flynt.jpg",
+          label: "The Long Northern Crossing Expedition",
+          poster: "/posters/long-northern-crossing.jpg",
         })}
         onShowLog={noop}
         onAction={noop}
@@ -821,7 +821,7 @@ describe("RipCard", () => {
     expect(poster).not.toBeNull()
     expect(poster).toHaveAttribute(
       "src",
-      "/posters/larry-flynt.jpg",
+      "/posters/long-northern-crossing.jpg",
     )
     // Always-on trigger: no `hidden` utility on the lightbox
     // wrapper (narrow density only shrinks the image).
@@ -833,7 +833,7 @@ describe("RipCard", () => {
     )
     expect(title).not.toBeNull()
     expect(title).toHaveTextContent(
-      "The People vs Larry Flynt",
+      "The Long Northern Crossing Expedition",
     )
     expect(title?.className).not.toMatch(/\btruncate\b/)
   })

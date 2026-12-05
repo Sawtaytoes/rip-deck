@@ -7,14 +7,14 @@
  * MusicBrainz tagging and embedded cover art.
  *
  * ⚠️ **Nothing here has been run against a CD.** The MakeMKV
- * side of the fork has two complete Blu-ray rips behind it and
+ * side of the fork has complete Blu-ray rips behind it and
  * every flag in `ripCommand.ts` is a fix for a failure someone
  * watched happen. This file still has no disc behind it, and the
  * first real CD should be expected to correct some of it.
  *
- * What it *does* now have, as of 2026-07-27, is the binary. The
- * image carries cyanrip 0.9.3 (Debian trixie), and on this rig
- * it opened bay 1's real drive and identified it through
+ * What it *does* now have is the binary. The image carries
+ * cyanrip 0.9.3 (Debian trixie), and on real hardware it
+ * opened a real drive and identified it through
  * libcdio. So the flags below are checked against the real
  * `cyanrip -h` rather than against documentation, and the two
  * agreed on every one. Two measured behaviours:
@@ -72,7 +72,7 @@
  *    flap-storm that killed valid rips in other bays, and "only
  *    on success" is exactly how a flap starts when a disc is
  *    re-read. (An OPERATOR may eject — `rip/tray.ts`,
- *    [decision](docs/decisions/2026-07-26-operator-triggered-eject-over-mqtt.md).
+ *    [decision](../../../../docs/decisions/2026-07-26-operator-triggered-eject-over-mqtt.md).
  *    A ripper deciding to is a different thing entirely.)
  *  - `-P` sets the paranoia level and `0` disables checking
  *    entirely. Left at its default maximum; D1 says a rip with
@@ -108,7 +108,7 @@ export type CyanripCommandInput = {
    * bus-enumeration `disc:<index>` and re-scans every drive to
    * resolve it, cyanrip addresses the device directly. So the
    * audio path has the per-drive isolation the video path had to
-   * give up (HANDOFF §2.2): a wedged sibling cannot delay the
+   * give up: a wedged sibling cannot delay the
    * start of a CD rip, because nothing enumerates the bus.
    */
   devPath: string
@@ -123,9 +123,9 @@ export type CyanripCommandInput = {
    * forever, and looks like a metadata problem rather than a
    * configuration one.
    *
-   * Offsets are per drive MODEL, and this tower is not uniform:
-   * bays 2-4 are LG units whose OmniDrive firmware reports them
-   * as ASUS, so the model string cannot be used to look one up.
+   * Offsets are per drive MODEL, and a tower need not be uniform:
+   * a cross-flashed drive can report another vendor's model, so
+   * the model string cannot be used to look one up.
    * Omitted until a real value exists per serial — cyanrip's
    * `-f` finds it from a disc with an AccurateRip entry.
    *
@@ -314,7 +314,7 @@ export const buildCyanripInvocation = (input: {
  * Fails closed, returning null, on anything other than exactly
  * one directory. Zero means the rip wrote nothing — which,
  * exactly as in backup mode, is a failure that a zero exit code
- * would otherwise hide (D1, and HANDOFF §2.3's mirror image).
+ * would otherwise hide (D1).
  * More than one means either a multi-disc set or leftovers from
  * a previous attempt in the same directory, and picking one at
  * random would file half an album under the other half's name.

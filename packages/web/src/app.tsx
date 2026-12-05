@@ -20,9 +20,8 @@ const rootElement = document.getElementById("root")
 if (rootElement) {
   createRoot(rootElement).render(
     <StrictMode>
-      {/* Two routes. The router shipped 2026-08-16 with one, per the fleet
-          decision 2026-08-16-owned-web-apps-use-react-router-with-path-urls —
-          every app we own gets one, including the single-view ones, so the
+      {/* Two routes. The router shipped with one, per the rule that a web app
+          uses React Router with path URLs even when it has a single view, so the
           second view is a route rather than a `useState` fork bolted on later.
           `/history` is that second view, and it cost a `<Route>` line.
 
@@ -33,7 +32,7 @@ if (rootElement) {
           still 404s, so a missing bundle fails as a 404 rather than as HTML the
           browser tries to execute. That is also what makes a RELOAD on
           `/history` work rather than 404 — the SPA fallback and the route are
-          the same change, as the fleet rule requires. */}
+          the same change, as that rule requires. */}
       <BrowserRouter>
         {/* One component at the root carries every seam of its kind —
             the link seam this app already had, and the scroll memory

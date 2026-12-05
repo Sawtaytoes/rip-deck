@@ -89,7 +89,7 @@ import {
  * handlers only carry news — a note, a progress tick, an
  * outcome — and a bay that is quietly idle produces none of it,
  * so an event-only design would never publish the nine idle bays
- * that the power-off automation has to be able to see.
+ * that an idle power-off automation has to be able to see.
  *
  * The sweep publishes only what changed (plus a heartbeat), so
  * nine idle bays cost one retained message a minute, not
@@ -139,15 +139,15 @@ export type WatchMqtt = {
 type BayView = {
   bay: number | null
   /**
-   * The bay's house label, ALREADY bay-prefixed —
-   * `07 - Pioneer BDR-211M`.
+   * The bay's operator label, ALREADY bay-prefixed —
+   * `07 - Example BD-X300`.
    *
    * It arrives that way from the registry, which is where every
    * writer of this field gets it (`config/drives.json` spells
    * the prefix out, and `DrivePlacement.name` documents the
    * shape). So NOTHING here may add the prefix again: doing so
-   * is what published `"06 - 06 - Pioneer BDR-211M"` to fifteen
-   * retained topics and read it aloud on the house speakers.
+   * is what published `"06 - 06 - Example BD-X300"` to the
+   * retained topics and read it aloud on the speakers.
    */
   name: string
   identity: BayDiscIdentity | null
@@ -219,7 +219,7 @@ export const jobStateForBay = (input: {
  * badly, not why. So a failure is `unknown` with the outcome text
  * as its evidence, never a named fault. Confidence is
  * `suspected` throughout, which is exactly what keeps
- * `isAnnounceable` from letting any of this reach the house
+ * `isAnnounceable` from letting any of this reach the
  * speakers as a drive alert.
  */
 export const verdictForOutcome = (
@@ -780,7 +780,7 @@ export const createWatchMqtt = (
       handlers.onBayOutcome?.(event)
 
       // A finished disc is no longer being ripped, and the
-      // power-off automation should not have to wait out a
+      // idle power-off automation should not have to wait out a
       // sweep to learn it.
       view.identity = null
       view.progress = null
@@ -903,7 +903,7 @@ export const createWatchMqtt = (
 
       // Publishes the retained `offline` availability, which
       // takes every discovered entity `unavailable`. That is
-      // what stops the power-off automation from acting on a
+      // what stops an idle power-off automation from acting on a
       // last-known "0 active rips" left behind by a daemon that
       // is no longer watching anything.
       await mqtt?.close().catch(() => {})

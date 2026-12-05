@@ -6,14 +6,13 @@ import { defineConfig, loadEnv } from "vite"
  * Ported from the ARM viewer's dashboard, minus its fixed
  * `host: true` — in production this `dist/` is served by the
  * daemon itself on port 3007 (see
- * `packages/daemon/src/api/webAssets.ts`), behind NPM/Authelia
- * on `example.com`; the dev server is only ever bound
- * locally.
+ * `packages/daemon/src/api/webAssets.ts`), behind a reverse
+ * proxy; the dev server is only ever bound locally.
  *
- * Deliberately NO react-compiler babel pass. mux-magic runs one;
- * the viewer does not, and this is a port of the viewer. That
- * matters beyond taste: the `useMemoCache` null crash HANDOFF §8
- * warns about is a react-compiler-runtime failure, so not
+ * Deliberately NO react-compiler babel pass. The viewer does
+ * not run one, and this is a port of the viewer. That matters
+ * beyond taste: a `useMemoCache` null crash is a known
+ * react-compiler-runtime failure, so not
  * adopting the compiler is the other way to not have it.
  */
 export default defineConfig(({ mode }) => {

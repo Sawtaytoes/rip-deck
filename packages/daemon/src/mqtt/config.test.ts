@@ -14,13 +14,13 @@ describe("createMqttConnectionConfig", () => {
   it("reads the broker settings from the environment", () => {
     const config = createMqttConnectionConfig({
       RIP_DECK_MQTT_URL: "mqtts://example.com:8883",
-      RIP_DECK_MQTT_USERNAME: "rip-deck",
+      RIP_DECK_MQTT_USERNAME: "example-mqtt-user",
       RIP_DECK_MQTT_PASSWORD: "from-dot-env",
       RIP_DECK_MQTT_CA_FILE: "/config/ca.crt",
     })
 
     expect(config.url).toBe("mqtts://example.com:8883")
-    expect(config.username).toBe("rip-deck")
+    expect(config.username).toBe("example-mqtt-user")
     expect(config.password).toBe("from-dot-env")
     expect(config.caFile).toBe("/config/ca.crt")
   })
@@ -51,7 +51,7 @@ describe("createMqttConnectionConfig", () => {
 })
 
 describe("createTopicConfig", () => {
-  it("defaults to the tower tower", () => {
+  it("defaults to the tower base", () => {
     expect(createTopicConfig({})).toEqual({
       base: "rip-deck/tower",
       nodeId: "rip-deck_tower",

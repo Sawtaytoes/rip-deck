@@ -9,8 +9,9 @@ one-slot clause below; and [ARM is deleted, not just
 disabled](2026-07-27-arm-is-deleted-not-just-disabled.md) — **only** the "the
 ARM *viewer* keeps running" clause. Everything else here still stands.
 Amends: the "ARM must keep ripping" hard constraint in `AGENTS.md` and
-`docs/plan.md`'s sequencing, which retired ARM only after a 9-drive
+the original plan's sequencing (not in this repository), which retired ARM only after a 9-drive
 fault-injection run
+Supersedes: —
 
 ## Decision
 
@@ -24,7 +25,7 @@ What this does and does not change:
   slot. That constraint no longer applies.
 - **`rip-deck` is still bound to one slot in code, and that stays** until the
   Stage 6 work is done. The multi-slot refusal is no longer about protecting
-  ARM's eight drives — it is about not running nine concurrent rips through a
+  ARM's other drives — it is about not running nine concurrent rips through a
   loop that has completed exactly two, has never had a cable pulled from under
   it, and whose isolation guarantee is weaker than originally written
   ([decision](2026-07-25-backup-takes-a-disc-index-and-scans-the-bus.md)).
@@ -46,9 +47,8 @@ owner explicitly rather than assumed: nine drives were suddenly free, but no
 disabled, the owner answered **"Yes."**
 
 `rip-deck` had by then ripped a real Blu-ray twice, unattended, from its own
-container: `Ivanhoe (1952)`, 24m29s, ~21 MB/s, exit 0, zero read errors — and
-the two independent rips were verified **byte-identical**, all 78 files,
-34,535,584,646 bytes each.
+container: one feature film, exit 0, zero read errors — and the two
+independent rips were verified **byte-identical**, file for file.
 
 ## Why
 

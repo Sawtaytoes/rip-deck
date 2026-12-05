@@ -125,7 +125,7 @@ describe("listing and clearing over HTTP", () => {
    * refuses, and neither can drift from the other.
    */
   it("⚠️ locks a folder a live rip is writing into", async () => {
-    const jobUuid = "4d37d72e-7f72-4cee-a82b-7af82c10bfd3"
+    const jobUuid = "40000007-0000-4000-8000-000000000007"
     const name = `.rip-deck-incomplete-${jobUuid}`
     await mkdir(join(tmpRoot, name), { recursive: true })
 
@@ -253,12 +253,14 @@ describe("reading a rename request", () => {
       parseRenameBody(
         JSON.stringify({
           command: "rename",
-          new_name: "[BACKUP] TMNT Season 4 Disc 2 - DVD",
+          new_name:
+            "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
           path: "/media/Disc-Rips/x (rip-deck-duplicate-01234567)",
         }),
       ),
     ).toEqual({
-      new_name: "[BACKUP] TMNT Season 4 Disc 2 - DVD",
+      new_name:
+        "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
       path: "/media/Disc-Rips/x (rip-deck-duplicate-01234567)",
     })
   })
@@ -355,7 +357,7 @@ describe("renaming over HTTP", () => {
     await mkdir(
       join(
         tmpRoot,
-        "[BACKUP] TMNT - DVD (rip-deck-duplicate-68fa9004)",
+        "[BACKUP] Sample Cartoon Hero Squadron - DVD (rip-deck-duplicate-60000008)",
       ),
       { recursive: true },
     )
@@ -364,10 +366,11 @@ describe("renaming over HTTP", () => {
       readLiveRips: async () => NO_LIVE_RIPS,
       body: JSON.stringify({
         command: "rename",
-        new_name: "[BACKUP] TMNT Season 4 Disc 2 - DVD",
+        new_name:
+          "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
         path: join(
           tmpRoot,
-          "[BACKUP] TMNT - DVD (rip-deck-duplicate-68fa9004)",
+          "[BACKUP] Sample Cartoon Hero Squadron - DVD (rip-deck-duplicate-60000008)",
         ),
       }),
       destinationRoot: tmpRoot,

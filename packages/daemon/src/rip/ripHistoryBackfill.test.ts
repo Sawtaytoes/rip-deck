@@ -31,7 +31,7 @@ const writeVector = async (input: {
     JSON.stringify({
       schemaVersion: 1,
       jobId: input.jobUuid,
-      driveId: input.driveId ?? "2-1.1.2.4.2",
+      driveId: input.driveId ?? "7-4.3.4.6.2",
       kernelName: "sr4",
       discBytes: input.discBytes ?? 45_000_000_000,
       startedAtMs: input.startedAtMs ?? 1_000,
@@ -50,15 +50,15 @@ const writeVector = async (input: {
 }
 
 const registry = {
-  towerRootPortPath: "2-1.1",
+  towerRootPortPath: "7-4.3",
   entries: [
     {
       bay: 5,
-      name: "05 - Pioneer BDR-212U",
+      name: "05 - Example BD-U100",
       firmwareSerial: "SERIAL",
-      trueModel: "BDR-212U",
-      reportedModel: "BDR-212U",
-      usbPortPath: "2-1.1.2.4.2",
+      trueModel: "BD-U100",
+      reportedModel: "BD-U100",
+      usbPortPath: "7-4.3.4.6.2",
       bridgeSerial: "",
       isUhdCapable: true,
       readOffsetSamples: null,
@@ -116,12 +116,12 @@ describe("rebuilding history from the job files", () => {
       record: {
         v: RIP_HISTORY_VERSION,
         jobUuid: "job-a",
-        driveId: "2-1.1.2.4.2",
+        driveId: "7-4.3.4.6.2",
         bay: 5,
-        bayName: "05 - Pioneer BDR-212U",
-        discName: "THE MUMMY",
+        bayName: "05 - Example BD-U100",
+        discName: "THE ORBIT",
         discType: "bluray",
-        destinationPath: "/media/Disc-Rips/The Mummy",
+        destinationPath: "/media/Disc-Rips/The Orbit",
         sizeSectors: 1,
         startedAtMs: 1,
         finishedAtMs: 2,
@@ -143,12 +143,12 @@ describe("rebuilding history from the job files", () => {
     })
 
     expect(rows).toHaveLength(1)
-    expect(rows[0].discName).toBe("THE MUMMY")
+    expect(rows[0].discName).toBe("THE ORBIT")
     expect(rows[0].source).toBe("live")
   })
 
   it("⚠️ leaves a rebuilt row's disc name NULL rather than guessing one", async () => {
-    // Measured on the real corpus 2026-08-27: the name is not
+    // Measured on real hardware: the name is not
     // in the robot capture, not in `MSG:5072`'s folder, and not
     // recoverable by matching a rip folder's mtime. See the
     // module header. A name on the wrong rip is worse than none.
@@ -182,17 +182,17 @@ describe("rebuilding history from the job files", () => {
     })
 
     expect(row.bay).toBe(5)
-    expect(row.bayName).toBe("05 - Pioneer BDR-212U")
+    expect(row.bayName).toBe("05 - Example BD-U100")
   })
 
   it("⚠️ leaves the bay null for a port path the tower has moved off", async () => {
-    // Not hypothetical: the July rips sit on `2-2.3.4.x` and
-    // this tower is on `2-1.1.2.x` because it was re-cabled.
+    // A re-cabled tower moves port paths: older rips can sit on
+    // `7-5.6.8.x` while the tower is now on `7-4.3.4.x`.
     // Claiming a bay from a port path that now belongs to a
     // different bay would be an invented fact.
     await writeVector({
       jobUuid: "job-a",
-      driveId: "2-2.3.4.4.4",
+      driveId: "7-5.6.8.6.5",
     })
 
     await backfillRipHistory({
@@ -206,7 +206,7 @@ describe("rebuilding history from the job files", () => {
 
     expect(row.bay).toBeNull()
     expect(row.bayName).toBeNull()
-    expect(row.driveId).toBe("2-2.3.4.4.4")
+    expect(row.driveId).toBe("7-5.6.8.6.5")
   })
 
   it("carries the failure reason into the row's sentence", async () => {

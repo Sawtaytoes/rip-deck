@@ -12,7 +12,7 @@ import { optimizeDepsInclude } from "./optimizeDeps.js"
 /**
  * Component tests run in a real headless chromium, driven through
  * `@vitest/browser-playwright` — the same vitest browser mode
- * mux-magic, castkit and charcuterie all use.
+ * charcuterie uses.
  *
  * This REPLACES the earlier jsdom setup. Two reasons it changed:
  *
@@ -28,13 +28,11 @@ import { optimizeDepsInclude } from "./optimizeDeps.js"
  *      Node 26 and CI is back on the fleet-standard version.
  *
  * The CI cost the old comment worried about (a ~170 MB chromium
- * plus system libs) is paid the fleet's way: `.forgejo/
- * workflows/ci.yml` runs `pnpm install-playwright-browser`
- * (`playwright install chromium --with-deps`) before the tests,
- * exactly as mux-magic's `unit-tests` job does.
+ * plus system libs) is paid in CI: `.github/workflows/ci.yml`
+ * runs `pnpm install-playwright-browser`
+ * (`playwright install chromium --with-deps`) before the tests.
  *
- * NOTE: deliberately NO react-compiler babel pass here, unlike
- * mux-magic. This is a port of the ARM viewer, which does not
+ * NOTE: deliberately NO react-compiler babel pass here. This is a port of the ARM viewer, which does not
  * run the compiler (see `vite.config.ts`) — so the plugin list
  * stays `react()` + `tailwindcss()`.
  *

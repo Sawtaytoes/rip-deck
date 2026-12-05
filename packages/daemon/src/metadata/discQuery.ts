@@ -3,8 +3,8 @@
  *
  * `identifyDisc` reads whatever the pressing plant wrote into
  * the media's volume descriptor, and that is a filesystem name
- * with a filesystem's constraints: `TROY - BONUS DISC`,
- * `THE_MATRIX_D1`, `DEADPOOL_2_2018`. Handing one of those to a
+ * with a filesystem's constraints: `KITE - BONUS DISC`,
+ * `THE_LATTICE_D1`, `SEQUEL_2_2018`. Handing one of those to a
  * title lookup gets nothing back, so this module turns a label
  * into the query we would actually ask.
  *
@@ -45,13 +45,13 @@ export type DiscQuery = {
  *
  * Stripped only from the end, and only as whole phrases, so a
  * title that happens to contain one of these words keeps it —
- * `Extended` is noise at the end of `TROY EXTENDED` and part of
+ * `Extended` is noise at the end of `KITE EXTENDED` and part of
  * the name in `THE EXTENDED FAMILY`.
  *
- * `VOL`/`VOLUME` and `PART` are deliberately absent: *Kill Bill
- * Vol. 1* and *Harry Potter … Part 2* are separate works with
- * separate posters, and dropping the number would put the wrong
- * one on the card.
+ * `VOL`/`VOLUME` and `PART` are deliberately absent: *The
+ * Lattice Vol. 1* and *The Long Northern Crossing … Part 2* are
+ * separate works with separate posters, and dropping the number
+ * would put the wrong one on the card.
  */
 const TRAILING_NOISE = [
   "bonus disc",
@@ -73,10 +73,9 @@ const TRAILING_NOISE = [
   "directors cut",
   "director s cut",
   // The `edition` half of the same family. Only the `cut`
-  // spellings were here, so `STAR_TREK_TMP_DIRECTOR_EDITION`
-  // kept two words of packaging in its query and matched
-  // nothing. Seen on the live tower 2026-09-08 across two
-  // drives. The singular `director` is not a typo — that is
+  // spellings were here, so a label ending in
+  // `_DIRECTOR_EDITION` kept two words of packaging in its query
+  // and matched nothing. Seen on real hardware. The singular `director` is not a typo — that is
   // what the pressing plant wrote.
   "directors edition",
   "director s edition",
@@ -137,8 +136,8 @@ const MEANINGLESS_LABELS = new Set([
  *
  * Punctuation is dropped rather than mapped, because the
  * question this answers is "are these the same title", and
- * `Star Wars: Episode IV - A New Hope` and
- * `STAR_WARS_EPISODE_IV_A_NEW_HOPE` are. `&` becomes `and`
+ * `Sky Harbor: Episode IV - A New Dawn` and
+ * `SKY_HARBOR_EPISODE_IV_A_NEW_DAWN` are. `&` becomes `and`
  * first, since one side of that comparison routinely spells it
  * the other way.
  */
@@ -252,7 +251,7 @@ export const parseDiscLabel = (
   let discTotal: number | null = null
 
   // Peel from the end until nothing more comes off. Order is
-  // not fixed on purpose: `TROY D1 BONUS` and `TROY BONUS D1`
+  // not fixed on purpose: `KITE D1 BONUS` and `KITE BONUS D1`
   // are both real shapes.
   for (;;) {
     const marker = stripDiscMarker(words)
@@ -275,8 +274,8 @@ export const parseDiscLabel = (
   }
 
   // A four-digit year anywhere, but never when it is the whole
-  // title: *2012* is a film, and asking OMDb for the empty
-  // string with `y=2012` would match whatever it felt like.
+  // title: *2087* is a film, and asking OMDb for the empty
+  // string with `y=2087` would match whatever it felt like.
   const yearIndex = words.findIndex((word) =>
     YEAR_PATTERN.test(word),
   )
@@ -290,7 +289,7 @@ export const parseDiscLabel = (
 
   // Two characters and a letter, at least. A one-character
   // query matches by accident, and a digits-only label is a
-  // date or a serial far more often than it is *2012* — so
+  // date or a serial far more often than it is *2087* — so
   // that film loses its poster, which is the direction of
   // error this whole module is tuned for.
   if (
@@ -309,12 +308,12 @@ export const parseDiscLabel = (
  *
  * The one guard between "a lookup happened" and "this poster is
  * this disc". OMDb's `t=` search is a fuzzy title match and will
- * answer `Rocky` for `ROCKY IV` if it feels like it, so the
+ * answer `Ridgeback` for `RIDGEBACK IV` if it feels like it, so the
  * returned title is compared back against the query and
  * anything short of equality is refused.
  *
  * **Deliberately strict, and it will say no to matches a human
- * would accept** — `TROY DIRECTORS CUT` against `Troy` only
+ * would accept** — `KITE DIRECTORS CUT` against `Kite` only
  * passes because the noise table removed the suffix first, and
  * a title the table has never heard of simply gets no poster.
  * That is the intended direction of the error: a card with no
