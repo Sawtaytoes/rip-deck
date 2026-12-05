@@ -24,6 +24,7 @@ export type VerdictKind =
   | "key_expired"
   | "drive_failing"
   | "enumeration_flap"
+  | "drive_disappeared"
   | "disc_scratched"
   | "disc_dirty"
   | "disc_read_error"
@@ -73,6 +74,23 @@ type VerdictTemplate = {
 }
 
 /**
+ * The way back after a lost drive, as the rip's outcome sentence
+ * says it. No final period: the outcome sentence may go on.
+ */
+export const RESET_BAY_INSTRUCTION =
+  "Press Reset bay to rip it again"
+
+/**
+ * The same instruction when MakeMKV's key has expired, in this
+ * rip or in another bay of its disconnect event. It replaces the
+ * one above, so a card gives one instruction, the alert's.
+ * MakeMKV has one key for every drive, so it holds for each bay.
+ */
+export const KEY_FIRST_RESET_INSTRUCTION =
+  "MakeMKV's key has expired: refresh it first, then press " +
+  "Reset bay to rip it again"
+
+/**
  * Verdict presentation, in one place.
  *
  * Messages name the physical object and the physical action.
@@ -119,6 +137,18 @@ export const VERDICT_TEMPLATES: Record<
     message:
       "This drive keeps disconnecting and reappearing. Check " +
       "its cable and power before trusting any rip from it.",
+    isKeepTryingSensible: false,
+  },
+  // MakeMKV's reads failed with "No such device": the kernel
+  // removed the drive mid-rip. Nothing about the disc was
+  // measured, so the sentence clears it and names the way back.
+  drive_disappeared: {
+    action: "check_drive",
+    subject: "drive",
+    message:
+      "This drive left the USB bus during the rip, so the rip " +
+      "stopped. The disc is not at fault. Press Reset bay to " +
+      "rip it again.",
     isKeepTryingSensible: false,
   },
   disc_scratched: {
@@ -446,6 +476,36 @@ export type StageFeature = {
   ioErrorDelta: number
 }
 
+/**
+ * Another drive that left the USB bus close to when this job's
+ * drive did. Saved with the job so a replay of its vector reaches
+ * the same hub verdict the live rip did.
+ */
+export type DisconnectPeer = {
+  driveId: string
+  /** The drive's USB port path, for its hub chain. */
+  usbPortPath: string
+  /** When that rip first saw its drive gone, epoch ms. */
+  atMs: number
+  /**
+   * The hubs above the drive as physical hubs, root first.
+   *
+   * A USB 3 hub appears twice in sysfs, once on the High Speed
+   * bus and once on the SuperSpeed bus, so two drives in one
+   * physical hub can have unrelated port paths. Each hub whose
+   * companion the kernel's `peer` links confirm is named by both
+   * paths, sorted and joined with "/" (`1-5.2/2-5.2`); any other
+   * hub keeps its own path. Absent when it was not read, and then
+   * the port path's own hub chain is used.
+   */
+  physicalHubChain?: string[]
+  /**
+   * MakeMKV reported an expired key in that drive's job. Saved so
+   * a replay words the hub verdict as the live rip did.
+   */
+  hasKeyExpired?: boolean
+}
+
 /** How the job ended, stamped onto its feature row. */
 export type JobFeatureOutcome = {
   isSuccessful: boolean
@@ -453,6 +513,29 @@ export type JobFeatureOutcome = {
   failureReason: string | null
   exitCode: number | null
   verdictKind: VerdictKind | null
+  /**
+   * The drive left the USB bus during the job, whatever reason
+   * won. Absent on rows sealed before it was recorded.
+   */
+  hasDriveDisappeared?: boolean
+  /**
+   * MakeMKV reported an expired or invalid key during the job,
+   * whatever reason won. Absent on rows sealed before it was
+   * recorded.
+   */
+  hasKeyExpired?: boolean
+  /**
+   * The other drives that left the bus with this one, when this
+   * one left. Absent on rows sealed before it was recorded, and
+   * on jobs whose drive stayed.
+   */
+  disconnectPeers?: DisconnectPeer[]
+  /**
+   * This drive's hubs as physical hubs (see `DisconnectPeer`),
+   * when its drive left and they were read. Saved so a replay
+   * groups it with its peers as the live rip did.
+   */
+  physicalHubChain?: string[]
 }
 
 /**

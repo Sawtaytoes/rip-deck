@@ -1,11 +1,22 @@
 import {
   EMPTY_PROGRESS,
   type Job,
+  KEY_FIRST_RESET_INSTRUCTION,
   makeVerdict,
+  RESET_BAY_INSTRUCTION,
+  type Verdict,
   type VerdictConfidence,
   type VerdictKind,
 } from "@rip-deck/contracts"
 import { describe, expect, it } from "vitest"
+import {
+  createDisconnectWindow,
+  type DisconnectEvent,
+} from "../health/disconnectWindow.ts"
+import {
+  HUB_DISCONNECT_KEY_MESSAGE,
+  HUB_DISCONNECT_MESSAGE,
+} from "../health/engine.ts"
 import type { DriveAlertPayload } from "../mqtt/announcement.ts"
 import { createRipDeckMqtt } from "../mqtt/bridge.ts"
 import type {
@@ -17,9 +28,11 @@ import type {
   DriveStatePayload,
 } from "../mqtt/driveState.ts"
 import { DEFAULT_TOPIC_CONFIG } from "../mqtt/topics.ts"
+import { createRipObservations } from "../rip/outcome.ts"
 import {
   type BayState,
   createBayState,
+  describeRipOutcome,
 } from "../rip/watcher.ts"
 import {
   type BaySnapshot,
@@ -45,7 +58,7 @@ const NOW_MS = 1_800_000_000_000
 
 const buildJob = (overrides: Partial<Job> = {}): Job => ({
   id: "job-a",
-  driveId: "usb-2-1-1-2-4-4-2",
+  driveId: "usb-6-3-1-2-4-4-2",
   state: "ripping",
   startedAt: NOW_MS - 600_000,
   finishedAt: null,
@@ -84,7 +97,7 @@ const heldDiscFacts = (
 ): BayDiscFacts => ({
   bay: {
     ...createBayState({
-      driveId: "usb-2-1-1-2-4-4-2",
+      driveId: "usb-6-3-1-2-4-4-2",
       atMs: NOW_MS,
     }),
     phase: "done",
@@ -109,14 +122,14 @@ const buildBay = (input: {
   disc?: BayDiscFacts
 }) =>
   createBaySnapshot({
-    driveId: `usb-2-1-1-2-4-4-${input.bay}`,
+    driveId: `usb-6-3-1-2-4-4-${input.bay}`,
     label: `0${input.bay} - Pioneer BDR-211M`,
     bay: input.bay,
     devPath: `/dev/sr${9 - input.bay}`,
     job: input.job ?? null,
     disc: input.disc ?? null,
     supervision: {
-      driveId: `usb-2-1-1-2-4-4-${input.bay}`,
+      driveId: `usb-6-3-1-2-4-4-${input.bay}`,
       restartCount: input.isQuarantined ? 3 : 0,
       startedAt: null,
       isQuarantined: input.isQuarantined ?? false,
@@ -172,13 +185,17 @@ const view = (input: {
     verdict: ReturnType<typeof makeVerdict>
     driveLabel: string
   } | null
+  disconnectEvents?: DisconnectEvent[]
 }) =>
   buildTowerView({
-    snapshot: createTowerSnapshot({
-      bays: input.bays,
-      lastRip: input.lastRip ?? null,
-      isMqttEnabled: true,
-    }),
+    snapshot: {
+      ...createTowerSnapshot({
+        bays: input.bays,
+        lastRip: input.lastRip ?? null,
+        isMqttEnabled: true,
+      }),
+      disconnectEvents: input.disconnectEvents,
+    },
     nowMs: NOW_MS,
     topicConfig: DEFAULT_TOPIC_CONFIG,
   })
@@ -195,7 +212,7 @@ describe("MQTT parity", () => {
     const job = buildJob()
 
     await mqtt.publishDriveState({
-      driveId: "usb-2-1-1-2-4-4-2",
+      driveId: "usb-6-3-1-2-4-4-2",
       job,
       driveLabel: "02 - Pioneer BDR-211M",
       bay: 2,
@@ -236,7 +253,7 @@ describe("MQTT parity", () => {
     const disc = heldDiscFacts()
 
     await mqtt.publishDriveState({
-      driveId: "usb-2-1-1-2-4-4-2",
+      driveId: "usb-6-3-1-2-4-4-2",
       job: null,
       driveLabel: "02 - Pioneer BDR-211M",
       bay: 2,
@@ -357,7 +374,7 @@ describe("MQTT parity", () => {
     const job = buildJob({ verdict, readErrorCount: 11 })
 
     const isPublished = await mqtt.publishDriveAlert({
-      driveId: "usb-2-1-1-2-4-4-2",
+      driveId: "usb-6-3-1-2-4-4-2",
       verdict,
       driveLabel: "02 - Pioneer BDR-211M",
       bay: 2,
@@ -463,7 +480,7 @@ describe("the tower view", () => {
 
   it("groups a hub fault into ONE alert, not four", () => {
     const verdict = makeVerdict("hub_fault", "confirmed", [
-      "4 drives under hub 2-1.1.2.4 stopped together",
+      "4 drives under hub 6-3.1.2.4 stopped together",
     ])
 
     const towerView = view({
@@ -480,6 +497,387 @@ describe("the tower view", () => {
     expect(towerView.alerts[0].subject).toBe("hub")
     expect(towerView.alerts[0].action).toBe("check_hub")
     expect(towerView.alerts[0].drive_ids).toHaveLength(4)
+  })
+
+  describe("drives that left the bus together", () => {
+    const driveIdOf = (bay: number) =>
+      `usb-6-3-1-2-4-4-${bay}`
+
+    const event = (
+      bays: number[],
+      atMs = 1_000_000,
+    ): DisconnectEvent => ({
+      id: `disconnect:job-1-${String(atMs)}`,
+      rootPath: "6-3",
+      hubPath: "6-3.1.2",
+      atMs,
+      hasKeyExpired: false,
+      drives: bays.map((bay) => ({
+        driveId: driveIdOf(bay),
+        usbPortPath: `6-3.1.2.${bay}`,
+        atMs,
+        atMonoMs: atMs,
+        jobId: `job-${bay}-${String(atMs)}`,
+      })),
+    })
+
+    const failedBay = (
+      bay: number,
+      verdict: Verdict,
+      atMs = 1_000_000,
+    ) =>
+      buildBay({
+        bay,
+        job: buildJob({
+          id: `job-${bay}-${String(atMs)}`,
+          driveId: driveIdOf(bay),
+          state: "failed",
+          verdict,
+        }),
+      })
+
+    const hubVerdict: Verdict = {
+      ...makeVerdict("hub_fault", "suspected", [
+        "2 drives under 6-3.1.2 left the USB bus during their rips.",
+      ]),
+      message: HUB_DISCONNECT_MESSAGE,
+    }
+
+    it("names both bays when a late sibling alone got the hub verdict", () => {
+      // The first rip was judged before its sibling noticed, so
+      // it kept `drive_disappeared`. The event still names both.
+      const towerView = view({
+        bays: [
+          failedBay(
+            1,
+            makeVerdict(
+              "drive_disappeared",
+              "suspected",
+              [],
+            ),
+          ),
+          failedBay(2, hubVerdict),
+        ],
+        disconnectEvents: [event([1, 2])],
+      })
+
+      expect(towerView.alerts).toEqual([
+        expect.objectContaining({
+          id: "disconnect:job-1-1000000",
+          verdict: "hub_fault",
+          message: HUB_DISCONNECT_MESSAGE,
+          confidence: "confirmed",
+          is_announceable: false,
+          drive_ids: [driveIdOf(1), driveIdOf(2)],
+        }),
+      ])
+    })
+
+    it("shows the event while the publish gate hides the verdicts", () => {
+      // A fresh install: every finished bay shows `unknown`. The
+      // event is an observed fact and is not gated.
+      const unknown = makeVerdict(
+        "unknown",
+        "suspected",
+        [],
+      )
+      const towerView = view({
+        bays: [
+          failedBay(1, unknown),
+          failedBay(2, unknown),
+        ],
+        disconnectEvents: [event([1, 2])],
+      })
+
+      expect(towerView.alerts).toHaveLength(1)
+      expect(towerView.alerts[0].message).toBe(
+        HUB_DISCONNECT_MESSAGE,
+      )
+      expect(towerView.alerts[0].drive_ids).toHaveLength(2)
+    })
+
+    it("keeps the alert until its last bay is reset", () => {
+      // Two bays, then one after a reset, then none.
+      const twoBays = view({
+        bays: [
+          failedBay(1, hubVerdict),
+          failedBay(2, hubVerdict),
+        ],
+        disconnectEvents: [event([1, 2])],
+      })
+
+      expect(twoBays.alerts[0].drive_ids).toHaveLength(2)
+      expect(twoBays.alerts[0].is_shared_event).toBe(true)
+
+      const oneBay = view({
+        bays: [
+          failedBay(1, hubVerdict),
+          // Reset bay started a new job here.
+          buildBay({
+            bay: 2,
+            job: buildJob({
+              id: "job-new-2",
+              driveId: driveIdOf(2),
+            }),
+          }),
+        ],
+        disconnectEvents: [event([1, 2])],
+      })
+
+      expect(oneBay.alerts).toHaveLength(1)
+      expect(oneBay.alerts[0].drive_ids).toEqual([
+        driveIdOf(1),
+      ])
+      expect(oneBay.alerts[0].is_shared_event).toBe(true)
+
+      const noBay = view({
+        bays: [
+          buildBay({
+            bay: 1,
+            job: buildJob({
+              id: "job-new-1",
+              driveId: driveIdOf(1),
+            }),
+          }),
+          buildBay({
+            bay: 2,
+            job: buildJob({
+              id: "job-new-2",
+              driveId: driveIdOf(2),
+            }),
+          }),
+        ],
+        disconnectEvents: [event([1, 2])],
+      })
+
+      expect(noBay.alerts).toEqual([])
+    })
+
+    it.each([
+      ["the key bay", 1, "open"],
+      ["the key bay", 1, "shut"],
+      ["the other bay", 2, "open"],
+      ["the other bay", 2, "shut"],
+    ] as const)(
+      "waits for the key after %s is reset first (gate %s)",
+      (_, resetBay, gate) => {
+        // Bay 1's MakeMKV reported an expired key; bay 2's did
+        // not. Whichever bay is reset first, the bay left cannot
+        // rip until the key is refreshed, so the banner must not
+        // send the owner straight to Reset bay.
+        const window = createDisconnectWindow()
+
+        window.record({
+          driveId: driveIdOf(1),
+          usbPortPath: "6-3.1.2.1",
+          atMs: 1_000_000,
+          atMonoMs: 1_000_000,
+          jobId: "job-1-1000000",
+          hasKeyExpired: true,
+        })
+        window.record({
+          driveId: driveIdOf(2),
+          usbPortPath: "6-3.1.2.2",
+          atMs: 1_000_000,
+          atMonoMs: 1_000_000,
+          jobId: "job-2-1000000",
+        })
+
+        // Each bay's own outcome sentence, as the rip writes it.
+        // Bay 1's key is its reason; bay 2's drive loss is.
+        const outcomeOf = (bay: number) =>
+          describeRipOutcome({
+            result: {
+              isSuccessful: false,
+              failureReason:
+                bay === 1
+                  ? "key_expired"
+                  : "drive_disappeared",
+              titlesSaved: null,
+              readErrorCount: 0,
+              hasDriveDisappeared: true,
+              hasKeyExpired: bay === 1,
+              warnings: [],
+              termination: "exited",
+              exitCode: 0,
+              observations: createRipObservations(),
+              kernelIoErrorCount: 0,
+              progress: EMPTY_PROGRESS,
+              destinationPath: null,
+              incompletePath: "/made-up/incomplete",
+              hasCollision: false,
+              wrongDriveDevPath: null,
+              verificationFailure: null,
+              stderr: "",
+            },
+            destinationPath: "/made-up",
+          }).detail
+        // As the feed builds a card's verdict: the engine's lines,
+        // then the rip's own, or the rip's alone with the gate
+        // shut.
+        const verdictOf = (bay: number): Verdict => {
+          const outcome = outcomeOf(bay)
+
+          if (gate === "shut") {
+            return makeVerdict("unknown", "suspected", [
+              outcome,
+            ])
+          }
+
+          const computed =
+            bay === 1
+              ? makeVerdict("key_expired", "confirmed", [
+                  "MakeMKV reported an expired or invalid key.",
+                ])
+              : hubVerdict
+
+          return {
+            ...computed,
+            evidence: [...computed.evidence, outcome],
+          }
+        }
+        const leftBay = resetBay === 1 ? 2 : 1
+
+        const towerView = view({
+          bays: [
+            buildBay({
+              bay: resetBay,
+              job: buildJob({
+                id: `job-new-${String(resetBay)}`,
+                driveId: driveIdOf(resetBay),
+              }),
+            }),
+            failedBay(leftBay, verdictOf(leftBay)),
+          ],
+          disconnectEvents: window.listEvents(),
+        })
+
+        expect(towerView.alerts).toHaveLength(1)
+        expect(towerView.alerts[0].drive_ids).toEqual([
+          driveIdOf(leftBay),
+        ])
+        expect(towerView.alerts[0].message).toBe(
+          HUB_DISCONNECT_KEY_MESSAGE,
+        )
+
+        // The card agrees with the banner and gives one
+        // instruction, the key first, and keeps its other lines:
+        // the drive left, the disc is fine, and where the partial
+        // copy was kept.
+        const leftEvidence = (
+          towerView.bays.find(
+            (bay) => bay.drive_id === driveIdOf(leftBay),
+          )?.alert?.evidence ?? []
+        ).join(" ")
+
+        expect(leftEvidence).toContain("left the USB bus")
+        expect(leftEvidence).toContain(
+          KEY_FIRST_RESET_INSTRUCTION,
+        )
+        expect(leftEvidence).not.toContain(
+          RESET_BAY_INSTRUCTION,
+        )
+        expect(
+          leftEvidence.split("Reset bay").length - 1,
+        ).toBe(1)
+        expect(leftEvidence).toContain(
+          "The disc is not at fault",
+        )
+        expect(leftEvidence).toContain(
+          "/made-up/incomplete",
+        )
+      },
+    )
+
+    it("keeps two separate events apart", () => {
+      const towerView = view({
+        bays: [
+          failedBay(1, hubVerdict),
+          failedBay(2, hubVerdict),
+          failedBay(3, hubVerdict, 2_000_000),
+          failedBay(4, hubVerdict, 2_000_000),
+        ],
+        disconnectEvents: [
+          event([1, 2]),
+          event([3, 4], 2_000_000),
+        ],
+      })
+
+      expect(
+        towerView.alerts.map((alert) => alert.id),
+      ).toEqual([
+        "disconnect:job-1-1000000",
+        "disconnect:job-1-2000000",
+      ])
+    })
+
+    it("keeps the event apart from a hub whose drives slowed down", () => {
+      const collapsed = makeVerdict(
+        "hub_fault",
+        "suspected",
+        ["2 drives under 6-3.1.2.4 collapsed together."],
+      )
+      const towerView = view({
+        bays: [
+          failedBay(1, hubVerdict),
+          failedBay(2, hubVerdict),
+          buildBay({
+            bay: 5,
+            job: buildJob({
+              id: "job-5",
+              verdict: collapsed,
+            }),
+          }),
+          buildBay({
+            bay: 6,
+            job: buildJob({
+              id: "job-6",
+              verdict: collapsed,
+            }),
+          }),
+        ],
+        disconnectEvents: [event([1, 2])],
+      })
+
+      const ids = towerView.alerts.map((alert) => alert.id)
+
+      expect(ids).toEqual([
+        "disconnect:job-1-1000000",
+        "verdict:hub_fault",
+      ])
+      expect(new Set(ids).size).toBe(ids.length)
+    })
+
+    it("still keeps a saved shared-disconnect verdict apart after a restart", () => {
+      // A restart forgets the events. The saved verdicts are all
+      // that is left, and their own message keeps them apart.
+      const collapsed = makeVerdict(
+        "hub_fault",
+        "suspected",
+        [],
+      )
+      const towerView = view({
+        bays: [
+          failedBay(1, hubVerdict),
+          failedBay(2, hubVerdict),
+          buildBay({
+            bay: 5,
+            job: buildJob({
+              id: "job-5",
+              verdict: collapsed,
+            }),
+          }),
+        ],
+      })
+
+      expect(towerView.alerts).toHaveLength(2)
+      expect(
+        towerView.alerts.find(
+          (alert) =>
+            alert.message === HUB_DISCONNECT_MESSAGE,
+        )?.drive_ids,
+      ).toHaveLength(2)
+    })
   })
 
   it("keeps a dirty disc and a scratched one apart", () => {

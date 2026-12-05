@@ -579,3 +579,298 @@ describe("what a read-error warning actually says", () => {
     expect(warnings[0].kind).toBe("hash_check_failed")
   })
 })
+
+/**
+ * A hub reset during several rips.
+ *
+ * The hub disconnected, and every drive under it left the bus
+ * mid-rip. The lines below have the shape of real `*.robot.log`
+ * lines: the error strings, message codes, and flags are
+ * MakeMKV's own. The offsets, file names, drive names, and the
+ * output folder are made up.
+ *
+ * Before this rule, every one of those rips was `read_errors`, and
+ * the health engine called the discs scratched or unreadable.
+ * The discs were fine; the drives had gone.
+ */
+const readErrorLine = (input: {
+  flags: number
+  error: string
+  source: string
+  offset: string
+}): string =>
+  `MSG:2003,${String(input.flags)},3,"Error '${input.error}' ` +
+  `occurred while reading '${input.source}' at offset ` +
+  `'${input.offset}'","Error '%1' occurred while reading ` +
+  `'%2' at offset '%3'","${input.error}","${input.source}",` +
+  `"${input.offset}"`
+
+const NO_SUCH_DEVICE = "Posix error - No such device"
+
+/** One rip's last error. */
+const LOST_TAIL_LOST_MID_FILE =
+  "MSG:2003,16777216,3,\"Error 'Posix error - No such device' " +
+  "occurred while reading '/BDMV/STREAM/00005.m2ts' at offset " +
+  "'50331648'\",\"Error '%1' occurred while reading '%2' at " +
+  'offset \'%3\'","Posix error - No such device",' +
+  '"/BDMV/STREAM/00005.m2ts","50331648"'
+
+const LOST_TAIL_FAILED_TO_SAVE =
+  'MSG:5003,0,2,"Failed to save title /BDMV/STREAM/00005.m2ts ' +
+  "to file /media/Disc-Rips/.rip-deck-incomplete-abc/" +
+  'BDMV/STREAM/00005.m2ts","Failed to ' +
+  'save title %1 to file %2","/BDMV/STREAM/00005.m2ts",' +
+  '"/media/Disc-Rips/.rip-deck-incomplete-abc/BDMV/STREAM/' +
+  '00005.m2ts"'
+
+const LOST_TAIL_LOST_AT_ZERO =
+  "MSG:2003,0,3,\"Error 'Posix error - No such device' " +
+  "occurred while reading '/BDMV/STREAM/00002.m2ts' at offset " +
+  "'0'\",\"Error '%1' occurred while reading '%2' at offset " +
+  '\'%3\'","Posix error - No such device",' +
+  '"/BDMV/STREAM/00002.m2ts","0"'
+
+const LOST_TAIL_HASH_CHECK_FAILED =
+  'MSG:5079,128,1,"Backup done but 7 files failed hash check",' +
+  '"Backup done but %1 files failed hash check","7"'
+
+describe("a drive that left the USB bus is not a disc fault", () => {
+  it("reads a rip's last lines as a lost drive, not two read errors", () => {
+    const observations = fold([
+      BACKUP_STARTED,
+      LOST_TAIL_LOST_MID_FILE,
+      LOST_TAIL_FAILED_TO_SAVE,
+      LOST_TAIL_LOST_AT_ZERO,
+      LOST_TAIL_HASH_CHECK_FAILED,
+    ])
+
+    expect(observations.driveDisappearedErrorCount).toBe(2)
+    expect(observations.readErrorCount).toBe(0)
+    // These offsets fed the scratch-vs-dirt clustering and
+    // produced a disc verdict.
+    expect(observations.errorLbas).toEqual([])
+
+    const summary = summariseRip({
+      observations,
+      exitCode: 0,
+      termination: "exited",
+    })
+
+    expect(summary.isSuccessful).toBe(false)
+    expect(summary.failureReason).toBe("drive_disappeared")
+    expect(summary.readErrorCount).toBe(0)
+    expect(summary.warnings).toEqual([])
+  })
+
+  it("keeps a crashed rip's scattered offsets out of the pattern (exit 139)", () => {
+    // MakeMKV can crash after thousands of these. Counted as
+    // read errors, their offsets look like disc damage.
+    const drive = "BD-RE EXAMPLE DRIVE 1.00 EXAMPLE00002"
+    const observations = fold([
+      BACKUP_STARTED,
+      ...[
+        "4194304",
+        "20971520000",
+        "8388608",
+        "335544320",
+      ].map((offset) =>
+        readErrorLine({
+          flags: 16777216,
+          error: NO_SUCH_DEVICE,
+          source: drive,
+          offset,
+        }),
+      ),
+    ])
+
+    expect(observations.errorLbas).toEqual([])
+    expect(observations.readErrorCount).toBe(0)
+    expect(
+      summariseRip({
+        observations,
+        exitCode: 139,
+        termination: "exited",
+      }).failureReason,
+    ).toBe("drive_disappeared")
+  })
+
+  it("fails a copy MakeMKV called done after the drive was gone", () => {
+    // A rip can log many of these, then "Backup done". A copy
+    // made while the drive was gone is missing whatever MakeMKV
+    // could not read, whatever the structure check finds.
+    const drive = "BD-RE EXAMPLE DRIVE 1.00 EXAMPLE00003"
+    const observations = fold([
+      BACKUP_STARTED,
+      readErrorLine({
+        flags: 16777216,
+        error: NO_SUCH_DEVICE,
+        source: drive,
+        offset: "655360",
+      }),
+      readErrorLine({
+        flags: 16777216,
+        error: NO_SUCH_DEVICE,
+        source: drive,
+        offset: "653312",
+      }),
+      BACKUP_DONE,
+      BACKUP_DONE_FINAL,
+    ])
+
+    const summary = summariseRip({
+      observations,
+      exitCode: 0,
+      termination: "exited",
+      hasVerifiedStructure: true,
+    })
+
+    expect(summary.isSuccessful).toBe(false)
+    expect(summary.failureReason).toBe("drive_disappeared")
+  })
+
+  it("keeps a genuine error before the drive left, and still blames the bus", () => {
+    // A rip can log MakeMKV internal errors in the same burst,
+    // just before its "No such device" lines. They
+    // stay counted as read errors, exactly as before. The reason
+    // is still the lost drive, which explains the failure.
+    const internalError =
+      "MSG:2003,0,3,\"Error 'Internal error - Operation result " +
+      "is incorrect (132)' occurred while reading " +
+      "'/BDMV/STREAM/00007.m2ts' at offset '83886080'\",\"Error " +
+      "'%1' occurred while reading '%2' at offset '%3'\"," +
+      '"Internal error - Operation result is incorrect (132)",' +
+      '"/BDMV/STREAM/00007.m2ts","83886080"'
+
+    const observations = fold([
+      BACKUP_STARTED,
+      internalError,
+      readErrorLine({
+        flags: 16777216,
+        error: NO_SUCH_DEVICE,
+        source: "/BDMV/STREAM/00008.m2ts",
+        offset: "0",
+      }),
+    ])
+
+    expect(observations.readErrorCount).toBe(1)
+    expect(observations.errorLbas).toEqual([
+      Math.floor(83_886_080 / 2048),
+    ])
+    expect(observations.driveDisappearedErrorCount).toBe(1)
+    expect(
+      summariseRip({
+        observations,
+        exitCode: 0,
+        termination: "exited",
+      }).failureReason,
+    ).toBe("drive_disappeared")
+  })
+
+  it("treats ENXIO as the same lost drive", () => {
+    // Not captured yet. "No such device or address" is what the
+    // kernel returns for a disk that was deleted, seen through an
+    // open instead of a read.
+    const observations = fold([
+      BACKUP_STARTED,
+      readErrorLine({
+        flags: 0,
+        error: "Posix error - No such device or address",
+        source: "/BDMV/STREAM/00002.m2ts",
+        offset: "4096",
+      }),
+    ])
+
+    expect(observations.driveDisappearedErrorCount).toBe(1)
+    expect(observations.readErrorCount).toBe(0)
+  })
+
+  it("still counts an I/O error as a genuine read error", () => {
+    // EIO is a present drive failing to read a sector. That is
+    // disc evidence, and it must reach the pattern as before.
+    const observations = fold([
+      BACKUP_STARTED,
+      readErrorLine({
+        flags: 0,
+        error: "Posix error - Input/output error",
+        source: "/BDMV/STREAM/00001.m2ts",
+        offset: "2097152",
+      }),
+      READ_ERROR,
+    ])
+
+    expect(observations.driveDisappearedErrorCount).toBe(0)
+    expect(observations.readErrorCount).toBe(2)
+    expect(observations.errorLbas).toEqual([1024, 1024])
+    expect(
+      summariseRip({
+        observations,
+        exitCode: 0,
+        termination: "exited",
+      }).failureReason,
+    ).toBe("read_errors")
+  })
+
+  it("does not match a message that only starts with the words", () => {
+    const observations = fold([
+      BACKUP_STARTED,
+      readErrorLine({
+        flags: 0,
+        error: "Posix error - No such device was expected",
+        source: "/BDMV/STREAM/00001.m2ts",
+        offset: "2097152",
+      }),
+    ])
+
+    expect(observations.driveDisappearedErrorCount).toBe(0)
+    expect(observations.readErrorCount).toBe(1)
+  })
+
+  it("lets key expiry outrank a lost drive, as the engine does", () => {
+    // The health engine lets key expiry outrank every signal, so
+    // the reason must too, or one job would say "key expired" on
+    // its verdict and "drive left the bus" as its reason.
+    const summary = summariseRip({
+      observations: fold([
+        'MSG:5021,0,0,"The MakeMKV trial period has expired.",' +
+          '"%1","expired"',
+        LOST_TAIL_LOST_AT_ZERO,
+      ]),
+      exitCode: 0,
+      termination: "exited",
+    })
+
+    expect(summary.failureReason).toBe("key_expired")
+  })
+
+  it("keeps a prompt's own reason when the drive also left", () => {
+    // `ripJob` stops a prompting makemkvcon as `exited`, so the
+    // prompt is read from the log, and it keeps its rank above
+    // the lost drive.
+    const summary = summariseRip({
+      observations: fold([
+        'MSG:5100,776,0,"The disc appears to be copy ' +
+          'protected. Continue?","%1","x"',
+        LOST_TAIL_LOST_AT_ZERO,
+      ]),
+      exitCode: 0,
+      termination: "exited",
+    })
+
+    expect(summary.failureReason).toBe("interactive_prompt")
+  })
+
+  it("lets a termination we caused keep its own reason", () => {
+    const summary = summariseRip({
+      observations: fold([
+        BACKUP_STARTED,
+        LOST_TAIL_LOST_AT_ZERO,
+      ]),
+      exitCode: null,
+      termination: "cancelled_by_operator",
+    })
+
+    expect(summary.failureReason).toBe(
+      "cancelled_by_operator",
+    )
+  })
+})

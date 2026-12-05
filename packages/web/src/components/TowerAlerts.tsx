@@ -1,4 +1,5 @@
 import { Alert } from "@charcuterie/ui"
+import type { VerdictKind } from "@rip-deck/contracts"
 
 import { verdictIntent } from "../format"
 import type { TowerAlert } from "../types"
@@ -44,14 +45,55 @@ import type { TowerAlert } from "../types"
  * would put an unpredictable number of landmarks on the page for a
  * screen-reader user to walk past.
  */
+/**
+ * The alerts this banner renders: those spanning more than one
+ * bay, and every shared event the daemon observed, which stays
+ * until its last bay is reset even when only one is left.
+ * Exported so a card defers to the banner only when the banner
+ * really shows its drive.
+ */
+export const getRenderedTowerAlerts = (
+  alerts: TowerAlert[],
+): TowerAlert[] =>
+  alerts.filter(
+    (alert) =>
+      alert.drive_ids.length > 1 ||
+      (alert.is_shared_event === true &&
+        alert.drive_ids.length > 0),
+  )
+
+/**
+ * Whether a card's verdict is already stated by a banner that
+ * shows its drive, so the card can point at it.
+ *
+ * Only when the banner says what the card would: the same kind,
+ * or, for drives that left the bus together, the card's own
+ * lost-drive verdict or the unmeasured placeholder the closed
+ * publish gate shows. Anything else is this bay's own blocker,
+ * such as an expired key, and the card must keep saying it.
+ */
+export const getIsCardDeferredToBanner = (input: {
+  alerts: TowerAlert[]
+  driveId: string
+  verdict: VerdictKind
+}): boolean =>
+  getRenderedTowerAlerts(input.alerts).some(
+    (alert) =>
+      (alert.subject === "hub" ||
+        alert.subject === "system") &&
+      alert.drive_ids.includes(input.driveId) &&
+      (alert.verdict === input.verdict ||
+        (alert.is_shared_event === true &&
+          (input.verdict === "drive_disappeared" ||
+            input.verdict === "unknown"))),
+  )
+
 export function TowerAlerts({
   alerts,
 }: {
   alerts: TowerAlert[]
 }) {
-  const shared = alerts.filter(
-    (alert) => alert.drive_ids.length > 1,
-  )
+  const shared = getRenderedTowerAlerts(alerts)
 
   if (shared.length === 0) return null
 
@@ -60,10 +102,12 @@ export function TowerAlerts({
       aria-label="Tower alerts"
       className="mb-2.5 flex flex-col gap-1.5"
     >
-      {shared.map((alert) => (
+      {shared.map((alert, index) => (
         <Alert
           description={
-            `${alert.labels.length} bays · ${alert.labels.join(", ")}` +
+            `${alert.labels.length} ` +
+            `bay${alert.labels.length === 1 ? "" : "s"} · ` +
+            `${alert.labels.join(", ")}` +
             ` · ${alert.confidence}` +
             (alert.is_announceable
               ? ""
@@ -71,7 +115,12 @@ export function TowerAlerts({
           }
           heading={alert.message}
           intent={verdictIntent(alert.verdict)}
-          key={alert.verdict}
+          // Two alerts can share a kind: drives that left the
+          // bus together and a hub whose drives slowed down are
+          // both `hub_fault`.
+          key={
+            alert.id ?? `${alert.verdict}-${String(index)}`
+          }
         />
       ))}
     </section>

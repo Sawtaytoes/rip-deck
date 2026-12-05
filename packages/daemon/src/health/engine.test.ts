@@ -11,6 +11,7 @@ import {
   type DriveObservation,
   evaluateDrive,
   evaluateHealth,
+  HUB_DISCONNECT_MESSAGE,
 } from "./engine.ts"
 
 const MB = 1024 * 1024
@@ -35,7 +36,7 @@ const observation = (
   overrides: Partial<DriveObservation> = {},
 ): DriveObservation => ({
   driveId: "drive-a",
-  hubChain: ["2-1", "2-1.1", "2-1.1.2"],
+  hubChain: ["6-3", "6-3.1", "6-3.1.2"],
   recentThroughput: [HEALTHY, HEALTHY, HEALTHY],
   avgMsPerRead: 10,
   ioErrorDelta: 0,
@@ -43,6 +44,7 @@ const observation = (
   msSinceProgress: 0,
   enumerationEvents: 0,
   hasKeyExpired: false,
+  hasDriveDisappeared: false,
   hasSecondDriveAgreement: false,
   hasCrossDiscHistory: false,
   ...overrides,
@@ -226,8 +228,62 @@ describe("evaluateDrive — blaming the hardware", () => {
   })
 })
 
+describe("evaluateDrive — a drive that left the USB bus", () => {
+  // A bay whose drive left during a hub reset. Its "offsets"
+  // are reads MakeMKV tried after the kernel removed the drive
+  // (values made up), and they form a band, so without the fact
+  // the engine calls the disc scratched.
+  const lostBay = observation({
+    driveId: "6-3.1.2.2",
+    hubChain: ["6-3", "6-3.1", "6-3.1.2"],
+    recentThroughput: [],
+    avgMsPerRead: null,
+    errorLbas: [1_000, 1_000, 1_200, 1_200, 1_100],
+    msSinceProgress: 1_000,
+  })
+
+  it("scored the lost-drive bay as scratched without the fact", () => {
+    // The regression this rule exists for, kept visible.
+    expect(evaluateDrive(lostBay, new Map()).kind).toBe(
+      "disc_scratched",
+    )
+  })
+
+  it("never gives a disc verdict once the drive left", () => {
+    const verdict = evaluateDrive(
+      { ...lostBay, hasDriveDisappeared: true },
+      new Map(),
+    )
+
+    expect(verdict.kind).toBe("drive_disappeared")
+    expect(verdict.subject).toBe("drive")
+    expect(verdict.action).not.toBe("replace_disc")
+    expect(verdict.action).not.toBe("clean_disc")
+    expect(verdict.message).toContain("left the USB bus")
+    expect(verdict.message).toContain("not at fault")
+    expect(verdict.message).toContain("Reset bay")
+    expect(verdict.isKeepTryingSensible).toBe(false)
+  })
+
+  it("outranks a scattered pattern and a stall too", () => {
+    const verdict = evaluateDrive(
+      observation({
+        hasDriveDisappeared: true,
+        errorLbas: [
+          10_000, 4_000_000, 9_000_000, 15_000_000,
+        ],
+        msSinceProgress: 600_000,
+        recentThroughput: [0],
+      }),
+      baselineFor("drive-a"),
+    )
+
+    expect(verdict.kind).toBe("drive_disappeared")
+  })
+})
+
 describe("evaluateHealth — correlation across drives", () => {
-  const towerRootPortPath = "2-1.1.2"
+  const towerRootPortPath = "6-3.1.2"
 
   const towerDrive = (
     driveId: string,
@@ -252,13 +308,13 @@ describe("evaluateHealth — correlation across drives", () => {
       towerRootPortPath,
       baselines: new Map(),
       observations: [
-        towerDrive("d1", "2-1.1.2.1", {
+        towerDrive("d1", "6-3.1.2.1", {
           recentThroughput: [0],
         }),
-        towerDrive("d2", "2-1.1.2.2", {
+        towerDrive("d2", "6-3.1.2.2", {
           recentThroughput: [0],
         }),
-        towerDrive("d3", "2-1.1.2.3", {
+        towerDrive("d3", "6-3.1.2.3", {
           recentThroughput: [0],
         }),
       ],
@@ -278,10 +334,10 @@ describe("evaluateHealth — correlation across drives", () => {
       towerRootPortPath,
       baselines: new Map(),
       observations: [
-        towerDrive("d1", "2-1.1.2.1", {
+        towerDrive("d1", "6-3.1.2.1", {
           recentThroughput: [0],
         }),
-        towerDrive("d2", "2-1.1.2.2", {
+        towerDrive("d2", "6-3.1.2.2", {
           recentThroughput: [0],
         }),
       ],
@@ -300,19 +356,193 @@ describe("evaluateHealth — correlation across drives", () => {
       towerRootPortPath,
       baselines: baselineFor("d1"),
       observations: [
-        towerDrive("d1", "2-1.1.2.1", {
+        towerDrive("d1", "6-3.1.2.1", {
           recentThroughput: [0],
           errorLbas: [
             10_000, 4_000_000, 9_000_000, 15_000_000,
           ],
         }),
-        towerDrive("d2", "2-1.1.2.2"),
+        towerDrive("d2", "6-3.1.2.2"),
       ],
     })
 
     expect(result.hubFault).toBeNull()
     expect(result.verdictsByDriveId.get("d1")?.kind).toBe(
       "disc_dirty",
+    )
+    expect(result.verdictsByDriveId.get("d2")?.kind).toBe(
+      "ok",
+    )
+  })
+
+  it("blames the shared hub when many drives leave the bus together", () => {
+    // Generic port paths. Some of the drives sit behind an
+    // internal chip two tiers down; the hub that dropped is the
+    // one above all of them.
+    const portPaths = [
+      "6-3.1.2.1",
+      "6-3.1.2.2",
+      "6-3.1.2.3",
+      "6-3.1.2.4.1",
+      "6-3.1.2.4.2",
+      "6-3.1.2.4.3",
+      "6-3.1.2.4.4.2",
+      "6-3.1.2.4.4.3",
+      "6-3.1.2.4.4.4",
+    ]
+
+    const result = evaluateHealth({
+      towerRootPortPath: "6-3.1.2",
+      baselines: new Map(),
+      observations: portPaths.map((portPath) =>
+        towerDrive(portPath, portPath, {
+          hasDriveDisappeared: true,
+          errorLbas: [1_000, 1_000, 1_200, 1_200, 1_100],
+        }),
+      ),
+    })
+
+    expect(result.hubFault).toEqual({
+      hubPath: "6-3.1.2",
+      driveCount: 9,
+    })
+
+    for (const portPath of portPaths) {
+      const verdict = result.verdictsByDriveId.get(portPath)
+
+      expect(verdict?.kind).toBe("hub_fault")
+      expect(verdict?.message).toBe(HUB_DISCONNECT_MESSAGE)
+      expect(verdict?.message).toContain("Reset bay")
+    }
+  })
+
+  it("names the shared hub when an unrelated drive on another root left too", () => {
+    // Two drives drop under one hub, and a third drops on another
+    // root port in the same window. The pair is still a hub
+    // fault; the third drive shares no hub with them.
+    const result = evaluateHealth({
+      towerRootPortPath,
+      baselines: new Map(),
+      observations: [
+        towerDrive("d1", "6-3.1.2.1", {
+          hasDriveDisappeared: true,
+        }),
+        towerDrive("d2", "6-3.1.2.2", {
+          hasDriveDisappeared: true,
+        }),
+        towerDrive("d3", "3-4.1", {
+          hasDriveDisappeared: true,
+        }),
+      ],
+    })
+
+    expect(result.hubFault).toEqual({
+      hubPath: "6-3.1.2",
+      driveCount: 2,
+    })
+    expect(result.verdictsByDriveId.get("d1")?.kind).toBe(
+      "hub_fault",
+    )
+    expect(result.verdictsByDriveId.get("d2")?.kind).toBe(
+      "hub_fault",
+    )
+    expect(result.verdictsByDriveId.get("d3")?.kind).toBe(
+      "drive_disappeared",
+    )
+  })
+
+  it("never counts one drive twice toward a hub", () => {
+    // Two observations of the SAME drive are one drive that
+    // left, not two drives agreeing on a hub.
+    const result = evaluateHealth({
+      towerRootPortPath,
+      baselines: new Map(),
+      observations: [
+        towerDrive("d1", "6-3.1.2.1", {
+          hasDriveDisappeared: true,
+        }),
+        towerDrive("d1", "6-3.1.2.1", {
+          hasDriveDisappeared: true,
+        }),
+      ],
+    })
+
+    expect(result.hubFault).toBeNull()
+    expect(result.verdictsByDriveId.get("d1")?.kind).toBe(
+      "drive_disappeared",
+    )
+  })
+
+  it("never counts one stalled drive twice toward a hub", () => {
+    // The collapse rule must count drives too: two stalled
+    // observations of one drive are not a hub fault.
+    const result = evaluateHealth({
+      towerRootPortPath,
+      baselines: new Map(),
+      observations: [
+        towerDrive("d1", "6-3.1.2.1", {
+          hasDriveDisappeared: true,
+          recentThroughput: [0],
+          msSinceProgress: 600_000,
+        }),
+        towerDrive("d1", "6-3.1.2.1", {
+          recentThroughput: [0],
+          msSinceProgress: 600_000,
+        }),
+      ],
+    })
+
+    expect(result.hubFault).toBeNull()
+    expect(
+      result.verdictsByDriveId.get("d1")?.kind,
+    ).not.toBe("hub_fault")
+  })
+
+  it.each([
+    ["the read error first", false],
+    ["the lost drive first", true],
+  ])(
+    "keeps a lost drive's verdict in either order (%s)",
+    (_, isLostFirst) => {
+      // One drive, two observations: a genuine read error, and
+      // the drive leaving. Once it left, nothing it reported is
+      // disc evidence, whichever observation came first.
+      const readError = towerDrive("d1", "6-3.1.2.1", {
+        errorLbas: [40_000],
+      })
+      const lost = towerDrive("d1", "6-3.1.2.1", {
+        hasDriveDisappeared: true,
+      })
+
+      const result = evaluateHealth({
+        towerRootPortPath,
+        baselines: new Map(),
+        observations: isLostFirst
+          ? [lost, readError]
+          : [readError, lost],
+      })
+
+      expect(result.verdictsByDriveId.get("d1")?.kind).toBe(
+        "drive_disappeared",
+      )
+    },
+  )
+
+  it("names the drive, not a hub, when only one drive left", () => {
+    const result = evaluateHealth({
+      towerRootPortPath,
+      baselines: baselineFor("d1"),
+      observations: [
+        towerDrive("d1", "6-3.1.2.1", {
+          hasDriveDisappeared: true,
+        }),
+        towerDrive("d2", "6-3.1.2.2"),
+      ],
+    })
+
+    expect(result.hubFault).toBeNull()
+    expect(result.verdictsByDriveId.get("d1")?.kind).toBe(
+      "drive_disappeared",
     )
     expect(result.verdictsByDriveId.get("d2")?.kind).toBe(
       "ok",
@@ -326,11 +556,11 @@ describe("evaluateHealth — correlation across drives", () => {
       towerRootPortPath,
       baselines: new Map(),
       observations: [
-        towerDrive("d1", "2-1.1.2.1", {
+        towerDrive("d1", "6-3.1.2.1", {
           hasKeyExpired: true,
           recentThroughput: [0],
         }),
-        towerDrive("d2", "2-1.1.2.2", {
+        towerDrive("d2", "6-3.1.2.2", {
           recentThroughput: [0],
         }),
       ],

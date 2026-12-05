@@ -8,7 +8,20 @@ import {
   parseMakemkvLine,
 } from "@mux-magic/tools"
 import type { JobProgress } from "@rip-deck/contracts"
-import { readScsiGenericPath } from "../drives/sysfs.ts"
+import {
+  readPhysicalHubChain,
+  readScsiGenericPath,
+} from "../drives/sysfs.ts"
+import {
+  type DisconnectWindow,
+  type DriveDisconnect,
+  type LostDriveTracker,
+  NO_LOST_DRIVE,
+  settleDisconnect,
+  sharedDisconnectWindow,
+  trackLostDrive,
+  untilAborted,
+} from "../health/disconnectWindow.ts"
 import { copyStageIoErrorDelta } from "../health/featureVector.ts"
 import { evaluateJobHealth } from "../health/jobVerdict.ts"
 import { refreshHealthGate } from "../health/publish.ts"
@@ -136,6 +149,24 @@ export type RipJobInput = {
   isKeepTryingRequested?: () => boolean
   /** Cancels the rip cleanly (E5). */
   signal?: AbortSignal
+  /**
+   * Fires when the daemon stops. A cancel alone lets a lost
+   * drive's verdict wait for its event to close; this ends that
+   * wait, so no timer keeps the daemon running.
+   */
+  shutdownSignal?: AbortSignal
+  /**
+   * Where lost drives are remembered across rips, so one hub
+   * event is judged as one. Defaults to the daemon's shared one.
+   */
+  disconnectWindow?: DisconnectWindow
+  /**
+   * Reads the drive's hubs as physical hubs. Defaults to sysfs;
+   * a test passes its own.
+   */
+  readPhysicalHubChain?: (
+    usbPortPath: string,
+  ) => Promise<string[]>
 }
 
 export type RipJobHandlers = {
@@ -212,8 +243,6 @@ export const runRipJob = async (
   input: RipJobInput,
   handlers: RipJobHandlers = {},
 ): Promise<RipJobResult> => {
-  const observations = createRipObservations()
-
   // --- Preflight, before anything is spawned. --------------
   // MakeMKV's update check and dump submission go off before
   // anything else, and a failure to turn them off stops the rip
@@ -227,28 +256,20 @@ export const runRipJob = async (
     discBytes: input.discBytes,
   })
 
-  if (!space.hasEnoughSpace) {
-    return {
-      ...summariseRip({
-        observations,
-        exitCode: null,
-        termination: "insufficient_space",
-      }),
-      termination: "insufficient_space",
-      exitCode: null,
-      observations,
-      kernelIoErrorCount: 0,
-      progress: createProgressTracker({
-        discBytes: input.discBytes,
-        startedAtMs: Date.now(),
-      }).progress,
-      destinationPath: null,
-      incompletePath: null,
-      hasCollision: false,
-      wrongDriveDevPath: null,
-      verificationFailure: null,
-      stderr: "",
-    }
+  // A cancel during the check wins over its answer. Either way
+  // the rip ends here, so its log is closed here.
+  if (
+    input.signal?.aborted === true ||
+    !space.hasEnoughSpace
+  ) {
+    await input.eventLog?.close().catch(() => {})
+
+    return withoutChild(
+      input,
+      input.signal?.aborted === true
+        ? "cancelled_by_operator"
+        : "insufficient_space",
+    )
   }
 
   await ensureStateDir(input.stateDir)
@@ -263,12 +284,63 @@ export const runRipJob = async (
   return await superviseChild(input, handlers, prepared)
 }
 
+/**
+ * Seals of cancelled lost-drive rips that wait for their event to
+ * close after the rip has returned.
+ */
+const detachedSeals = new Set<Promise<unknown>>()
+
+/**
+ * Wait for every seal a cancel left running. The daemon calls it
+ * on stop, after the shutdown signal has ended their waits, so a
+ * job's verdict is written before the process exits.
+ */
+export const waitForDetachedSeals =
+  async (): Promise<void> => {
+    await Promise.allSettled([...detachedSeals])
+  }
+
+/** A rip that ended before makemkvcon was spawned. */
+const withoutChild = (
+  input: RipJobInput,
+  termination:
+    | "insufficient_space"
+    | "cancelled_by_operator",
+): RipJobResult => {
+  const observations = createRipObservations()
+
+  return {
+    ...summariseRip({
+      observations,
+      exitCode: null,
+      termination,
+    }),
+    termination,
+    exitCode: null,
+    observations,
+    kernelIoErrorCount: 0,
+    progress: createProgressTracker({
+      discBytes: input.discBytes,
+      startedAtMs: Date.now(),
+    }).progress,
+    destinationPath: null,
+    incompletePath: null,
+    hasCollision: false,
+    wrongDriveDevPath: null,
+    verificationFailure: null,
+    stderr: "",
+  }
+}
+
 const superviseChild = async (
   input: RipJobInput,
   handlers: RipJobHandlers,
   prepared: PreparedDestination,
 ): Promise<RipJobResult> => {
   const startedAtMs = Date.now()
+  // The same moment on the monotonic clock: a disconnect event
+  // that began before this job started cannot include it.
+  const startedAtMonoMs = performance.now()
 
   // Per-rip device isolation, when the deployment supplies it.
   // `backup` re-enumerates the whole bus no matter what we ask
@@ -280,6 +352,13 @@ const superviseChild = async (
   const scsiGenericPath = await readScsiGenericPath(
     basename(input.devPath),
   )
+
+  // Read now, while the drive and its hubs are present: a hub
+  // that drops takes its ports out of sysfs, and a lost drive is
+  // grouped with its siblings by this chain.
+  const physicalHubChain = await (
+    input.readPhysicalHubChain ?? readPhysicalHubChain
+  )(input.driveId).catch(() => undefined)
 
   const invocation = buildRipInvocation({
     scsiGenericPath,
@@ -326,16 +405,28 @@ const superviseChild = async (
   // binding rather than a push from the progress path, so the rip
   // loop never has to know a sampler exists — and a sampler fault
   // cannot wedge the rip.
+  const sampleStore = await createSampleStore({
+    stateDir: input.stateDir,
+    jobUuid: input.jobUuid,
+  })
+
+  // Cancelled while this rip was still starting, before its abort
+  // listener exists: the cancel would never reach the child. No
+  // await from here to the spawn, so none can be missed after it.
+  if (input.signal?.aborted === true) {
+    await sampleStore.close().catch(() => {})
+    await input.eventLog?.close().catch(() => {})
+
+    return withoutChild(input, "cancelled_by_operator")
+  }
+
   const sampler = startSampler({
     driveId: input.driveId,
     kernelName: basename(input.devPath),
     jobId: input.jobUuid,
     discBytes: input.discBytes,
     startedAtMs,
-    store: await createSampleStore({
-      stateDir: input.stateDir,
-      jobUuid: input.jobUuid,
-    }),
+    store: sampleStore,
     readRipContext: () =>
       buildRipContext({
         tracker,
@@ -452,6 +543,26 @@ const superviseChild = async (
   const drvRows: MakemkvDriveEvent[] = []
   let isDriveVerified = false
   let wrongDriveDevPath: string | null = null
+  // When this rip first saw its drive gone, and whether the
+  // window knows its key expired. Recorded at once, not when the
+  // rip ends (`trackLostDrive`).
+  let lostDrive: LostDriveTracker = NO_LOST_DRIVE
+  const disconnectWindow =
+    input.disconnectWindow ?? sharedDisconnectWindow
+  const toDisconnect = (
+    atMs: number,
+    atMonoMs: number,
+  ): DriveDisconnect => ({
+    driveId: input.driveId,
+    usbPortPath: input.driveId,
+    atMs,
+    atMonoMs,
+    jobId: input.jobUuid,
+    jobStartedAtMonoMs: startedAtMonoMs,
+    ...(physicalHubChain === undefined
+      ? {}
+      : { physicalHubChain }),
+  })
 
   const eventLog = input.eventLog ?? createNullEventLog()
 
@@ -488,6 +599,17 @@ const superviseChild = async (
     observations = observeOutcomeEvent({
       observations,
       event,
+    })
+
+    lostDrive = trackLostDrive({
+      tracker: lostDrive,
+      window: disconnectWindow,
+      toDisconnect,
+      isDriveGone:
+        observations.driveDisappearedErrorCount > 0,
+      hasKeyExpired: observations.hasKeyExpired,
+      atMs,
+      monoMs: performance.now(),
     })
 
     const counted = countLine({ heartbeat, atMs })
@@ -528,6 +650,10 @@ const superviseChild = async (
   )
 
   stopWatchdog()
+  // The child is gone, so the drive is no longer being read.
+  // Samples taken during the structure check or a settle wait
+  // would describe nothing this job did.
+  sampler.freeze()
   input.signal?.removeEventListener("abort", onAbort)
   stdout.close()
 
@@ -537,9 +663,12 @@ const superviseChild = async (
 
   // Backup mode has no title count, so completion is proven by
   // the dataset rather than by anything makemkvcon said. Only
-  // worth the tree walk when the run otherwise looks clean.
+  // worth the tree walk when the run otherwise looks clean: a
+  // lost drive fails the rip whatever the walk finds.
   const verification =
-    termination === "exited" && exitCode === 0
+    termination === "exited" &&
+    exitCode === 0 &&
+    observations.driveDisappearedErrorCount === 0
       ? await verifyBackupStructure({
           path: prepared.incompletePath,
           discBytes: input.discBytes,
@@ -583,49 +712,135 @@ const superviseChild = async (
   // `verdictKind: null` is the caller's own answer — `runRipJob`
   // computes no verdict of its own, and never one that could
   // upgrade a rip `isRipSuccessful` already failed.
-  const featureVector = await sampler.stop(
-    {
-      isSuccessful: summary.isSuccessful,
-      failureReason: summary.failureReason,
-      exitCode,
-      verdictKind: null,
-    },
-    (vector) =>
-      evaluateJobHealth({
-        vector,
-        evidence: {
-          // The one thing the vector cannot carry: it keeps a
-          // read-error count, and scratch-vs-dirt is a question
-          // about WHERE the errors were.
-          errorLbas: observations.errorLbas,
-          hasKeyExpired: observations.hasKeyExpired,
-          usbPortPath: input.driveId,
-        },
-      }),
-  )
-
-  eventLog.write(
-    "[rip-deck] " +
-      `result=${summary.isSuccessful ? "completed" : "failed"} ` +
-      `reason=${summary.failureReason ?? "none"} ` +
-      `termination=${termination} ` +
-      `exit=${String(exitCode)} ` +
-      `kernel_io_errors=${String(featureVector.ioErrorTotalDelta)} ` +
-      `makemkv_read_errors=${String(observations.readErrorCount)}`,
-  )
-  await eventLog.close()
-
-  // This rip just added a row to the corpus, which is the only
-  // event that can move the gate. Re-count now rather than on a
-  // timer: the count changes once per rip and never otherwise,
-  // and the dashboard reads the answer synchronously.
   //
-  // Swallowed for the same reason every other write on this path
-  // is. A `readdir` that fails must cost the gate one refresh,
-  // never a finished rip its result.
-  await refreshHealthGate({
-    stateDir: input.stateDir,
-  }).catch(() => null)
+  // Seal the job: its feature vector and verdict, its log's
+  // result line, and the gate's count.
+  const seal = async (
+    placement: ReturnType<DisconnectWindow["placementOf"]>,
+  ) => {
+    const disconnectPeers = placement.peers
+    // The chain the alert grouped this drive by, so a replay
+    // groups it the same way; the one read at start otherwise.
+    const savedHubChain =
+      placement.physicalHubChain ?? physicalHubChain
+
+    const featureVector = await sampler.stop(
+      {
+        isSuccessful: summary.isSuccessful,
+        failureReason: summary.failureReason,
+        exitCode,
+        verdictKind: null,
+        hasDriveDisappeared: summary.hasDriveDisappeared,
+        hasKeyExpired: summary.hasKeyExpired,
+        // Saved with the job, so a replay of this vector reaches
+        // the same hub verdict the live rip does.
+        ...(disconnectPeers.length > 0
+          ? { disconnectPeers }
+          : {}),
+        ...(summary.hasDriveDisappeared &&
+        savedHubChain !== undefined
+          ? { physicalHubChain: savedHubChain }
+          : {}),
+      },
+      (vector) =>
+        evaluateJobHealth({
+          vector,
+          evidence: {
+            // The one thing the vector cannot carry: it keeps a
+            // read-error count, and scratch-vs-dirt is a question
+            // about WHERE the errors were.
+            errorLbas: observations.errorLbas,
+            // A lost drive, an expired key, and the drives that
+            // left with this one need no field here: the vector's
+            // outcome carries them, and the engine reads them from
+            // there, as a replay of the saved vector does.
+            usbPortPath: input.driveId,
+          },
+        }),
+      // The samples stopped when the child closed, and the last one
+      // may predate MakeMKV's last read error.
+      { readErrorCount: observations.readErrorCount },
+    )
+
+    eventLog.write(
+      "[rip-deck] " +
+        `result=${summary.isSuccessful ? "completed" : "failed"} ` +
+        `reason=${summary.failureReason ?? "none"} ` +
+        `termination=${termination} ` +
+        `exit=${String(exitCode)} ` +
+        `kernel_io_errors=${String(featureVector.ioErrorTotalDelta)} ` +
+        `makemkv_read_errors=${String(observations.readErrorCount)} ` +
+        `makemkv_drive_disappeared_errors=${String(observations.driveDisappearedErrorCount)}`,
+    )
+    await eventLog.close()
+
+    // This rip just added a row to the corpus, which is the only
+    // event that can move the gate. Re-count now rather than on a
+    // timer: the count changes once per rip and never otherwise,
+    // and the dashboard reads the answer synchronously.
+    //
+    // Swallowed for the same reason every other write on this path
+    // is. A `readdir` that fails must cost the gate one refresh,
+    // never a finished rip its result.
+    await refreshHealthGate({
+      stateDir: input.stateDir,
+    }).catch(() => null)
+
+    return featureVector
+  }
+
+  // A lost drive waits for its siblings: the other drives under
+  // a hub that reset are still logging their first "No such
+  // device" line, and the verdict should see them. It waits
+  // until its event can take no more drives, so it is judged
+  // with the drives the alert names. A cancel does not cut that
+  // wait short: the rip ends at once, and the job is sealed and
+  // judged when its event closes. A daemon shutdown does: the job
+  // is then judged with the drives recorded so far.
+  const sealing = summary.hasDriveDisappeared
+    ? settleDisconnect({
+        window: disconnectWindow,
+        disconnect: {
+          ...toDisconnect(
+            lostDrive.lostAtMs ?? Date.now(),
+            lostDrive.lostAtMonoMs ?? performance.now(),
+          ),
+          // So the tower alert does not tell this bay to rip again
+          // before the key is refreshed.
+          hasKeyExpired: summary.hasKeyExpired,
+        },
+        lostAtMonoMs: lostDrive.lostAtMonoMs,
+        signal: input.shutdownSignal,
+      }).then(seal)
+    : seal({ physicalHubChain: undefined, peers: [] })
+  // A shutdown ends the wait, so the seal is awaited then, and
+  // the daemon stops only once the job is judged.
+  const featureVector = summary.hasDriveDisappeared
+    ? await untilAborted(sealing, input.signal).then(
+        (vector) =>
+          vector === null &&
+          input.shutdownSignal?.aborted === true
+            ? sealing
+            : vector,
+      )
+    : await sealing
+
+  // Cancelled while it waited: still sealing, and tracked so a
+  // daemon stop can wait for it. A failure there costs the
+  // verdict, never the rip.
+  if (featureVector === null) {
+    const detached = sealing
+      .catch(() => null)
+      .finally(() => detachedSeals.delete(detached))
+
+    detachedSeals.add(detached)
+  }
+  // Not sealed yet only for a lost drive, whose card leaves out
+  // the kernel's count anyway.
+  const kernelIoErrorCount =
+    featureVector === null
+      ? 0
+      : copyStageIoErrorDelta(featureVector.stages)
 
   // --- Land it, or keep the partial output. ----------------
   if (!summary.isSuccessful) {
@@ -643,9 +858,7 @@ const superviseChild = async (
       termination,
       exitCode,
       observations,
-      kernelIoErrorCount: copyStageIoErrorDelta(
-        featureVector.stages,
-      ),
+      kernelIoErrorCount,
       progress: tracker.progress,
       destinationPath: null,
       incompletePath: hasPartialOutput
@@ -665,9 +878,7 @@ const superviseChild = async (
     termination,
     exitCode,
     observations,
-    kernelIoErrorCount: copyStageIoErrorDelta(
-      featureVector.stages,
-    ),
+    kernelIoErrorCount,
     progress: tracker.progress,
     destinationPath: finalised.path,
     incompletePath: null,

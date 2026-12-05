@@ -3,6 +3,8 @@
 Status: Accepted
 Date: 2026-08-26
 Type: code / correctness
+Supersedes: —
+Superseded by: —
 Refines: [`makemkvcon backup` owns creating its destination folder — we only name it](2026-08-26-makemkvcon-owns-creating-its-own-destination-folder.md)
 — that decision stopped pre-creating the destination, which was right. It left
 one question open ("why did Blu-ray never hit this?") and guessed at the answer.
@@ -36,25 +38,25 @@ Three consequences, and all three are this decision:
 ## Context
 
 The DVD path was fixed twice on 2026-08-26 — the musl `mmgplsrv` loader, then
-the pre-created destination — and the rips finally ran. Slot 6 reached
+the pre-created destination — and the rips finally ran. One slot reached
 `MSG:5070 "Backup done"`.
 
 rip-deck reported `empty_output`.
 
-The output was there:
+The output was there. With a made-up size, time, and label:
 
 ```
-$ ls -la .rip-deck-incomplete-68fa9004-…
--rwx------ 1 root root 8203894784 Aug 26 23:08 .rip-deck-incomplete-68fa9004-…
+$ ls -la .rip-deck-incomplete-00000000-…
+-rwx------ 1 root root 8000000000 Jan  1 00:00 .rip-deck-incomplete-00000000-…
 
-$ file .rip-deck-incomplete-68fa9004-…
-UDF filesystem data (version 1.5) 'TEENAGE_MUTANT_NINJA_TURTLE_V6'
+$ file .rip-deck-incomplete-00000000-…
+UDF filesystem data (version 1.5) 'DVD_VOLUME_LABEL'
 
-$ mount -o loop,ro .rip-deck-incomplete-68fa9004-… /mnt/x && ls /mnt/x
+$ mount -o loop,ro .rip-deck-incomplete-00000000-… /mnt/x && ls /mnt/x
 AUDIO_TS  VIDEO_TS
 ```
 
-A perfect 8.2 GB decrypted DVD image. `verifyBackupStructure` looked for a
+A perfect decrypted DVD image of several GB. `verifyBackupStructure` looked for a
 `VIDEO_TS` **directory** inside a path that was not a directory at all, found
 none, and called the rip empty.
 
@@ -75,11 +77,12 @@ supposed.
 
 ## Evidence
 
-Live tower, 2026-08-26, five DVDs ripping at once through the deployed build:
+Live tower, several DVDs ripping at once through the deployed build (the exact
+run is in the owner's private project notes):
 
-- slot 6 → `MSG:5070 "Backup done"`, 8,203,894,784-byte file, `UDF filesystem
+- one slot → `MSG:5070 "Backup done"`, a multi-GB regular file, `UDF filesystem
   data`, loop-mounts with an intact `VIDEO_TS`, reported `empty_output`
-- the other four incomplete paths, mid-rip, were regular files of 3.1–8.2 GB —
+- the other incomplete paths, mid-rip, were regular files of several GB —
   not directories
 
 Guarded by `verifyBackup.test.ts` → *"a DVD backup, which is an ISO file"* (four

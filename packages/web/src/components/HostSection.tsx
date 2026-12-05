@@ -28,7 +28,10 @@ import { HeldBayCard } from "./HeldBayCard"
 import { LoadedDiscsBanner } from "./LoadedDiscsBanner"
 import { QuarantinedBayCard } from "./QuarantinedBayCard"
 import { RipCard, type RipCardLayout } from "./RipCard"
-import { TowerAlerts } from "./TowerAlerts"
+import {
+  getIsCardDeferredToBanner,
+  TowerAlerts,
+} from "./TowerAlerts"
 import { UsbAlertBanner } from "./UsbAlertBanner"
 
 /**
@@ -199,8 +202,8 @@ export function HostSection({
    *
    * **The banner is reserved for things that are actually
    * wrong.** It is the loudest element on the page, and on the
-   * live rack it was spending that on three finished, verified,
-   * 225 GB backups: `towerFeed` stamps a placeholder `unknown`
+   * live rack it was spending that on finished, verified
+   * backups: `towerFeed` stamps a placeholder `unknown`
    * verdict on every bay it did not measure, `buildTowerAlerts`
    * groups any non-`ok` verdict, and out came a full-width red
    * *"Not enough information to judge this rip yet."* above three
@@ -225,17 +228,6 @@ export function HostSection({
       ),
   )
 
-  const sharedVerdicts = new Set(
-    bannerAlerts
-      .filter(
-        (alert) =>
-          alert.drive_ids.length > 1 &&
-          (alert.subject === "hub" ||
-            alert.subject === "system"),
-      )
-      .map((alert) => alert.verdict),
-  )
-
   const card = (rip: Rip) => (
     <RipCard
       key={rip.drive_id || rip.job_uuid}
@@ -244,7 +236,14 @@ export function HostSection({
       onShowLog={onShowLog}
       onAction={onAction}
       action={actionFor(rip.drive_id)}
-      isSharedTrouble={sharedVerdicts.has(rip.verdict)}
+      // By DRIVE, not by kind: two alerts can share a kind, and a
+      // card may defer only to a banner that really shows its
+      // drive, and only for the trouble that banner states.
+      isSharedTrouble={getIsCardDeferredToBanner({
+        alerts: bannerAlerts,
+        driveId: rip.drive_id,
+        verdict: rip.verdict,
+      })}
       now={now}
       layout={cardLayout}
     />

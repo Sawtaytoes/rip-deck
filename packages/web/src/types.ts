@@ -354,6 +354,18 @@ export type BayView = {
  * prevent. Render this list, not four cards.
  */
 export type TowerAlert = {
+  /**
+   * Stable for the life of the trouble. Optional because an older
+   * daemon does not send it; the dashboard falls back to the kind
+   * and the position.
+   */
+  id?: string
+  /**
+   * Drives that left the bus together: one observed event. Shown
+   * until its last bay is reset, even with one bay left.
+   * Optional because an older daemon does not send it.
+   */
+  is_shared_event?: boolean
   verdict: VerdictKind
   subject: VerdictSubject
   action: VerdictAction

@@ -1,3 +1,4 @@
+import { VERDICT_TEMPLATES } from "@rip-deck/contracts"
 import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactElement } from "react"
@@ -312,6 +313,62 @@ describe("RipCard", () => {
     expect(
       screen.getByText(/Source another copy/),
     ).toBeInTheDocument()
+  })
+
+  it("tells a failed bay whose drive left the bus to rip it again", async () => {
+    // What the dashboard shows for a lost drive: `towerFeed`
+    // hedges every published verdict to `suspected`, and the bay
+    // is terminal, so Reset bay is its control.
+    const onAction = vi.fn()
+
+    renderCard(
+      <RipCard
+        rip={buildRip({
+          status: "fail",
+          active: false,
+          read_error_count: 0,
+          verdict: "drive_disappeared",
+          verdict_message:
+            VERDICT_TEMPLATES.drive_disappeared.message,
+          verdict_confidence: "suspected",
+        })}
+        bay={buildBayView({
+          actions: ["reset_bay"],
+          state: {
+            ...buildBayView().state,
+            state: "failed",
+          },
+        })}
+        onShowLog={noop}
+        onAction={onAction}
+        now={NOW}
+      />,
+    )
+
+    expect(
+      screen.getByText(/left the USB bus during the rip/),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/The disc is not at fault/),
+    ).toBeInTheDocument()
+    // A second drive has nothing to confirm about a lost drive,
+    // and "read errors" would blame the disc again.
+    expect(
+      screen.queryByText(
+        /retry in another drive to confirm/,
+      ),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByText(/read error/),
+    ).not.toBeInTheDocument()
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Reset bay" }),
+    )
+
+    expect(onAction).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "reset_bay" }),
+    )
   })
 
   it("marks a suspected verdict as wanting a second drive", () => {
