@@ -219,10 +219,10 @@ const MAX_FOLDER_NAME_LENGTH = 200
 /**
  * Strip what a filesystem or an SMB client would choke on.
  *
- * The library is served over SMB to Windows, so this is the
- * Windows-illegal set rather than the (much smaller) POSIX one —
- * a folder Linux accepts but Windows cannot open is a folder the
- * owner cannot reach.
+ * Use Windows-safe folder names for compatibility with SMB clients,
+ * so this is the Windows-illegal set rather than the (much smaller)
+ * POSIX one — a folder Linux accepts but Windows cannot open is a
+ * folder an SMB client cannot reach.
  */
 export const sanitiseFolderName = (
   name: string,

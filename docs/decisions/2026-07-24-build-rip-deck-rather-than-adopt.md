@@ -134,7 +134,7 @@ anyone else.
 
 - Owner: strong preference for off-the-shelf; the audit above was run to test
   that preference, not to justify a build. (chat 2026-07-24)
-- Owner correction on hub topology: every drive shares one upstream USB hub.
+- Owner correction on hub topology: every drive shares one upstream USB link.
   [Quote paraphrased; installation details removed.] (chat 2026-07-24)
 - Owner correction on identity: "the USB adapters are probably the same. Even
   with the new firmware, the old serial numbers should've been retained."

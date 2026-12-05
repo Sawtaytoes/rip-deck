@@ -45,8 +45,8 @@ answered the symptom he described rather than the thing he asked for.
 ## Why
 
 - **The asymmetry has no hardware basis.** `open_trays` already drives these
-  same motors on this same hub, serially, while other bays rip. That is its
-  normal daily use on this rack and it has never reset the bus. A close is the
+  same motors on the same shared upstream USB link, serially, while other bays
+  rip, and serial opens during a rip have not reset the bus. A close is the
   identical motor travelling the other way.
 - **Serial motion is the guard that fixed the 2026-08-29 fault.** The failure
   was simultaneous motor inrush on one powered tree. One motor at a time removes

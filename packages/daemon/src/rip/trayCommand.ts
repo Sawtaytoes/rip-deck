@@ -782,9 +782,10 @@ export const decideTrayBayAction = (input: {
   // it repeatedly.
   //
   // The asymmetry is the argument. `open_trays` already drives
-  // these same motors on this same hub, serially, while other bays
-  // rip; that is its normal daily use and it has never reset the
-  // bus. A close is the identical motor travelling the other way.
+  // these same motors on the same shared upstream USB link,
+  // serially, while other bays rip, and serial opens during a rip
+  // have not reset the bus. A close is the identical motor
+  // travelling the other way.
   // So the safe set is exactly what it says: every bay rip-deck
   // opened and no bay that is ripping, closed one at a time.
 

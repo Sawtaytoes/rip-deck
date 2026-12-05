@@ -37,7 +37,7 @@ though the code treated them as independent devices.
 ## Why
 
 The complete USB tree is the failure boundary. Closing an idle drawer can
-destroy a rip in another bay when the motor load resets the common powered hub.
+destroy a rip in another bay when the motor load resets the shared upstream USB link.
 Refusing only the active bay is insufficient. Serial motor commands reduce the
 load even when no rip is active; blocking bulk close during a rip removes the
 irrecoverable case entirely.

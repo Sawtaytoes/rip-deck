@@ -24,7 +24,7 @@ applies the [number-only label rule](2026-09-08-a-bay-is-labelled-by-its-number-
 
 The first kiosk rendered every row in the same outline treatment with a 200px bar,
 the word "Slot", a percentage, and only the state and disc type as text. On the
-physical WT32-SC01 Plus it read as one blue block; nothing said which rip was
+physical kiosk display it read as one blue block; nothing said which rip was
 which, and a failed bay looked like a ripping one from across the room. Three
 candidates were served at the true 480×320 size: a coloured left rail on dark rows,
 whole-row tinting, and a fixed hue per slot number.
