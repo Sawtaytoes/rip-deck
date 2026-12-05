@@ -85,7 +85,7 @@ has never been host-identical.
 
 Owner, 2026-07-26, quoted above.
 
-Live container before the change (`docker inspect rip-deck`): `RIP_DECK_DEST`
+Live container before the change (`docker inspect <daemon container>`): `RIP_DECK_DEST`
 set to the old host-identical path (not recorded here), isolation args that
 mounted the dataset at that same path, and a `/config` bind that was already
 non-identical.

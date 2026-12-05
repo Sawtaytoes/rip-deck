@@ -183,16 +183,17 @@ say which had happened. The sentence now travels with the failure.
 ## Evidence
 
 - The slot's capture: one `MSG:2003` near the start of the disc, before
-  `MSG:5072`; `MSG:5070` + `MSG:5081` at the end; ISO on the dataset; recorded outcome `fail` / `read_errors`. A trimmed copy is the
-  fixture `packages/daemon/src/makemkv/__fixtures__/real-dvd-backup-css-probe.robot.log`
-  and `rip/cssProbeCapture.test.ts` replays it.
+  `MSG:5072`; `MSG:5070` + `MSG:5081` at the end; ISO on the dataset; recorded outcome `fail` / `read_errors`. The fixture
+  `packages/daemon/src/makemkv/__fixtures__/real-dvd-backup-css-probe.robot.log`
+  is a synthetic replay that keeps the probe-before-copy order, and
+  `rip/cssProbeCapture.test.ts` replays it.
 - The owner's two quotes above.
-- `MSG:5069` and `MSG:5080` counts across this repo's whole capture corpus:
-  five of each, all on runs that exited 0.
+- `MSG:5069` and `MSG:5080` in this repo's capture corpus occurred only on runs
+  that exited 0.
 - MakeMKV 1.18.4's own message catalogue, read out of
   `/opt/makemkv/lib/libmakemkv.so.1` in this repo's image: no retry or
   recovery message; the four hash-check strings quoted above.
-- One `MSG:2003` in the entire corpus before this change — the CSS probe.
+- Before this change, the only `MSG:2003` in the corpus was the CSS probe.
   Nothing in this repo had ever seen a genuine read error, which is why the
   hard gate survived so long.
 

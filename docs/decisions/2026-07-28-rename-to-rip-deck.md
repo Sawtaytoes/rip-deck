@@ -10,10 +10,10 @@ for the prose, display, and HA-name row only
 
 ## Decision
 
-The project's name is **`rip-deck`** for every identifier and **"Rip Deck"**
+The project's name is **`rip-deck`** for its public identifiers and **"Rip Deck"**
 (two words, title-cased) for every bit of prose, display, and UI. This is a
-deliberate, coordinated rename from the former single-token `ripdeck` — applied
-on **every** axis:
+deliberate, coordinated rename from the former single-token `ripdeck`, applied to
+these public identifiers:
 
 | Axis | Old | New |
 | --- | --- | --- |
@@ -26,9 +26,7 @@ on **every** axis:
 | MQTT discovery nodeId | `ripdeck_tower` | `rip-deck_tower` |
 | Inner state path | `/var/lib/ripdeck` | `/var/lib/rip-deck` |
 | Incomplete-rip temp dir | `.ripdeck-incomplete-*` | `.rip-deck-incomplete-*` |
-| TrueNAS app + config dir | the app's old name | the app's new name |
 | Subdomain | `ripdeck.example.com` | `rip-deck.example.com` |
-| MQTT broker user | the app's old account | the app's new account |
 | HA device name / manufacturer | `ripdeck` | `Rip Deck` |
 | HA entity id slug | `sensor.ripdeck_*` | `sensor.rip_deck_*` |
 | Prose / display / UI | `RipDeck` | `Rip Deck` |
@@ -47,9 +45,8 @@ Two forms fall out of language rules, not preference:
 
 The former `README.md` declared the single-token lowercase `ripdeck` load-bearing
 and called the MQTT topic base a "published contract" that must not change. The
-owner deliberately reversed that on 2026-07-28, choosing the deepest rename on
-every axis — outward-facing infra **and** the MQTT/HA contract **and** the
-code-internal identifiers. The target strings `rip-deck` / `Rip Deck` were
+owner deliberately reversed that on 2026-07-28, choosing a full rename of the
+public identifiers — the MQTT/HA contract **and** the code-internal identifiers. The target strings `rip-deck` / `Rip Deck` were
 unused everywhere, so there were no collisions; the existing wildcard DNS and
 certificate already cover the new subdomain (no DNS/cert change).
 
@@ -63,6 +60,5 @@ consistent with the product-name-subdomain convention.
 ## Evidence
 
 Owner directive, 2026-07-28: rename `ripdeck` → `rip-deck`, display "Rip Deck",
-"the deepest rename on every axis: outward-facing infra **and** the MQTT/HA
-contract **and** the code-internal identifiers (npm scopes, env-var prefix, CLI
-binary)", executed end-to-end with the image bumped to `1.0.0`.
+"[a full rename, including] the MQTT/HA contract **and** the code-internal
+identifiers (npm scopes, env-var prefix, CLI binary)", executed end-to-end with the image bumped to `1.0.0`.

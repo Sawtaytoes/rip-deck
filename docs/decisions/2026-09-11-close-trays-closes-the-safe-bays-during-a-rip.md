@@ -102,7 +102,7 @@ the daemon **from source** with three things real and one fake:
   `runBayRip` never resolved for slots 4 and 7. Those two bays sat in `ripping`
   for the life of the process, narrating progress so the dashboard rendered them.
 
-Result, with slots 4 and 7 ripping throughout:
+Result, with slots 4 and 7 simulated as ripping throughout:
 
 | Check | Result |
 | --- | --- |
@@ -114,7 +114,8 @@ Result, with slots 4 and 7 ripping throughout:
 | `runTray` calls for the ripping drives | none |
 
 Several complete open-and-close cycles were run this way — **dozens of close
-commands to real motors while two rips were live**. Both rips survived. `dmesg` recorded **no USB reset and no disconnect** at any point since
+commands to real motors while the harness simulated two rips**. Both simulated
+rips kept running. `dmesg` recorded **no USB reset and no disconnect** at any point since
 power-on; the last such events on the log predate the
 test entirely.
 

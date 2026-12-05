@@ -315,7 +315,7 @@ describe("the per-bay state machine", () => {
     })
 
     it("re-arms across a drive that flaps off the bus between empty reads", () => {
-      // Regression — a 12V-into-5V incident. A rip
+      // Regression — a USB power incident. A rip
       // failed while the tower's USB power was unstable, the
       // operator pulled the disc, and the bay stayed latched with
       // an empty tray. `emptyObservationCount` used to reset to 0

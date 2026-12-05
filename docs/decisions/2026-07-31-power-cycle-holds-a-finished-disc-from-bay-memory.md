@@ -55,7 +55,7 @@ daemon waited for them to settle, and `makemkv` started during spin-up):
 3. **A re-arm erases the on-disk record before the disc reads.** The drive
    enumerates during spin-up, before its disc is readable, reporting an empty tray. Two such
    present-empty polls re-arm the `done` bay to `idle` (`rearmEmptyObservations`,
-   which the [12V-incident ADR](2026-07-28-empty-tray-clears-a-terminal-verdict.md)
+   which the [USB power incident ADR](2026-07-28-empty-tray-clears-a-terminal-verdict.md)
    deliberately makes hold across an off-bus gap — untouched here), and `rearm`
    **hard-sets `hasSettledEmpty: true`**. `persistLedger` then writes the now-idle
    bay through, dropping the done record from `bays.json`.
@@ -69,7 +69,7 @@ through as a fresh insert.
 
 **The re-arm is not the enemy, and must not be touched.** Its "hold the empty
 count across an off-bus poll" behaviour is the
-[12V-incident fix](2026-07-28-empty-tray-clears-a-terminal-verdict.md), with a
+[USB power incident fix](2026-07-28-empty-tray-clears-a-terminal-verdict.md), with a
 locked-in regression test (`present-empty → off-bus → present-empty` must re-arm).
 The re-arm *will* fire during a spin-up and there is no timing that safely stops
 it. So the fix lives at the disc's **return**, and the memory it needs must
