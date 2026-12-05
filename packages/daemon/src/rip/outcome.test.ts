@@ -413,7 +413,7 @@ describe("backup mode proves itself differently", () => {
   })
 
   it("fails a backup MakeMKV itself said failed, exit 0 and all", () => {
-    // `MSG:5069` / `MSG:5080`. Four HERO DVDs emitted this pair
+    // `MSG:5069` / `MSG:5080`. Four DVDs of one series emitted this pair
     // on 2026-08-26, exited 0, and nothing in rip-deck read
     // either code — `isRipSuccessful`'s `hasFailureMessage`
     // input had no producer at all until now.
@@ -487,9 +487,9 @@ describe("the CSS handshake probe is not a read error", () => {
   })
 
   it("reads the real bay-1 capture as one clean warning-free rip", () => {
-    // End to end over the exact lines the live tower produced:
-    // one CSS probe error, the backup, `Backup done` twice. The
-    // daemon badged this `fail`.
+    // End to end over sanitized lines in the order the live tower
+    // produced them: one CSS probe error, the backup, `Backup done`
+    // twice. The values are placeholders. The daemon badged this `fail`.
     const observations = fold([
       CSS_PROBE_ERROR,
       BACKUP_STARTED,

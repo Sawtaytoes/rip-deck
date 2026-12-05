@@ -87,11 +87,13 @@ Owner, 2026-08-27, after the two rips were destroyed:
 Daemon log from the restart that followed:
 
 ```
-[slot 5 · 05 - Pioneer BDR-212U] held on startup — cancelled_by_operator (exit 143).
+[slot 5 · 05 - <drive model>] held on startup — cancelled_by_operator (exit 143).
   Partial output KEPT at /media/Disc-Rips/.rip-deck-incomplete-50000001-…
-[slot 6 · 06 - Pioneer BDR-211M] held on startup — cancelled_by_operator (exit 143).
+[slot 6 · 06 - <drive model>] held on startup — cancelled_by_operator (exit 143).
   Partial output KEPT at /media/Disc-Rips/.rip-deck-incomplete-50000002-…
 ```
+
+(The drive models are redacted, and the job ids are placeholders.)
 
 Exit 143 is `SIGTERM`. The daemon recorded the cause correctly:
 `cancelled_by_operator`.

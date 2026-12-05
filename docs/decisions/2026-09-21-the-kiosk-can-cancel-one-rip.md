@@ -70,7 +70,6 @@ A TrueNAS `app.redeploy` job then restarted the kiosk's display renderer so its
 browser loaded the new Rip Deck bundle. The renderer logged
 `castkit-remote-display-v1 starting`, connected to the current firmware build,
 and acknowledged new frames. A final production
-browser check at 480×320 found the disabled preview control with the stable
-identity
-`cancel:usb-3-1-2-3-6-5-2:fixture-job-2:ripping` and the complete visible effect
-text.
+browser check at 480×320 found the disabled preview control and the complete visible effect text. The
+control's stable identity has the form `cancel:<drive id>:<job id>:ripping`; the
+sanitized fixture value is `cancel:usb-3-1-2-3-6-5-2:fixture-job-2:ripping`.

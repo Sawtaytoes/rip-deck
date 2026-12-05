@@ -28,7 +28,7 @@ on **every** axis:
 | Incomplete-rip temp dir | `.ripdeck-incomplete-*` | `.rip-deck-incomplete-*` |
 | TrueNAS app + config dir | `ripdeck` | `rip-deck` |
 | Subdomain | `example.com` | `example.com` |
-| MQTT broker user | the app's old account | renamed to match |
+| MQTT broker user | the app's old account | the app's new account |
 | HA device name / manufacturer | `ripdeck` | `Rip Deck` |
 | HA entity id slug | `sensor.ripdeck_*` | `sensor.rip_deck_*` |
 | Prose / display / UI | `RipDeck` | `Rip Deck` |

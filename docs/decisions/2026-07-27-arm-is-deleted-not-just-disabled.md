@@ -17,7 +17,7 @@ The owner approved deleting it outright. Removed 2026-07-27:
 | What | Identity confirmed before deletion |
 | --- | --- |
 | TrueNAS app `automatic-ripping-machine` | custom-compose app, `STOPPED`, service `arm`, image `automaticrippingmachine/automatic-ripping-machine:latest`, with its web UI published on a host port |
-| TrueNAS app `automatic-ripping-machine-viewer` | `STOPPED`, held all nine `/dev/sr0`–`/dev/sr8` passthroughs, ran the `arm_mqtt.py` bridge under its own MQTT account |
+| The ARM viewer's TrueNAS app | `STOPPED`, held all nine `/dev/sr0`–`/dev/sr8` passthroughs, ran the `arm_mqtt.py` bridge under its own MQTT account |
 | A reverse-proxy host | the ARM web UI |
 | A second reverse-proxy host | the ARM viewer |
 

@@ -67,8 +67,8 @@ Read off the live tower, 2026-08-26, with the bus in the state that produced the
 eight nameless discs:
 
 ```
-sr0  type=udf  label=[Sample_Cartoon_Hero_Squadron_V7_Disc_2]
-sr1  type=udf  label=[Sample_Cartoon_Hero_Squadron_V7_Disc_1]
+sr0  type=udf  label=[Sample_Cartoon_Hero_Squadron_V3_Disc_2]
+sr1  type=udf  label=[Sample_Cartoon_Hero_Squadron_V3_Disc_1]
 sr3  type=udf  label=[Sample_Cartoon_Hero_Squad_V6]
 sr4  type=udf  label=[SAMPLE_CARTOON_HERO_SQUADRON]
 sr8  type=udf  label=[SAMPLE_CARTOON_HERO_SQUADRON]
@@ -76,8 +76,8 @@ sr8  type=udf  label=[SAMPLE_CARTOON_HERO_SQUADRON]
 
 ⚠️ **`ID_FS_LABEL`, never `ID_FS_VOLUME_ID`.** The latter is the ISO9660 field
 and is capped at 32 characters. On these very discs it truncates
-`Sample_Cartoon_Hero_Squadron_V7_Disc_2` to
-`Sample_Cartoon_Hero_Squadron_V7_` (synthetic values) — losing the one part that separates Disc 2
+`Sample_Cartoon_Hero_Squadron_V3_Disc_2` to
+`Sample_Cartoon_Hero_Squadron_V3_` (synthetic values) — losing the one part that separates Disc 2
 from Disc 1. `ID_FS_LABEL` comes from UDF and carries the whole string. Not
 `ID_FS_LABEL_ENC` either: that is the escaped form, for building device paths.
 

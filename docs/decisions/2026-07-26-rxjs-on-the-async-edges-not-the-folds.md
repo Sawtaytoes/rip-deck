@@ -9,8 +9,8 @@ open decision, and the matching trap bullet in `docs/HANDOFF.md` §6
 ## Decision
 
 **`rip-deck` is on RxJS.** `rxjs ^7.8.2` is a dependency of `@rip-deck/daemon`,
-matching the version and the per-package placement `mux-magic`,
-`gallery-downloader` and `castkit` all use. The alignment `AGENTS.md` called an
+matching the version and the per-package placement `mux-magic`, `castkit`,
+and another of the owner's apps all use. The alignment `AGENTS.md` called an
 open decision is closed: it is adopted, not deferred.
 
 **It is adopted on the async edges only.** The line runs between *plumbing* and
@@ -83,8 +83,7 @@ operators orchestrate and the functions inside them stay pure.
   to follow and less custom AI-generated code needs to be written. It does a lot
   of that for us and tests it."*
 - Sibling repos, checked 2026-07-26: `mux-magic` (api, cli, tools, core),
-  `gallery-downloader` (sync-manga, download-web-images, sync-scheduler,
-  web-server, shared-tools) and `castkit` (server) all pin `rxjs ^7.8.2` in the
+  `castkit` (server), and another of the owner's apps (five packages) all pin `rxjs ^7.8.2` in the
   package that uses it, never at the monorepo root.
 - The unref trap is measured, not assumed: a sampler and a watcher both left
   running with wedged reads exit the process in 0.6 s

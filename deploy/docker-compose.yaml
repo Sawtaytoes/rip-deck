@@ -48,6 +48,6 @@ services:
       # Set true to identify unnamed discs after ripping instead.
       RIP_DECK_ALLOW_UNNAMED_DISCS: "false"
       RIP_DECK_MQTT_URL: mqtts://example.com:8883
-      RIP_DECK_MQTT_USERNAME: rip-deck
+      RIP_DECK_MQTT_USERNAME: example-mqtt-user
       RIP_DECK_MQTT_PASSWORD: __FROM_ROOT_ENV__
       RIP_DECK_OMDB_API_KEY: __FROM_ROOT_ENV__

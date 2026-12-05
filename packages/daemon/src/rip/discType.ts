@@ -287,8 +287,8 @@ export const readUdevMedia = (
  * `ID_FS_LABEL` rather than `ID_FS_VOLUME_ID`: the latter is the
  * ISO9660 field and is capped at 32 characters, so on the tower's
  * own discs it truncates
- * `Sample_Cartoon_Hero_Squadron_V7_Disc_2` to
- * `Sample_Cartoon_Hero_Squadron_V7_`. `ID_FS_LABEL` comes from UDF
+ * `Sample_Cartoon_Hero_Squadron_V3_Disc_2` to
+ * `Sample_Cartoon_Hero_Squadron_V3_`. `ID_FS_LABEL` comes from UDF
  * and carries the whole thing. Not `ID_FS_LABEL_ENC` either —
  * that is the escaped form, for building device paths.
  */

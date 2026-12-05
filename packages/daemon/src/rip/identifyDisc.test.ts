@@ -145,7 +145,7 @@ describe("bounding a read the drive never returns from", () => {
         command: "sh",
         prefixArgs: [
           "-c",
-          "printf 'CINFO:2,0,\"HERO SEASON 1\"\\n'; " +
+          "printf 'CINFO:2,0,\"SAMPLE CARTOON HERO SQUADRON SEASON 1\"\\n'; " +
             "sleep 4 & exit 0",
         ],
         wrapperArgs: null,
@@ -161,7 +161,7 @@ describe("bounding a read the drive never returns from", () => {
     // and calling a timed-out read a spawn failure would send the
     // owner to the deployment instead of the bus.
     expect(identified.spawnFailure).toBeNull()
-    expect(identified.discName).toBe("HERO SEASON 1")
+    expect(identified.discName).toBe("SAMPLE CARTOON HERO SQUADRON SEASON 1")
   })
 
   it("reports a timed-out silent read as a disc never read", async () => {
@@ -440,11 +440,11 @@ describe("where a disc's name comes from", () => {
       chooseDiscNameSource({
         explicitName: null,
         volumeLabel:
-          "Sample_Cartoon_Hero_Squadron_V7_Disc_2",
+          "Sample_Cartoon_Hero_Squadron_V3_Disc_2",
       }),
     ).toEqual({
       kind: "volume_label",
-      discName: "Sample_Cartoon_Hero_Squadron_V7_Disc_2",
+      discName: "Sample_Cartoon_Hero_Squadron_V3_Disc_2",
     })
   })
 

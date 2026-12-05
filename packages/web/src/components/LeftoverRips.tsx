@@ -59,8 +59,8 @@ import type { Leftover } from "../types"
  *
  * The tower names a rip from the disc's own UDF volume label, and
  * on that box set the labels are wrong and inconsistent — one
- * disc whose menu reads SEASON 4 / Disc Two is labelled
- * `…_V7_Disc_2`, and two discs share one label outright, so the
+ * disc whose menu reads SEASON 2 / Disc Two is labelled
+ * `…_V3_Disc_2`, and two discs share one label outright, so the
  * second landed marked as a duplicate. None of that is litter.
  * Deleting is the wrong answer to a rip that is fine apart from
  * its name, and it is the ONLY answer this panel had.

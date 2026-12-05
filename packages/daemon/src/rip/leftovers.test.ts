@@ -70,7 +70,7 @@ describe("telling a leftover from a finished rip", () => {
     for (const name of [
       "[BACKUP] Larkham (1950) - Blu-ray",
       "Amber Harvest (1973) - UHD",
-      "Sample Cartoon Hero Squadron (1987) - DVD",
+      "Sample Cartoon Hero Squadron (2001) - DVD",
       "rip-deck-duplicate-01234567",
       ".rip-deck-incomplete-",
       "some folder (rip-deck-duplicate-01234567",
@@ -364,13 +364,13 @@ describe("refusing to touch a rip that is RUNNING", () => {
  */
 describe("refusing a rename", () => {
   const root = "/media/Disc-Rips"
-  const leftover = `${root}/[BACKUP] HERO - DVD (rip-deck-duplicate-60000008).iso`
+  const leftover = `${root}/[BACKUP] Sample Cartoon Hero Squadron - DVD (rip-deck-duplicate-60000008).iso`
 
   it("allows a plain new name for a leftover in the root", () => {
     expect(
       refusalToRenameLeftover({
         liveRips: NO_LIVE_RIPS,
-        newName: "[BACKUP] HERO Season 4 Disc 2 - DVD.iso",
+        newName: "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD.iso",
         path: leftover,
         rootPath: root,
       }),
@@ -384,7 +384,7 @@ describe("refusing a rename", () => {
     expect(
       refusalToRenameLeftover({
         liveRips: NO_LIVE_RIPS,
-        newName: "[BACKUP] HERO Season 4 Disc 2 - DVD",
+        newName: "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
         path: leftover,
         rootPath: root,
       }),
@@ -465,7 +465,7 @@ describe("refusing a rename", () => {
     expect(
       refusalToRenameLeftover({
         liveRips: NO_LIVE_RIPS,
-        newName: "HERO\u0000Disc 2",
+        newName: "Sample Cartoon Hero Squadron\u0000Disc 2",
         path: leftover,
         rootPath: root,
       }),
@@ -541,27 +541,27 @@ describe("keeping the .iso suffix on a renamed DVD", () => {
     expect(
       renamedLeftoverName({
         isFile: true,
-        newName: "[BACKUP] HERO Season 4 Disc 2 - DVD",
+        newName: "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
       }),
-    ).toBe("[BACKUP] HERO Season 4 Disc 2 - DVD.iso")
+    ).toBe("[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD.iso")
   })
 
   it("does not double the suffix when the name already has it", () => {
     expect(
       renamedLeftoverName({
         isFile: true,
-        newName: "[BACKUP] HERO - DVD.iso",
+        newName: "[BACKUP] Sample Cartoon Hero Squadron - DVD.iso",
       }),
-    ).toBe("[BACKUP] HERO - DVD.iso")
+    ).toBe("[BACKUP] Sample Cartoon Hero Squadron - DVD.iso")
   })
 
   it("accepts an upper-case .ISO as already suffixed", () => {
     expect(
       renamedLeftoverName({
         isFile: true,
-        newName: "[BACKUP] HERO - DVD.ISO",
+        newName: "[BACKUP] Sample Cartoon Hero Squadron - DVD.ISO",
       }),
-    ).toBe("[BACKUP] HERO - DVD.ISO")
+    ).toBe("[BACKUP] Sample Cartoon Hero Squadron - DVD.ISO")
   })
 
   it("⚠️ leaves a DIRECTORY alone — a Blu-ray takes no suffix", () => {
@@ -832,7 +832,7 @@ describe("renaming, on a real filesystem", () => {
   it("renames a duplicate landing out of its marker", async () => {
     const marked = join(
       tmpRoot,
-      "[BACKUP] HERO - DVD (rip-deck-duplicate-60000008)",
+      "[BACKUP] Sample Cartoon Hero Squadron - DVD (rip-deck-duplicate-60000008)",
     )
     await mkdir(join(marked, "VIDEO_TS"), {
       recursive: true,
@@ -840,14 +840,14 @@ describe("renaming, on a real filesystem", () => {
 
     const renamed = await renameLeftover({
       liveRips: NO_LIVE_RIPS,
-      newName: "[BACKUP] HERO Season 4 Disc 2 - DVD",
+      newName: "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
       path: marked,
       rootPath: tmpRoot,
     })
 
     expect(renamed.isRenamed).toBe(true)
     expect(renamed.path).toBe(
-      join(tmpRoot, "[BACKUP] HERO Season 4 Disc 2 - DVD"),
+      join(tmpRoot, "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD"),
     )
 
     // It is out of the panel now, because the new name is not a
@@ -913,7 +913,7 @@ describe("renaming, on a real filesystem", () => {
 
     const renamed = await renameLeftover({
       liveRips: NO_LIVE_RIPS,
-      newName: "[BACKUP] HERO Season 4 Disc 1 - DVD",
+      newName: "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 1 - DVD",
       path: image,
       rootPath: tmpRoot,
     })
@@ -922,7 +922,7 @@ describe("renaming, on a real filesystem", () => {
     expect(renamed.path).toBe(
       join(
         tmpRoot,
-        "[BACKUP] HERO Season 4 Disc 1 - DVD.iso",
+        "[BACKUP] Sample Cartoon Hero Squadron Season 2 Disc 1 - DVD.iso",
       ),
     )
 

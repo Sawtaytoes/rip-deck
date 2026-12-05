@@ -11,8 +11,7 @@ import { describe, expect, it } from "vitest"
  * The whole robot-mode stream of one real Blu-ray backup.
  *
  * Captured 2026-07-25 from the rip that satisfied the Stage 3
- * stop rule: one feature film, exit 0, zero read
- * errors, about 32 GB verified on the dataset.
+ * stop rule: one feature film, exit 0, zero read errors.
  *
  * This corpus exists because ARM structurally cannot produce
  * one — it parses stdout in-process and re-logs only formatted
@@ -25,10 +24,11 @@ import { describe, expect, it } from "vitest"
  * the sampling, and 57k lines of highly repetitive text costs
  * almost nothing once packed.
  *
- * ⚠️ The `PRGV:` counters are REWRITTEN with synthetic values,
- * and the LibreDrive id and the drive serial are placeholders.
- * Every line, every phase, and every message code is as
- * captured. The synthetic counters keep the original's
+ * ⚠️ The `PRGV:` counters, the drive list, and the copied-file
+ * indices and their placement are REWRITTEN with synthetic
+ * values, and the LibreDrive id and the folder's job id are
+ * placeholders. The phases, the message codes, their order, and
+ * the line count are as captured. The synthetic counters keep the original's
  * boundaries: each operation starts at zero, and the copy stops
  * below the maximum before "Backup done". The tests below pin
  * both.
@@ -165,6 +165,9 @@ describe("a real Blu-ray backup, replayed", () => {
 
     expect(lastProgress?.type).toBe("PRGV")
     if (lastProgress?.type !== "PRGV") return
+    // Well into the copy, but short of the maximum.
+    expect(lastProgress.total).toBeGreaterThan(0)
+    expect(lastProgress.current).toBeGreaterThan(0)
     expect(lastProgress.total).toBeLessThan(
       lastProgress.max,
     )

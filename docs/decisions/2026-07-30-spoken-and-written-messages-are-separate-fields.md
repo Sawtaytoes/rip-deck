@@ -108,11 +108,12 @@ Measured, same day:
   `"message": "Closed 1 drive: slot 9."`, `bays[].detail` per bay — confirming
   the tray payload carries no CLI text, only counts and device words.
 - Retained `rip-deck/tower/rip/last`:
-  `{"title":"Unknown disc","result":"fail","drive":"09 - Pioneer BDR-211M",
+  `{"title":"Unknown disc","result":"fail","drive":"09 - <drive model>",
   "verdict_message":"Not enough information to judge this rip yet."}`
 - An HA trace of a job-announcement automation run
   on 2026-07-30, spoken service data:
-  `"message": "A rip failed on 09 - Pioneer BDR-211M. It may need a look."`
+  `"message": "A rip failed on 09 - <drive model>. It may need a look."`
+  (The drive model is redacted in both captures.)
 - The HA config of the tower-control automation, branch *"Speak a tray
   PROBLEM only"*: `"message": "{{ trigger.payload_json.message }}"`.
 

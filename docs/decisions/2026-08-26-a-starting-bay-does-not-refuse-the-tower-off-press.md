@@ -26,14 +26,13 @@ sends `SIGKILL`, and it now also answers with the events collected so far and
 ## Context
 
 The owner loaded 8 DVDs on 2026-08-26 and nothing ripped. Five bays sat in
-`starting` for 75 minutes. He pressed Tower off and the dashboard refused. His
+`starting` for over an hour. He pressed Tower off and the dashboard refused. His
 words: *"It won't let me turn off the tower."*
 
 The tower's USB bus was wedged — the documented signature from
 [the aux-power diagnosis](2026-07-24-active-usb-extension-aux-power-explains-the-wedge.md):
-a `reset SuperSpeed USB device` storm, `scsi_eh_26/27/28` and three
-`udev-worker` threads blocked uninterruptibly, and `I/O error … sector 8` on
-three drives.
+a `reset SuperSpeed USB device` storm, SCSI error-handler and
+`udev-worker` threads blocked uninterruptibly, and I/O errors on several drives.
 
 ## Why
 
@@ -51,7 +50,7 @@ SCSI error recovery sits in uninterruptible sleep. A signal sent to a process in
 that state is queued, not delivered. So `SIGKILL` did nothing, the child did not
 die, `close` never fired, the promise never settled, and the bay stayed
 `starting` for as long as the bus stayed down. Five `makemkvcon` children were
-still unreaped 75 minutes later.
+still unreaped over an hour later.
 
 The file's own header claimed *"a wedged drive costs at most `maxAttempts x
 timeoutMs`"*. That claim was false in the one case the timeout was written for.

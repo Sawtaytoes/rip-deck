@@ -260,10 +260,10 @@ describe("LeftoverRips", () => {
         fetchLeftovers: () =>
           Promise.resolve([
             buildLeftover({
-              path: "/media/Disc-Rips/HERO - DVD (rip-deck-duplicate-60000008).iso",
-              name: "HERO - DVD (rip-deck-duplicate-60000008).iso",
+              path: "/media/Disc-Rips/Sample Cartoon Hero Squadron - DVD (rip-deck-duplicate-60000008).iso",
+              name: "Sample Cartoon Hero Squadron - DVD (rip-deck-duplicate-60000008).iso",
               kind: "duplicate",
-              occupied_name: "HERO - DVD.iso",
+              occupied_name: "Sample Cartoon Hero Squadron - DVD.iso",
               size_bytes: 8_200_000_000,
               disc_structure: "ISO",
               detail: "A FINISHED rip that landed beside…",
@@ -279,14 +279,14 @@ describe("LeftoverRips", () => {
 
     expect(
       screen.getByRole("textbox", { name: /New name/ }),
-    ).toHaveValue("HERO - DVD.iso")
+    ).toHaveValue("Sample Cartoon Hero Squadron - DVD.iso")
   })
 
   it("sends the daemon exactly the name that was typed", async () => {
     const renameLeftover = vi.fn(() =>
       Promise.resolve({
         ok: true,
-        msg: "Renamed to HERO Season 4 Disc 2 - DVD.iso.",
+        msg: "Renamed to Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD.iso.",
         leftovers: [],
       }),
     )
@@ -310,7 +310,7 @@ describe("LeftoverRips", () => {
     await userEvent.clear(field)
     await userEvent.type(
       field,
-      "HERO Season 4 Disc 2 - DVD",
+      "Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
     )
     await userEvent.click(
       screen.getByRole("button", { name: "Save name" }),
@@ -318,7 +318,7 @@ describe("LeftoverRips", () => {
 
     await waitFor(() => {
       expect(renameLeftover).toHaveBeenCalledWith({
-        newName: "HERO Season 4 Disc 2 - DVD",
+        newName: "Sample Cartoon Hero Squadron Season 2 Disc 2 - DVD",
         path: "/media/Disc-Rips/.rip-deck-incomplete-abc-123",
       })
     })
@@ -336,7 +336,7 @@ describe("LeftoverRips", () => {
         renameLeftover: () =>
           Promise.resolve({
             ok: false,
-            msg: 'Refused to rename: "HERO - DVD.iso" is already taken.',
+            msg: 'Refused to rename: "Sample Cartoon Hero Squadron - DVD.iso" is already taken.',
             leftovers: [buildLeftover()],
           }),
       }),
@@ -351,7 +351,7 @@ describe("LeftoverRips", () => {
 
     expect(
       await screen.findByText(
-        'Refused to rename: "HERO - DVD.iso" is already taken.',
+        'Refused to rename: "Sample Cartoon Hero Squadron - DVD.iso" is already taken.',
       ),
     ).toBeInTheDocument()
 

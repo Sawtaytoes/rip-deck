@@ -74,7 +74,7 @@ Several premises turned out to be wrong and are corrected here:
 ### The build is far smaller than it looks
 
 Most of the product already exists in-house: the React dashboard (already TS),
-RxJS job-orchestration patterns from `mux-magic`/`gallery-downloader`, the MQTT
+RxJS job-orchestration patterns from `mux-magic` and another of the owner's apps, the MQTT
 + HA-discovery layer from `castkit`, and a TMDB client with the timeout
 handling already learned the hard way. The rejected projects are MIT-licensed,
 so their hardest-won knowledge is portable **without taking the dependency**.

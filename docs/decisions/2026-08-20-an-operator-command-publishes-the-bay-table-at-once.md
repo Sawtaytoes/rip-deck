@@ -65,8 +65,8 @@ read within one poll of a button press, so it was left on the tick.
 ## Evidence
 
 - Owner, 2026-08-20, quoted above.
-- Live reproduction against `rip-deck.example.com` through a real browser, shown
-  above.
+- Live reproduction against the production Rip Deck deployment through a real
+  browser, shown above.
 - `the watcher, feeding the store > ⚠️ serves the new tray memory with NO tick
   in between` fails with `expected null to be 'open_bay'` when the feed's
   handler is removed.
