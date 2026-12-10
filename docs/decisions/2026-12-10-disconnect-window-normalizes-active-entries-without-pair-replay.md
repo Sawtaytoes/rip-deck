@@ -6,7 +6,9 @@
 - **Supersedes:** [A drive that leaves the USB bus is not a disc fault](2026-12-04-a-drive-that-leaves-the-usb-bus-is-not-a-disc-fault.md),
   in part: the disconnect window no longer retains orphaned companion pairs
   across pruned events or replays drops and pairs in time order to freeze closed
-  events (rule 6). Everything else in that decision stands.
+  events (rule 6), and rule 7's clauses that companion pairs only regroup open
+  events and that a closed event's id is fixed against later pairs no longer
+  apply. Everything else in that decision stands.
 - **Superseded by:** —
 
 ## Decision
