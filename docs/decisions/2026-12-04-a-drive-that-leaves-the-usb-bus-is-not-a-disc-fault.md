@@ -11,6 +11,11 @@
   to each bay's card. The live alert's words (rule 7) stand, except in an
   event with a disc that has no decryption key, where the alert sends the
   owner to each bay's own instruction.
+  [The disconnect window normalizes active entries without pair replay](2026-12-10-disconnect-window-normalizes-active-entries-without-pair-replay.md),
+  in part: the disconnect window no longer retains `knownPairs` across pruned
+  events or replays drops and pairs in time order to freeze closed events
+  (rule 6, and rule 7's open-only regrouping and closed-event id freeze
+  clauses).
 - **Related:** [The rip tower's USB wedge is explained by a USB cable fault](2026-07-24-a-usb-cable-fault-explains-the-wedge.md)
   (the bank drop itself, and why the engine correlates up the hub chain).
   [A stale bay can be reset without restarting Rip Deck](2026-09-08-a-stale-bay-can-be-reset-without-restarting-rip-deck.md)

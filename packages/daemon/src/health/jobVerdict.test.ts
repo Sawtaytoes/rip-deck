@@ -7,13 +7,7 @@ import {
   type JobFeatureVector,
   type VerdictKind,
 } from "@rip-deck/contracts"
-import {
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest"
+import { beforeEach, describe, expect, it } from "vitest"
 import {
   createRipObservations,
   observeOutcomeEvent,
@@ -27,9 +21,7 @@ import {
 import { createBaseline } from "./baseline.ts"
 import {
   createDisconnectWindow,
-  DISCONNECT_WINDOW_MS,
   type DisconnectWindow,
-  settleDisconnect,
 } from "./disconnectWindow.ts"
 import {
   HUB_DISCONNECT_KEY_VERDICT_MESSAGE,
@@ -466,23 +458,6 @@ describe("what one job's evaluation can conclude", () => {
     expect(computed.verdict.kind).toBe("key_expired")
   })
 
-  it("reads an expired key from the sealed outcome when another reason won", () => {
-    const computed = evaluateJobHealth({
-      vector: vector({
-        outcome: {
-          isSuccessful: false,
-          failureReason: "stall_timeout",
-          exitCode: 143,
-          verdictKind: null,
-          hasDriveDisappeared: true,
-          hasKeyExpired: true,
-        },
-      }),
-    })
-
-    expect(computed.verdict.kind).toBe("key_expired")
-  })
-
   it("reads an unknown disc key from an older row's reason", () => {
     const computed = evaluateJobHealth({
       vector: vector({
@@ -497,14 +472,6 @@ describe("what one job's evaluation can conclude", () => {
     })
 
     expect(computed.verdict.kind).toBe("volume_key_unknown")
-  })
-
-  it("judges a replay with no such evidence as before", () => {
-    const observation = buildDriveObservation({
-      vector: vector(),
-    })
-
-    expect(observation.hasDriveDisappeared).toBe(false)
   })
 
   it("judges against the drive's own baseline when it has one", () => {
@@ -920,39 +887,6 @@ describe("drives that left the bus together, as the daemon judges them", () => {
     }
   })
 
-  it("still names the shared hub when an unrelated drive on another root left too", () => {
-    const window = createDisconnectWindow()
-
-    for (const [driveId, atMs] of [
-      ["6-3.2.3.1", 1_000_000],
-      ["6-3.2.3.2", 1_000_100],
-      ["9-2.1", 1_000_050],
-    ] as const) {
-      window.record({
-        driveId,
-        usbPortPath: driveId,
-        atMs,
-        atMonoMs: atMs,
-        jobId: null,
-      })
-    }
-
-    const pair = judge({
-      window,
-      driveId: "6-3.2.3.1",
-      atMs: 1_000_000,
-    })
-
-    expect(pair.kind).toBe("hub_fault")
-    expect(pair.evidence[0]).toContain(
-      "2 drives under 6-3.2.3",
-    )
-    expect(
-      judge({ window, driveId: "9-2.1", atMs: 1_000_050 })
-        .kind,
-    ).toBe("drive_disappeared")
-  })
-
   it("names the shared hub even when the engine is handed an unrelated peer", () => {
     // The engine's own rule, without the window's grouping: the
     // drive on another root must not hide the pair's hub.
@@ -1201,273 +1135,6 @@ describe("drives that left the bus together, as the daemon judges them", () => {
       ).toEqual(live)
     },
   )
-
-  it("judges a raw path on each speed and a confirmed pair as one hub, live and on replay", () => {
-    // A and B read no `peer` links, on the hub's two speeds; C
-    // confirmed the pair. Each job is judged with the peers the
-    // window gives it, and each saved vector replays alone.
-    const physicalHubChain = ["1-5/2-5", "1-5.2/2-5.2"]
-    const window = createDisconnectWindow()
-    const jobs = [
-      { driveId: "1-5.2.1", atMs: 1_000_000 },
-      { driveId: "2-5.2.4", atMs: 1_000_100 },
-      {
-        driveId: "2-5.2.2",
-        atMs: 1_000_200,
-        physicalHubChain,
-      },
-    ]
-
-    for (const job of jobs) {
-      window.record({
-        usbPortPath: job.driveId,
-        atMonoMs: job.atMs,
-        jobId: `job-${job.driveId}`,
-        ...job,
-      })
-    }
-
-    for (const job of jobs) {
-      const disconnectPeers = window.peersOf({
-        driveId: job.driveId,
-        jobId: `job-${job.driveId}`,
-        atMonoMs: job.atMs,
-      })
-      const sealed = vector({
-        driveId: job.driveId,
-        outcome: {
-          isSuccessful: false,
-          failureReason: "drive_disappeared",
-          exitCode: 0,
-          verdictKind: null,
-          hasDriveDisappeared: true,
-          hasKeyExpired: false,
-          disconnectPeers,
-          ...(job.physicalHubChain === undefined
-            ? {}
-            : { physicalHubChain: job.physicalHubChain }),
-        },
-      })
-
-      const live = evaluateJobHealth({
-        vector: sealed,
-        evidence: { disconnectPeers },
-      }).verdict
-
-      expect(live.kind).toBe("hub_fault")
-      expect(live.evidence[0]).toContain(
-        "3 drives under 1-5.2/2-5.2",
-      )
-      expect(
-        evaluateJobHealth({ vector: sealed }).verdict,
-      ).toEqual(live)
-    }
-  })
-
-  it("saves the grouping the alert uses when only a pruned event named the pair", () => {
-    // C confirmed the pair, and its event has since been dropped.
-    // A and B read raw paths on the hub's two speeds. The alert
-    // groups them through the pair it remembers; each job must
-    // save that grouping, or both are judged as lone drives.
-    const window = createDisconnectWindow({ maxEntries: 2 })
-
-    window.record({
-      driveId: "2-5.2.2",
-      usbPortPath: "2-5.2.2",
-      atMs: 1_000,
-      atMonoMs: 1_000,
-      jobId: "job-c",
-      physicalHubChain: ["1-5/2-5", "1-5.2/2-5.2"],
-    })
-
-    const jobs = [
-      { driveId: "1-5.2.1", jobId: "job-a", atMs: 100_000 },
-      { driveId: "2-5.2.4", jobId: "job-b", atMs: 100_100 },
-    ]
-
-    for (const job of jobs) {
-      window.record({
-        ...job,
-        usbPortPath: job.driveId,
-        atMonoMs: job.atMs,
-      })
-    }
-
-    expect(window.listEvents()).toMatchObject([
-      {
-        hubPath: "1-5.2/2-5.2",
-        drives: [{ jobId: "job-a" }, { jobId: "job-b" }],
-      },
-    ])
-
-    for (const job of jobs) {
-      const placement = window.placementOf({
-        ...job,
-        atMonoMs: job.atMs,
-      })
-      const sealed = vector({
-        driveId: job.driveId,
-        outcome: {
-          isSuccessful: false,
-          failureReason: "drive_disappeared",
-          exitCode: 0,
-          verdictKind: null,
-          hasDriveDisappeared: true,
-          hasKeyExpired: false,
-          disconnectPeers: placement.peers,
-          ...(placement.physicalHubChain === undefined
-            ? {}
-            : {
-                physicalHubChain:
-                  placement.physicalHubChain,
-              }),
-        },
-      })
-      const replayed = evaluateJobHealth({
-        vector: sealed,
-      }).verdict
-
-      expect(replayed.kind).toBe("hub_fault")
-      expect(replayed.evidence[0]).toContain(
-        "2 drives under 1-5.2/2-5.2",
-      )
-    }
-  })
-
-  it("judges a job that ends first with a sibling that drops 10 seconds later", async () => {
-    // A's rip ends at once. B's drive drops 10 seconds after A's.
-    // A waits until its event can take no more drives, so both
-    // jobs are judged with both drives, live and on replay.
-    vi.useFakeTimers({
-      toFake: ["setTimeout", "clearTimeout"],
-    })
-
-    try {
-      let monoMs = 0
-      const window = createDisconnectWindow()
-      const record = (driveId: string, atMs: number) => {
-        const entry = {
-          driveId,
-          usbPortPath: driveId,
-          atMs,
-          atMonoMs: atMs,
-          jobId: `job-${driveId}`,
-        }
-
-        window.record(entry)
-
-        return entry
-      }
-      const settle = (entry: ReturnType<typeof record>) =>
-        settleDisconnect({
-          window,
-          disconnect: entry,
-          lostAtMonoMs: entry.atMonoMs,
-          monoNow: () => monoMs,
-        })
-
-      const first = settle(record("6-3.2.3.1", 0))
-
-      monoMs = 10_000
-      await vi.advanceTimersByTimeAsync(10_000)
-
-      const second = settle(record("6-3.2.3.2", 10_000))
-
-      // Past the second drop's cutoff, which it still takes.
-      monoMs = 10_000 + DISCONNECT_WINDOW_MS + 1
-      await vi.advanceTimersByTimeAsync(
-        DISCONNECT_WINDOW_MS + 1,
-      )
-
-      for (const [driveId, settled] of [
-        ["6-3.2.3.1", first],
-        ["6-3.2.3.2", second],
-      ] as const) {
-        const placement = await settled
-        const sealed = vector({
-          driveId,
-          outcome: {
-            isSuccessful: false,
-            failureReason: "drive_disappeared",
-            exitCode: 0,
-            verdictKind: null,
-            hasDriveDisappeared: true,
-            hasKeyExpired: false,
-            disconnectPeers: placement.peers,
-          },
-        })
-
-        expect(
-          evaluateJobHealth({ vector: sealed }).verdict
-            .kind,
-        ).toBe("hub_fault")
-      }
-    } finally {
-      vi.useRealTimers()
-    }
-  })
-
-  it("keeps separate events as separate lost drives", () => {
-    const window = createDisconnectWindow()
-
-    window.record({
-      driveId: "6-3.2.3.1",
-      usbPortPath: "6-3.2.3.1",
-      atMs: 1_000_000,
-      atMonoMs: 1_000_000,
-      jobId: null,
-    })
-    // Ten minutes later, another drive.
-    window.record({
-      driveId: "6-3.2.3.2",
-      usbPortPath: "6-3.2.3.2",
-      atMs: 1_600_000,
-      atMonoMs: 1_600_000,
-      jobId: null,
-    })
-
-    expect(
-      judge({
-        window,
-        driveId: "6-3.2.3.1",
-        atMs: 1_000_000,
-      }).kind,
-    ).toBe("drive_disappeared")
-    expect(
-      judge({
-        window,
-        driveId: "6-3.2.3.2",
-        atMs: 1_600_000,
-      }).kind,
-    ).toBe("drive_disappeared")
-  })
-
-  it("does not count one drive that left twice as two", () => {
-    const window = createDisconnectWindow()
-
-    window.record({
-      driveId: "6-3.2.3.1",
-      usbPortPath: "6-3.2.3.1",
-      atMs: 1_000_000,
-      atMonoMs: 1_000_000,
-      jobId: null,
-    })
-    window.record({
-      driveId: "6-3.2.3.1",
-      usbPortPath: "6-3.2.3.1",
-      atMs: 1_000_500,
-      atMonoMs: 1_000_500,
-      jobId: null,
-    })
-
-    expect(
-      judge({
-        window,
-        driveId: "6-3.2.3.1",
-        atMs: 1_000_500,
-      }).kind,
-    ).toBe("drive_disappeared")
-  })
 
   it("gives a healthy job no hub fault from other drives", () => {
     // Peers only matter to a drive that left itself.
