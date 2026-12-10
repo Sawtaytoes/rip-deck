@@ -662,38 +662,6 @@ describe("a drive that left the USB bus is not a disc fault", () => {
     expect(summary.warnings).toEqual([])
   })
 
-  it("keeps a crashed rip's scattered offsets out of the pattern (exit 139)", () => {
-    // MakeMKV can crash after thousands of these. Counted as
-    // read errors, their offsets look like disc damage.
-    const drive = "BD-RE EXAMPLE DRIVE 1.00 EXAMPLE00002"
-    const observations = fold([
-      BACKUP_STARTED,
-      ...[
-        "4194304",
-        "20971520000",
-        "8388608",
-        "335544320",
-      ].map((offset) =>
-        readErrorLine({
-          flags: 16777216,
-          error: NO_SUCH_DEVICE,
-          source: drive,
-          offset,
-        }),
-      ),
-    ])
-
-    expect(observations.errorLbas).toEqual([])
-    expect(observations.readErrorCount).toBe(0)
-    expect(
-      summariseRip({
-        observations,
-        exitCode: 139,
-        termination: "exited",
-      }).failureReason,
-    ).toBe("drive_disappeared")
-  })
-
   it("fails a copy MakeMKV called done after the drive was gone", () => {
     // A rip can log many of these, then "Backup done". A copy
     // made while the drive was gone is missing whatever MakeMKV

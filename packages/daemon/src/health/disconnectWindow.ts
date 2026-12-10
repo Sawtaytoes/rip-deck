@@ -2,7 +2,6 @@ import {
   type DisconnectPeer,
   deepestSharedHub,
   hubChainOf,
-  hubPathsOf,
   normalizeHubChains,
 } from "@rip-deck/contracts"
 
@@ -197,22 +196,13 @@ const byPlacementOrder = (
 
 type Placed = { entry: DriveDisconnect; chain: string[] }
 
-/** A confirmed companion pair, and when it was first seen. */
-type KnownPair = { name: string; atMonoMs: number }
-
-/** The confirmed pairs in a disconnect's chain, as hub names. */
-const pairsOf = (disconnect: DisconnectPeer): string[] =>
-  hubChainOfDisconnect(disconnect).filter((hub) =>
-    hub.includes("/"),
-  )
-
 /**
- * Group the disconnects of events still open.
+ * Group recent disconnects into events.
  *
- * Every hub is first given one name across all the entries and
- * the pairs known now (`normalizeHubChains`), so a raw port path
- * and its confirmed companion pair are one hub, in any order. Then, in time order,
- * each disconnect joins the earliest event that:
+ * Every hub is first given one name across all entries
+ * (`normalizeHubChains`), so a raw port path and its confirmed
+ * companion pair are one hub, in any order. Then, in monotonic
+ * time order, each disconnect joins the earliest event that:
  *
  *  - is under the same root port;
  *  - started at most the window before it;
@@ -224,17 +214,14 @@ const pairsOf = (disconnect: DisconnectPeer): string[] =>
  * Otherwise it starts an event. Drives on different root ports
  * share no hub, so they are never one event.
  */
-const placeOpen = (
+const placeDisconnects = (
   entries: DriveDisconnect[],
   windowMs: number,
-  /** Confirmed companion pairs known now, as hub names. */
-  pairs: readonly string[],
 ): Placed[][] => {
   const sorted = [...entries].sort(byPlacementOrder)
-  const chains = normalizeHubChains([
-    [...pairs],
-    ...sorted.map(hubChainOfDisconnect),
-  ]).slice(1)
+  const chains = normalizeHubChains(
+    sorted.map(hubChainOfDisconnect),
+  )
   const clusters: Placed[][] = []
 
   sorted.forEach((entry, index) => {
@@ -271,80 +258,6 @@ const placeOpen = (
   return clusters
 }
 
-/**
- * Split disconnects into events, as they happened.
- *
- * An event closes once the window after its first drop has
- * passed. From then on it is final: what it holds, its id, and
- * its hub names. So a companion pair seen later names the hubs
- * of events still open, never of closed ones, and two events a
- * job was already judged with are never merged. Replayed in time
- * order from the entries and the pairs, so the order they were
- * recorded in never matters.
- */
-const placeDisconnects = (
-  entries: DriveDisconnect[],
-  windowMs: number,
-  /** Confirmed companion pairs seen, with when. */
-  knownPairs: readonly KnownPair[] = [],
-): Placed[][] => {
-  const points = [
-    ...knownPairs.map((pair) => ({
-      atMonoMs: pair.atMonoMs,
-      pairs: [pair.name],
-      entry: null,
-    })),
-    ...entries.map((entry) => ({
-      atMonoMs: entry.atMonoMs,
-      pairs: pairsOf(entry),
-      entry,
-    })),
-  ].sort((left, right) => left.atMonoMs - right.atMonoMs)
-  const closed: Placed[][] = []
-  const known: string[] = []
-  let open: DriveDisconnect[] = []
-
-  for (const point of points) {
-    const placed = placeOpen(open, windowMs, known)
-    const ending = placed.filter(
-      ([first]) =>
-        first !== undefined &&
-        point.atMonoMs - first.entry.atMonoMs > windowMs,
-    )
-
-    if (ending.length > 0) {
-      const ended = new Set(
-        ending.flat().map(({ entry }) => entry),
-      )
-
-      closed.push(...ending)
-      open = open.filter((entry) => !ended.has(entry))
-    }
-
-    known.push(...point.pairs)
-
-    if (point.entry !== null) open.push(point.entry)
-  }
-
-  return [
-    ...closed,
-    ...placeOpen(open, windowMs, known),
-  ].sort((left, right) =>
-    left[0] === undefined || right[0] === undefined
-      ? 0
-      : byPlacementOrder(left[0].entry, right[0].entry),
-  )
-}
-
-export const clusterDisconnects = (
-  entries: DriveDisconnect[],
-  windowMs: number = DISCONNECT_WINDOW_MS,
-  knownPairs: readonly KnownPair[] = [],
-): DriveDisconnect[][] =>
-  placeDisconnects(entries, windowMs, knownPairs).map(
-    (cluster) => cluster.map(({ entry }) => entry),
-  )
-
 const toEvent = (
   cluster: Placed[],
 ): DisconnectEvent | null => {
@@ -378,12 +291,6 @@ export const createDisconnectWindow = ({
   maxEntries?: number
 } = {}): DisconnectWindow => {
   let entries: DriveDisconnect[] = []
-  // Every confirmed companion pair a kept disconnect may need, so
-  // dropping an old event never splits a kept one whose drives
-  // were paired only through it. Dropped with the last kept
-  // disconnect that names one of its hubs, so it is bounded as
-  // the disconnects are.
-  let knownPairs: KnownPair[] = []
   let readShownJobIds: () => ReadonlySet<string> = () =>
     new Set()
 
@@ -396,11 +303,10 @@ export const createDisconnectWindow = ({
    */
   const prune = () => {
     const shownJobIds = readShownJobIds()
-    const clusters = clusterDisconnects(
+    const clusters = placeDisconnects(
       entries,
       windowMs,
-      knownPairs,
-    )
+    ).map((cluster) => cluster.map(({ entry }) => entry))
     const isPinned = (cluster: DriveDisconnect[]) =>
       cluster.some(
         (entry) =>
@@ -438,43 +344,11 @@ export const createDisconnectWindow = ({
         (cluster) => isPinned(cluster) || kept.has(cluster),
       )
       .flat()
-
-    // Keep a pair while it can name a hub of a kept disconnect,
-    // directly or through another kept pair. No count cap: a cap
-    // could drop a pair a kept event was grouped by.
-    const paths = new Set(
-      entries
-        .flatMap(hubChainOfDisconnect)
-        .flatMap(hubPathsOf),
-    )
-    let pairs: KnownPair[] = []
-    let rest = knownPairs
-    let isGrowing = true
-
-    while (isGrowing) {
-      const named = rest.filter((pair) =>
-        hubPathsOf(pair.name).some((path) =>
-          paths.has(path),
-        ),
-      )
-
-      isGrowing = named.length > 0
-      pairs = [...pairs, ...named]
-      rest = rest.filter((pair) => !named.includes(pair))
-      for (const pair of named) {
-        for (const path of hubPathsOf(pair.name))
-          paths.add(path)
-      }
-    }
-
-    knownPairs = knownPairs.filter((pair) =>
-      pairs.includes(pair),
-    )
   }
 
   const placementOf = (disconnect: DisconnectIdentity) => {
     const cluster =
-      placeDisconnects(entries, windowMs, knownPairs).find(
+      placeDisconnects(entries, windowMs).find(
         (candidate) =>
           candidate.some(({ entry }) =>
             getIsSameDisconnect(entry, disconnect),
@@ -543,30 +417,6 @@ export const createDisconnectWindow = ({
         return
       }
 
-      // Each pair once, at the first moment it was seen.
-      for (const name of pairsOf(disconnect)) {
-        const seen = knownPairs.find(
-          (pair) => pair.name === name,
-        )
-
-        knownPairs =
-          seen === undefined
-            ? [
-                ...knownPairs,
-                { name, atMonoMs: disconnect.atMonoMs },
-              ]
-            : knownPairs.map((pair) =>
-                pair === seen
-                  ? {
-                      name,
-                      atMonoMs: Math.min(
-                        pair.atMonoMs,
-                        disconnect.atMonoMs,
-                      ),
-                    }
-                  : pair,
-              )
-      }
       entries = [...entries, disconnect]
       prune()
     },
@@ -580,7 +430,7 @@ export const createDisconnectWindow = ({
     placementOf,
 
     listEvents: () =>
-      placeDisconnects(entries, windowMs, knownPairs)
+      placeDisconnects(entries, windowMs)
         .map(toEvent)
         .filter(
           (event): event is DisconnectEvent =>
