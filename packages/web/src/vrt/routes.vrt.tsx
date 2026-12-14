@@ -267,6 +267,7 @@ const DASHBOARD_FIXTURES: readonly FixtureName[] = [
   "held-at-startup",
   "unmeasured",
   "usb-flap",
+  "three-outcomes",
   "showcase",
   "data-disc",
 ]
