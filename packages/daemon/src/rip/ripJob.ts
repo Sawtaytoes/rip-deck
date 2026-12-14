@@ -90,6 +90,14 @@ import { verifyBackupStructure } from "./verifyBackup.ts"
 /** How long a killed child gets to exit before SIGKILL. */
 export const TERMINATION_GRACE_MS = 10_000
 
+/**
+ * How much of makemkvcon's stderr a result keeps, in characters.
+ *
+ * The TAIL is kept, as ddrescue's and cyanrip's are: the last
+ * words say why it stopped.
+ */
+export const STDERR_TAIL_CHARS = 16384
+
 export type RipJobInput = {
   driveId: string
   /** Ephemeral, resolved immediately before the spawn. */
@@ -236,7 +244,7 @@ export type RipJobResult = RipSummary & {
    */
   verificationFailure: string | null
   /**
-   * The child's stderr.
+   * The last `STDERR_TAIL_CHARS` of the child's stderr.
    *
    * Robot mode puts everything useful on stdout, so stderr is
    * usually empty — which is exactly why it is worth keeping.
@@ -648,14 +656,16 @@ const superviseChild = async (
       stop("exited")
   })
 
-  const stderrChunks: string[] = []
-  child.stderr?.on("data", (chunk: Buffer) => {
+  let stderr = ""
+  // A decoder across chunks, so a character split between two
+  // reads is not mangled.
+  child.stderr?.setEncoding("utf8")
+  child.stderr?.on("data", (chunk: string) => {
     // Bounded: a broken makemkvcon can emit stderr indefinitely
     // and this must not become the reason a long rip runs a host
-    // out of memory.
-    if (stderrChunks.length < 200) {
-      stderrChunks.push(chunk.toString("utf8"))
-    }
+    // out of memory. And keeping the TAIL: the head of a chatty
+    // run is noise, and its final error is the reason it failed.
+    stderr = (stderr + chunk).slice(-STDERR_TAIL_CHARS)
   })
 
   const exitCode = await new Promise<number | null>(
@@ -910,7 +920,7 @@ const superviseChild = async (
       hasCollision: false,
       wrongDriveDevPath,
       verificationFailure,
-      stderr: stderrChunks.join(""),
+      stderr,
     }
   }
 
@@ -928,7 +938,7 @@ const superviseChild = async (
     hasCollision: finalised.hasCollision,
     wrongDriveDevPath: null,
     verificationFailure: null,
-    stderr: stderrChunks.join(""),
+    stderr,
   }
 }
 
