@@ -53,12 +53,12 @@ one thing against either source:
 | `held-at-startup` | Three discs HELD beside one that FAILED. |
 | `unmeasured` | Three FINISHED rips nothing judged, and the render that once got it wrong. |
 | `usb-flap` | A flapping USB bus and the two discs it held. The banner sits above the held cards. |
+| `three-outcomes` | Pass, warning, and fail side by side: a clean finish, a finish with read errors, and a failure. |
 | `showcase` | The nine-bay kiosk publicity view. Every row state and all four disc types; controls disabled. |
 | `data-disc` | A data CD being imaged, a finished one with no ISO 9660 filesystem, and one held for a name. |
 
-The daemon also has `three-outcomes` (pass, warning, and fail side by side). The web
-list does not carry it because the mock has no matching scenario, so the dashboard
-reads `?fake=three-outcomes` as an unknown name and shows the real rack.
+`src/fixture.test.ts` reads the daemon's list from its source and fails when
+the two lists differ, so a scenario added on one side only is a red test.
 
 Without `VITE_MOCK`, `httpDataSource` talks to the daemon on the same
 origin. `?fake=` is forwarded verbatim and the daemon stamps

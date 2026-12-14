@@ -53,9 +53,11 @@ import type {
  * and bays. That file is the source of
  * truth; this is its browser-side twin, transcribed rather than
  * imported because `@rip-deck/daemon` must not reach the browser
- * bundle (see `src/types.ts`). `mockDataSource.test.ts` pins the
- * name list and every state below so a divergence is a red test
- * and not a demo that shows something the rack cannot do.
+ * bundle (see `src/types.ts`). `fixture.test.ts` checks the name
+ * list against the daemon's own source, and
+ * `mockDataSource.test.ts` pins every state below, so a
+ * divergence is a red test and not a demo that shows something
+ * the rack cannot do.
  *
  * Every scenario here exists because it is a state rip-deck was
  * BUILT for:
@@ -1262,6 +1264,68 @@ const buildUnmeasured = (): RipDeckState =>
   })
 
 /**
+ * Pass, warning and fail, side by side.
+ *
+ * Mirrors `buildThreeOutcomes` in
+ * `packages/daemon/src/api/fixtures.ts`, bay for bay and word
+ * for word. The three states of a finished rip only read
+ * correctly against each other, so they share one rack: bay 1
+ * finished clean, bay 5 finished with read errors and a backup
+ * that exists, and bay 8 failed. Bay 5 is the one that matters
+ * — a warning, not bay 8's failure, because there IS a copy.
+ *
+ * The progress fields are left at the defaults on purpose,
+ * because the daemon's builder leaves them at its own defaults
+ * too, and those are the same numbers.
+ */
+const buildThreeOutcomes = (): RipDeckState =>
+  buildState({
+    fixture: "three-outcomes",
+    bays: [
+      {
+        bay: 1,
+        job: {
+          state: "completed",
+          title: "Fixture Disc 1",
+          discType: "dvd",
+        },
+      },
+      ...idleBays([2, 3, 4]),
+      {
+        bay: 5,
+        job: {
+          state: "completed",
+          title: "Fixture Disc 5",
+          discType: "dvd",
+          readErrorCount: 4,
+          warnings: [
+            "4 read errors at 1.50 GB, 2.50 GB, 3.50 GB. " +
+              "The backup finished and its structure " +
+              "verified, so there IS a copy — it may have " +
+              "damage in it. MakeMKV does not report whether " +
+              "it re-read those sectors successfully or wrote " +
+              "them off, and robot mode has no message that " +
+              "would say — so Rip Deck cannot tell you which. " +
+              "Play the disc through before you throw the " +
+              "original away.",
+          ],
+        },
+      },
+      ...idleBays([6, 7]),
+      {
+        bay: 8,
+        job: {
+          state: "failed",
+          title: "Fixture Disc 8",
+          discType: "dvd",
+          readErrorCount: 41,
+        },
+      },
+      ...idleBays([9]),
+    ],
+  })
+
+/**
  * The three states a data CD-ROM leaves a bay in (A4).
  *
  * Mirrors `buildDataDiscs` in
@@ -1371,6 +1435,8 @@ export const createFixtureState = (
       return buildUnmeasured()
     case "usb-flap":
       return buildUsbFlap()
+    case "three-outcomes":
+      return buildThreeOutcomes()
     case "showcase":
       return buildCardShowcase()
     case "data-disc":

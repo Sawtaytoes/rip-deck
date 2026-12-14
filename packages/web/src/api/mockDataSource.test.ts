@@ -139,6 +139,32 @@ describe("the kiosk showcase", () => {
   })
 })
 
+describe("the three finished outcomes", () => {
+  it("puts pass, warning and fail in one rack", () => {
+    // The same bays the daemon's `three-outcomes` puts them in,
+    // because they are only judgeable against each other.
+    const state = createFixtureState("three-outcomes")
+    const bays = state.ripDeck.bays
+
+    expect(bays).toHaveLength(9)
+    expect(
+      bays
+        .filter((bay) => bay.state.state !== "idle")
+        .map((bay) => [bay.bay, bay.state.state]),
+    ).toEqual([
+      [1, "completed"],
+      [5, "completed"],
+      [8, "failed"],
+    ])
+    // The clean one must NOT be flagged, or the fixture proves
+    // nothing about telling them apart.
+    expect(bayOf(state, 1).state.has_warnings).toBe(false)
+    expect(bayOf(state, 5).state.has_warnings).toBe(true)
+    expect(bayOf(state, 5).state.read_error_count).toBe(4)
+    expect(bayOf(state, 8).state.read_error_count).toBe(41)
+  })
+})
+
 describe("each verdict kind", () => {
   it("renders one bay per kind, ok included", () => {
     const state = createFixtureState("verdicts")
