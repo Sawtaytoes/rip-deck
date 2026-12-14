@@ -12,8 +12,9 @@
  * (`FIXTURE_NAMES`). The list is mirrored rather than imported
  * because that module lives in `@rip-deck/daemon`, which this
  * package must not pull into the browser bundle — see
- * `src/types.ts`. `mockDataSource.test.ts` fails if the two lists
- * ever disagree in count.
+ * `src/types.ts`. `fixture.test.ts` reads the daemon's list out
+ * of its source file and fails if the two ever disagree, in
+ * either direction and in order.
  */
 export const FIXTURE_NAMES = [
   "empty",
@@ -26,11 +27,7 @@ export const FIXTURE_NAMES = [
   "held-at-startup",
   "unmeasured",
   "usb-flap",
-  // ⚠️ The daemon also has `three-outcomes`, and this list has
-  // never carried it — so `?fake=three-outcomes` quietly shows
-  // the real rack. Left alone here rather than guessed at: the
-  // mock needs a scenario built to match, and inventing one
-  // would demonstrate a state the daemon does not produce.
+  "three-outcomes",
   "showcase",
   "data-disc",
 ] as const
