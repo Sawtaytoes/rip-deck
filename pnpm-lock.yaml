@@ -236,6 +236,9 @@ importers:
       '@charcuterie/tsconfig':
         specifier: ^1.0.0
         version: 1.0.0
+      '@charcuterie/vitest-config':
+        specifier: ^2.0.0
+        version: 2.0.0(@vitest/browser-playwright@4.1.12)(@vitest/browser@4.1.12(vite@8.4.1(@types/node@26.1.1)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1))(vitest@4.1.12))(playwright@1.62.1)(vitest@4.1.12)
       '@types/node':
         specifier: ^26.1.0
         version: 26.1.1
