@@ -39,6 +39,7 @@ export const optimizeDepsInclude = [
   "@charcuterie/tokens",
   "@charcuterie/ui",
   "@charcuterie/ui/react-router",
+  "@charcuterie/vitest-config/testingLibrarySetup.js",
   "@tanstack/react-query",
   "@testing-library/jest-dom/vitest",
   "@testing-library/react",

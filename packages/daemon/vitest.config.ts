@@ -1,7 +1,9 @@
-import { defineConfig } from "vitest/config"
+import { createVitestConfig } from "@charcuterie/vitest-config"
 
-export default defineConfig({
+export default createVitestConfig({
   test: {
+    browser: { enabled: false },
+    globals: false,
     name: "daemon",
     include: ["src/**/*.test.ts"],
     // Every makemkvcon spawn first writes MakeMKV's privacy

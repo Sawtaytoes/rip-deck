@@ -1,11 +1,12 @@
 import { join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 
+import { createCiTimeouts } from "@charcuterie/vitest-config"
 import { playwright } from "@vitest/browser-playwright"
 import { searchForWorkspaceRoot } from "vite"
 import { defineConfig } from "vitest/config"
 
-import baseConfig from "./vitest.config.ts"
+import { webBaseConfig } from "./vitest.config.ts"
 
 /**
  * The visual-regression capture, NOT a test suite.
@@ -84,7 +85,12 @@ const chooseVrtSharedMemory = async (): Promise<
 // the suite's `include` would survive beside ours and every capture
 // would run the whole component suite first.
 export default defineConfig({
-  ...baseConfig,
+  ...webBaseConfig,
+  define: {
+    "import.meta.env.CHARCUTERIE_CI": JSON.stringify(
+      Boolean(process.env.CI),
+    ),
+  },
   // `page.screenshot` writes through the Vite server, which refuses
   // any path outside the workspace. The workflow's directory is
   // inside it; a local run pointed at `/tmp` is not.
@@ -97,12 +103,14 @@ export default defineConfig({
     },
   },
   test: {
-    ...baseConfig.test,
+    ...webBaseConfig.test,
+    ...createCiTimeouts(),
     name: "web-vrt",
     include: ["src/**/*.vrt.tsx"],
     provide: { vrtActualDirectory: actualDirectory },
     browser: {
-      ...baseConfig.test?.browser,
+      enabled: true,
+      headless: true,
       // ONE capture, not the suite's four windows: each shot sets its
       // own size (see `sizeViewport`), and four instances would write every
       // PNG four times over the same file names.

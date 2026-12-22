@@ -1,11 +1,7 @@
-import {
-  createCiTimeouts,
-  createViewportInstances,
-} from "@charcuterie/vitest-config"
+import { createVitestConfig } from "@charcuterie/vitest-config"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
-import { playwright } from "@vitest/browser-playwright"
-import { defineConfig } from "vitest/config"
+import type { ViteUserConfig } from "vitest/config"
 
 import { optimizeDepsInclude } from "./optimizeDeps.js"
 
@@ -39,8 +35,20 @@ import { optimizeDepsInclude } from "./optimizeDeps.js"
  * `.spec.ts` stays reserved for Playwright Test e2e and is not
  * matched by `include` below, so adding real e2e later needs no
  * change here.
+ *
+ * The shared factory supplies Playwright Chromium, headless mode,
+ * the four fleet windows (`web-narrow` 384x824, `web-tall`
+ * 1080x1920, `web-wide` 1920x1080, and `web-ultrawide` 3440x1440),
+ * CI-aware timeouts, and `import.meta.env.CHARCUTERIE_CI` for
+ * `vitest.setup.ts`. `vitest run --project 'web-narrow'` runs one
+ * window alone.
  */
-export default defineConfig({
+/**
+ * Shared Vite/Vitest options for both the component suite below and
+ * `vitest.vrt.config.ts`, exported explicitly so the VRT config can
+ * spread a strictly typed object without inheriting `include`.
+ */
+export const webBaseConfig = {
   plugins: [react(), tailwindcss()],
   /**
    * The same reason as `vite.config.ts`, and this file is where it
@@ -55,24 +63,7 @@ export default defineConfig({
    */
   resolve: { dedupe: ["react", "react-dom"] },
   test: {
-    name: "web",
-    include: ["src/**/*.test.{ts,tsx}"],
-    // Four windows means four times the work on one runner, and this
-    // hand-rolled config never had the factory's 30s CI budget.
-    ...createCiTimeouts(),
-    browser: {
-      enabled: true,
-      provider: playwright(),
-      headless: true,
-      // Every test runs once in each of the fleet's four windows —
-      // `web-narrow` (384x824), `web-tall` (1080x1920), `web-wide`
-      // (1920x1080), and `web-ultrawide` (3440x1440). `project` keeps
-      // the instance names unique across the root workspace.
-      // `vitest run --project 'web-narrow'` runs one window alone.
-      instances: createViewportInstances({
-        project: "web",
-      }),
-    },
+    globals: false,
     setupFiles: ["./vitest.setup.ts"],
   },
   /**
@@ -89,4 +80,13 @@ export default defineConfig({
    * doesn't. This repo was silently short four entries.
    */
   optimizeDeps: { include: [...optimizeDepsInclude] },
+} satisfies ViteUserConfig
+
+export default createVitestConfig({
+  ...webBaseConfig,
+  test: {
+    ...webBaseConfig.test,
+    name: "web",
+    include: ["src/**/*.test.{ts,tsx}"],
+  },
 })
