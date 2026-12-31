@@ -1,4 +1,14 @@
 import { Button } from "@charcuterie/ui"
+import {
+  AlertTriangle,
+  Ban,
+  CheckCircle2,
+  Circle,
+  Disc3,
+  Square,
+  XCircle,
+} from "lucide-react"
+import type { ReactNode } from "react"
 
 import {
   driveName,
@@ -170,6 +180,61 @@ function bayStatus(bay: BayView): {
   return { state: "idle", detail: "idle" }
 }
 
+function chipIcon(state: ChipState): ReactNode {
+  switch (state) {
+    case "ripping":
+      return (
+        <Disc3
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+        />
+      )
+    case "done":
+      return (
+        <CheckCircle2
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+        />
+      )
+    case "warning":
+    case "attention":
+      return (
+        <AlertTriangle
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+        />
+      )
+    case "failed":
+      return (
+        <XCircle
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+        />
+      )
+    case "quarantined":
+      return (
+        <Ban
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+        />
+      )
+    case "stopped":
+      return (
+        <Square
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+        />
+      )
+    case "idle":
+      return (
+        <Circle
+          aria-hidden="true"
+          className="size-3 shrink-0"
+        />
+      )
+  }
+}
+
 export function DriveRail({
   bays,
   onSelect,
@@ -199,6 +264,7 @@ export function DriveRail({
             onClick={() => onSelect?.(bay)}
             className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-sm tabular-nums ${CHIP[state]}`}
           >
+            {chipIcon(state)}
             <span className="font-semibold">{label}</span>
             <span className="opacity-80">{detail}</span>
           </Button>

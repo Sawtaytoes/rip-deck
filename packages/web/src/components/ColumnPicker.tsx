@@ -1,5 +1,6 @@
 import type { SegmentedItem } from "@charcuterie/ui"
 import { SegmentedControl } from "@charcuterie/ui"
+import { Columns3 } from "lucide-react"
 
 import {
   COLUMN_CHOICES,
@@ -73,8 +74,12 @@ export function ColumnPicker({
 
   return (
     <div className="flex items-center gap-1.5">
-      <span className="text-content-muted text-sm">
-        {GROUP_LABEL}
+      <span className="text-content-muted inline-flex items-center gap-1 text-sm">
+        <Columns3
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+        />
+        <span>{GROUP_LABEL}</span>
       </span>
 
       <SegmentedControl

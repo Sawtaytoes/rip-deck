@@ -5,6 +5,7 @@ import {
   type ProgressCardLayout,
   Tooltip,
 } from "@charcuterie/ui"
+import { Check, FileText, X } from "lucide-react"
 
 import {
   bareDriveModel,
@@ -31,17 +32,39 @@ import {
 import type { BayActionState } from "../hooks/useBayActions"
 import { useTrayCommand } from "../hooks/useTrayCommand"
 import type { BayAction, BayView, Rip } from "../types"
+import { bayActionIcon } from "./bayActionIcon"
 import { DiscKindLogo } from "./DiscKindLogo"
 import { TrayToggle } from "./TrayToggle"
 import { VerdictBadge } from "./VerdictBadge"
 
 export type RipCardLayout = ProgressCardLayout
 
-function actionText(state: BayActionState): string {
+function ActionFeedback({
+  state,
+}: {
+  state: BayActionState
+}) {
   const verb = bayActionLabel(state.action).toLowerCase()
-  if (state.status === "pending") return `${verb}…`
-  if (state.status === "ok") return `✓ ${verb}`
-  return `✗ ${verb} failed${state.msg ? `: ${state.msg}` : ""}`
+  if (state.status === "pending") {
+    return <span>{`${verb}…`}</span>
+  }
+  if (state.status === "ok") {
+    return (
+      <span className="inline-flex items-center gap-1">
+        <Check
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+        />
+        <span>{verb}</span>
+      </span>
+    )
+  }
+  return (
+    <span className="inline-flex items-center gap-1">
+      <X aria-hidden="true" className="size-3.5 shrink-0" />
+      <span>{`${verb} failed${state.msg ? `: ${state.msg}` : ""}`}</span>
+    </span>
+  )
 }
 
 const JOB_ACTION_HELP: Partial<Record<BayAction, string>> =
@@ -238,6 +261,7 @@ export function RipCard({
               <Button
                 key={bayAction}
                 appearance="outline"
+                iconStart={bayActionIcon(bayAction)}
                 intent={
                   bayAction === "cancel"
                     ? "danger"
@@ -321,12 +345,18 @@ export function RipCard({
           <span>Keep trying enabled</span>
         )}
         {action && action.status !== "fail" && (
-          <span>{actionText(action)}</span>
+          <ActionFeedback state={action} />
         )}
         {rip.logfile && (
           <Button
             appearance="ghost"
             className="relative z-10 ml-auto @max-md/bay:hidden"
+            iconStart={
+              <FileText
+                aria-hidden="true"
+                className="size-4"
+              />
+            }
             intent="neutral"
             onClick={() => onShowLog(rip)}
             size="sm"
@@ -344,7 +374,7 @@ export function RipCard({
       )}
       {action?.status === "fail" && (
         <div className="mt-2 rounded-lg border border-intent-danger-border bg-intent-danger-surface px-2 py-1 text-sm text-intent-danger-content">
-          {actionText(action)}
+          <ActionFeedback state={action} />
         </div>
       )}
 

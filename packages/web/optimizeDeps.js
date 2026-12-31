@@ -47,6 +47,7 @@ export const optimizeDepsInclude = [
   // From Vitest itself rather than app source, but a top-level entry in
   // `_metadata.json` all the same.
   "expect-type",
+  "lucide-react",
   "react",
   "react-dom",
   "react-dom/client",

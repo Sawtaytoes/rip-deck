@@ -9,6 +9,19 @@ import {
   KEY_DATABASE_RESET_INSTRUCTION,
   KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION,
 } from "@rip-deck/contracts"
+import {
+  AlertTriangle,
+  ArrowDownToLine,
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  Circle,
+  Disc3,
+  Eject,
+  Play,
+  Power,
+  XCircle,
+} from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useLocation, useParams } from "react-router"
 import { readFixtureName } from "../fixture"
@@ -18,6 +31,44 @@ import { useRipDeckState } from "../hooks/useRipDeckState"
 import { useTrayCommand } from "../hooks/useTrayCommand"
 import { kioskBaySummary } from "../kioskFormat"
 import type { BayView } from "../types"
+
+function kioskIntentIcon(intent: string, isEmpty = false) {
+  if (isEmpty) {
+    return (
+      <Circle
+        aria-hidden="true"
+        className="size-4 shrink-0"
+      />
+    )
+  }
+  if (intent === "success") {
+    return (
+      <CheckCircle2
+        aria-hidden="true"
+        className="size-4 shrink-0"
+      />
+    )
+  }
+  if (intent === "warning") {
+    return (
+      <AlertTriangle
+        aria-hidden="true"
+        className="size-4 shrink-0"
+      />
+    )
+  }
+  if (intent === "danger") {
+    return (
+      <XCircle
+        aria-hidden="true"
+        className="size-4 shrink-0"
+      />
+    )
+  }
+  return (
+    <Disc3 aria-hidden="true" className="size-4 shrink-0" />
+  )
+}
 
 const bayPath = (bay: BayView) =>
   `/kiosk/bays/${encodeURIComponent(bay.drive_id)}`
@@ -312,6 +363,12 @@ export const Kiosk = () => {
           <p>This bay is no longer available.</p>
           <ButtonLink
             href={`/kiosk${search}`}
+            iconStart={
+              <ArrowLeft
+                aria-hidden="true"
+                className="size-4"
+              />
+            }
             data-castkit-target="kiosk-back"
           >
             Back
@@ -338,6 +395,10 @@ export const Kiosk = () => {
             </h1>
             <Badge
               className="rip-kiosk-outcome"
+              icon={kioskIntentIcon(
+                summary.intent,
+                summary.isEmpty,
+              )}
               intent={summary.intent}
               appearance="soft"
             >
@@ -397,6 +458,12 @@ export const Kiosk = () => {
           >
             <Button
               size="lg"
+              iconStart={
+                <Eject
+                  aria-hidden="true"
+                  className="size-5"
+                />
+              }
               isDisabled={
                 isReadOnly ||
                 isPending ||
@@ -414,6 +481,12 @@ export const Kiosk = () => {
             </Button>
             <Button
               size="lg"
+              iconStart={
+                <ArrowDownToLine
+                  aria-hidden="true"
+                  className="size-5"
+                />
+              }
               isDisabled={
                 isReadOnly ||
                 isPending ||
@@ -431,6 +504,12 @@ export const Kiosk = () => {
             </Button>
             <Button
               size="lg"
+              iconStart={
+                <Check
+                  aria-hidden="true"
+                  className="size-5"
+                />
+              }
               isDisabled={
                 isReadOnly ||
                 isPending ||
@@ -451,6 +530,12 @@ export const Kiosk = () => {
             {isCancelOffered && (
               <Button
                 size="lg"
+                iconStart={
+                  <XCircle
+                    aria-hidden="true"
+                    className="size-5"
+                  />
+                }
                 intent="danger"
                 isDisabled={isReadOnly || isPending}
                 data-castkit-target={`cancel:${targetIdentity}`}
@@ -470,6 +555,12 @@ export const Kiosk = () => {
             <ButtonLink
               className="rip-kiosk-back"
               href={`/kiosk${search}`}
+              iconStart={
+                <ArrowLeft
+                  aria-hidden="true"
+                  className="size-5"
+                />
+              }
               size="lg"
               data-castkit-target="kiosk-back"
             >
@@ -513,6 +604,12 @@ export const Kiosk = () => {
           <p>Active bays will appear here automatically.</p>
           <Button
             size="lg"
+            iconStart={
+              <Power
+                aria-hidden="true"
+                className="size-5"
+              />
+            }
             intent="danger"
             isDisabled={
               isReadOnly ||
@@ -577,8 +674,14 @@ export const Kiosk = () => {
                     <strong className="rip-kiosk-title">
                       {row.title}
                     </strong>
-                    <span className="rip-kiosk-meta">
-                      {row.meta}
+                    <span className="rip-kiosk-meta inline-flex items-center gap-1.5">
+                      {kioskIntentIcon(
+                        row.intent,
+                        row.isEmpty,
+                      )}
+                      <span className="truncate">
+                        {row.meta}
+                      </span>
                     </span>
                   </span>
                   <strong className="rip-kiosk-percent">
@@ -620,6 +723,9 @@ export const Kiosk = () => {
         <div className="rip-kiosk-cancel-actions">
           <Button
             size="lg"
+            iconStart={
+              <Play aria-hidden="true" className="size-5" />
+            }
             data-castkit-target={`keep-ripping:${cancelTarget?.identity ?? "none"}`}
             onClick={() => setCancelTarget(null)}
           >
@@ -627,6 +733,12 @@ export const Kiosk = () => {
           </Button>
           <Button
             size="lg"
+            iconStart={
+              <XCircle
+                aria-hidden="true"
+                className="size-5"
+              />
+            }
             intent="danger"
             isDisabled={!canConfirmCancel}
             data-castkit-target={`confirm-cancel:${cancelTarget?.identity ?? "none"}`}

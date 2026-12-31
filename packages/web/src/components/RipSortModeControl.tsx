@@ -1,15 +1,35 @@
 import type { SegmentedItem } from "@charcuterie/ui"
 import { SegmentedControl } from "@charcuterie/ui"
+import { Clock, Hash } from "lucide-react"
 
 import type { RipSortMode } from "../ripSort"
 
 const GROUP_LABEL = "order"
 
 const SORT_MODES: readonly SegmentedItem[] = [
-  { value: "bay", label: "bay number" },
+  {
+    value: "bay",
+    label: (
+      <span className="inline-flex items-center gap-1">
+        <Hash
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+        />
+        <span>bay number</span>
+      </span>
+    ),
+  },
   {
     value: "finishing-soonest",
-    label: "finishing soonest",
+    label: (
+      <span className="inline-flex items-center gap-1">
+        <Clock
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+        />
+        <span>finishing soonest</span>
+      </span>
+    ),
   },
 ]
 

@@ -36,7 +36,7 @@ describe("ClearLoadedButton", () => {
 
     await userEvent.click(
       screen.getByRole("button", {
-        name: "🗑 Mark as taken out",
+        name: "Mark as taken out",
       }),
     )
 
@@ -71,7 +71,7 @@ describe("ClearLoadedButton", () => {
 
     await userEvent.click(
       screen.getByRole("button", {
-        name: "🗑 Mark as taken out",
+        name: "Mark as taken out",
       }),
     )
 
@@ -98,7 +98,7 @@ describe("ClearLoadedButton", () => {
 
     await userEvent.click(
       screen.getByRole("button", {
-        name: "🗑 Mark as taken out",
+        name: "Mark as taken out",
       }),
     )
 

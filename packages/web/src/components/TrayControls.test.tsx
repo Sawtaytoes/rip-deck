@@ -32,7 +32,7 @@ describe("TrayControls", () => {
     )
 
     for (const [name, command] of [
-      ["⏏ Open trays", "open_trays"],
+      ["Open trays", "open_trays"],
       ["Close trays", "close_trays"],
       ["Tower off", "power_off"],
     ] as const) {
