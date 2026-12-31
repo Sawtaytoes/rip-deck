@@ -1,4 +1,5 @@
 import { Alert, Button, Field } from "@charcuterie/ui"
+import { PencilLine, Save, Trash2, X } from "lucide-react"
 import { useState } from "react"
 
 import { useLeftovers } from "../hooks/useLeftovers"
@@ -257,6 +258,12 @@ function LeftoverRow({
         <div className="flex shrink-0 gap-2">
           <Button
             appearance="outline"
+            iconStart={
+              <PencilLine
+                aria-hidden="true"
+                className="size-4"
+              />
+            }
             intent="neutral"
             // ⚠️ `is_locked` disables BOTH verbs, not just
             // Delete. Renaming a folder a `makemkvcon` is
@@ -273,6 +280,12 @@ function LeftoverRow({
 
           <Button
             appearance="outline"
+            iconStart={
+              <Trash2
+                aria-hidden="true"
+                className="size-4"
+              />
+            }
             intent={
               leftover.is_safe_to_delete
                 ? "neutral"
@@ -380,6 +393,9 @@ function RenameForm({
       <div className="flex justify-end gap-2">
         <Button
           appearance="ghost"
+          iconStart={
+            <X aria-hidden="true" className="size-4" />
+          }
           intent="neutral"
           isDisabled={isPending}
           onClick={onCancel}
@@ -391,6 +407,9 @@ function RenameForm({
 
         <Button
           appearance="solid"
+          iconStart={
+            <Save aria-hidden="true" className="size-4" />
+          }
           intent="accent"
           isDisabled={isPending || draft.trim() === ""}
           size="sm"

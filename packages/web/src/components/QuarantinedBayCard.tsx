@@ -10,6 +10,7 @@ import { bayActionLabel } from "../format"
 import type { BayActionState } from "../hooks/useBayActions"
 import { useTrayCommand } from "../hooks/useTrayCommand"
 import type { BayAction, BayView } from "../types"
+import { bayActionIcon } from "./bayActionIcon"
 import { TrayToggle } from "./TrayToggle"
 
 /**
@@ -109,6 +110,7 @@ export function QuarantinedBayCard({
             <Button
               key={bayAction}
               appearance="outline"
+              iconStart={bayActionIcon(bayAction)}
               intent="neutral"
               isDisabled={action?.status === "pending"}
               onClick={() => {

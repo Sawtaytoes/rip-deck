@@ -1,4 +1,5 @@
 import { Button } from "@charcuterie/ui"
+import { Play, RotateCw } from "lucide-react"
 import { useState } from "react"
 
 import {
@@ -12,6 +13,7 @@ import { bayActionLabel, heldDetailLines } from "../format"
 import type { BayActionState } from "../hooks/useBayActions"
 import { useTrayCommand } from "../hooks/useTrayCommand"
 import type { BayAction, BayView } from "../types"
+import { bayActionIcon } from "./bayActionIcon"
 import { TrayToggle } from "./TrayToggle"
 
 /**
@@ -170,6 +172,7 @@ export function HeldBayCard({
             <Button
               key={bayAction}
               appearance="outline"
+              iconStart={bayActionIcon(bayAction)}
               intent="warning"
               isDisabled={isBusy}
               onClick={() => {
@@ -250,6 +253,19 @@ export function HeldBayCard({
           />
           <Button
             appearance="solid"
+            iconStart={
+              trimmedName === "" ? (
+                <RotateCw
+                  aria-hidden="true"
+                  className="size-4"
+                />
+              ) : (
+                <Play
+                  aria-hidden="true"
+                  className="size-4"
+                />
+              )
+            }
             intent="warning"
             isDisabled={isRipPending}
             size="sm"

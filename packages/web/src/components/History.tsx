@@ -1,4 +1,9 @@
 import { Alert, Button, EmptyState } from "@charcuterie/ui"
+import {
+  ChevronLeft,
+  ChevronRight,
+  History as HistoryIcon,
+} from "lucide-react"
 import { useState } from "react"
 
 import { historyTitle } from "../historyFormat"
@@ -149,6 +154,12 @@ export function History() {
               ? "No rips match"
               : "No rips in the history"
           }
+          icon={
+            <HistoryIcon
+              aria-hidden="true"
+              className="size-6"
+            />
+          }
         />
       )}
 
@@ -189,6 +200,12 @@ export function History() {
             >
               <Button
                 appearance="outline"
+                iconStart={
+                  <ChevronLeft
+                    aria-hidden="true"
+                    className="size-4"
+                  />
+                }
                 isDisabled={!hasPrevious}
                 onClick={() => {
                   setOffset(
@@ -209,6 +226,12 @@ export function History() {
 
               <Button
                 appearance="outline"
+                iconEnd={
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="size-4"
+                  />
+                }
                 isDisabled={!hasNext}
                 onClick={() => {
                   setOffset(offset + HISTORY_PAGE_SIZE)

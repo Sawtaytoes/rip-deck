@@ -9,6 +9,15 @@ import {
   KEY_DATABASE_RESET_INSTRUCTION,
   KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION,
 } from "@rip-deck/contracts"
+import {
+  ArrowDownToLine,
+  ArrowLeft,
+  Check,
+  Eject,
+  Play,
+  Power,
+  XCircle,
+} from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useLocation, useParams } from "react-router"
 import { readFixtureName } from "../fixture"
@@ -312,6 +321,12 @@ export const Kiosk = () => {
           <p>This bay is no longer available.</p>
           <ButtonLink
             href={`/kiosk${search}`}
+            iconStart={
+              <ArrowLeft
+                aria-hidden="true"
+                className="size-4"
+              />
+            }
             data-castkit-target="kiosk-back"
           >
             Back
@@ -397,6 +412,12 @@ export const Kiosk = () => {
           >
             <Button
               size="lg"
+              iconStart={
+                <Eject
+                  aria-hidden="true"
+                  className="size-5"
+                />
+              }
               isDisabled={
                 isReadOnly ||
                 isPending ||
@@ -414,6 +435,12 @@ export const Kiosk = () => {
             </Button>
             <Button
               size="lg"
+              iconStart={
+                <ArrowDownToLine
+                  aria-hidden="true"
+                  className="size-5"
+                />
+              }
               isDisabled={
                 isReadOnly ||
                 isPending ||
@@ -431,6 +458,12 @@ export const Kiosk = () => {
             </Button>
             <Button
               size="lg"
+              iconStart={
+                <Check
+                  aria-hidden="true"
+                  className="size-5"
+                />
+              }
               isDisabled={
                 isReadOnly ||
                 isPending ||
@@ -451,6 +484,12 @@ export const Kiosk = () => {
             {isCancelOffered && (
               <Button
                 size="lg"
+                iconStart={
+                  <XCircle
+                    aria-hidden="true"
+                    className="size-5"
+                  />
+                }
                 intent="danger"
                 isDisabled={isReadOnly || isPending}
                 data-castkit-target={`cancel:${targetIdentity}`}
@@ -470,6 +509,12 @@ export const Kiosk = () => {
             <ButtonLink
               className="rip-kiosk-back"
               href={`/kiosk${search}`}
+              iconStart={
+                <ArrowLeft
+                  aria-hidden="true"
+                  className="size-5"
+                />
+              }
               size="lg"
               data-castkit-target="kiosk-back"
             >
@@ -513,6 +558,12 @@ export const Kiosk = () => {
           <p>Active bays will appear here automatically.</p>
           <Button
             size="lg"
+            iconStart={
+              <Power
+                aria-hidden="true"
+                className="size-5"
+              />
+            }
             intent="danger"
             isDisabled={
               isReadOnly ||
@@ -620,6 +671,9 @@ export const Kiosk = () => {
         <div className="rip-kiosk-cancel-actions">
           <Button
             size="lg"
+            iconStart={
+              <Play aria-hidden="true" className="size-5" />
+            }
             data-castkit-target={`keep-ripping:${cancelTarget?.identity ?? "none"}`}
             onClick={() => setCancelTarget(null)}
           >
@@ -627,6 +681,12 @@ export const Kiosk = () => {
           </Button>
           <Button
             size="lg"
+            iconStart={
+              <XCircle
+                aria-hidden="true"
+                className="size-5"
+              />
+            }
             intent="danger"
             isDisabled={!canConfirmCancel}
             data-castkit-target={`confirm-cancel:${cancelTarget?.identity ?? "none"}`}

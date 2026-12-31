@@ -5,6 +5,7 @@ import {
   SearchInput,
   SegmentedControl,
 } from "@charcuterie/ui"
+import { RotateCcw, X } from "lucide-react"
 
 import {
   toDayEndMs,
@@ -60,17 +61,7 @@ import type { HistoryFilters } from "../types"
  */
 
 const ClearIcon = () => (
-  <svg
-    aria-hidden="true"
-    className="size-4"
-    fill="none"
-    stroke="currentColor"
-    strokeLinecap="round"
-    strokeWidth={2}
-    viewBox="0 0 24 24"
-  >
-    <path d="M6 6l12 12M18 6 6 18" />
-  </svg>
+  <X aria-hidden="true" className="size-4" />
 )
 
 /** Local midnight as `YYYY-MM-DD`, for the picker's own value. */
@@ -200,7 +191,16 @@ export function HistoryControls({
           one appears — the same argument `LeftoverRips` makes for
           hiding an empty panel. */}
         {isFiltered && (
-          <Button appearance="outline" onClick={onClear}>
+          <Button
+            appearance="outline"
+            iconStart={
+              <RotateCcw
+                aria-hidden="true"
+                className="size-4"
+              />
+            }
+            onClick={onClear}
+          >
             Clear filters
           </Button>
         )}

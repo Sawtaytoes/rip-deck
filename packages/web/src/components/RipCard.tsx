@@ -5,6 +5,7 @@ import {
   type ProgressCardLayout,
   Tooltip,
 } from "@charcuterie/ui"
+import { FileText } from "lucide-react"
 
 import {
   bareDriveModel,
@@ -31,6 +32,7 @@ import {
 import type { BayActionState } from "../hooks/useBayActions"
 import { useTrayCommand } from "../hooks/useTrayCommand"
 import type { BayAction, BayView, Rip } from "../types"
+import { bayActionIcon } from "./bayActionIcon"
 import { DiscKindLogo } from "./DiscKindLogo"
 import { TrayToggle } from "./TrayToggle"
 import { VerdictBadge } from "./VerdictBadge"
@@ -238,6 +240,7 @@ export function RipCard({
               <Button
                 key={bayAction}
                 appearance="outline"
+                iconStart={bayActionIcon(bayAction)}
                 intent={
                   bayAction === "cancel"
                     ? "danger"
@@ -327,6 +330,12 @@ export function RipCard({
           <Button
             appearance="ghost"
             className="relative z-10 ml-auto @max-md/bay:hidden"
+            iconStart={
+              <FileText
+                aria-hidden="true"
+                className="size-4"
+              />
+            }
             intent="neutral"
             onClick={() => onShowLog(rip)}
             size="sm"
