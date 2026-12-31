@@ -569,7 +569,7 @@ describe("RipCard", () => {
       name: "Open tray",
     })
 
-    expect(toggle).toHaveTextContent("⏏")
+    expect(toggle.querySelector("svg")).not.toBeNull()
 
     await userEvent.click(toggle)
 

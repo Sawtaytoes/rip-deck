@@ -1,4 +1,5 @@
 import { Button } from "@charcuterie/ui"
+import { ArrowDownToLine, Eject, Power } from "lucide-react"
 
 import { useTrayCommand } from "../hooks/useTrayCommand"
 
@@ -91,10 +92,13 @@ export function TrayControls() {
   ]
 
   return (
-    <div className="flex max-w-sm flex-col items-start gap-1.5">
+    <div className="flex max-w-md flex-col items-start gap-1.5">
       <div className="flex flex-wrap items-center gap-1.5">
         <Button
           appearance="outline"
+          iconStart={
+            <Eject aria-hidden="true" className="size-4" />
+          }
           intent="neutral"
           isDisabled={isBulkPending}
           onClick={() => {
@@ -102,11 +106,17 @@ export function TrayControls() {
           }}
           size="sm"
         >
-          ⏏ {isBulkPending ? "Working…" : "Open trays"}
+          {isBulkPending ? "Working…" : "Open trays"}
         </Button>
 
         <Button
           appearance="outline"
+          iconStart={
+            <ArrowDownToLine
+              aria-hidden="true"
+              className="size-4"
+            />
+          }
           intent="neutral"
           isDisabled={isBulkPending}
           onClick={() => {
@@ -123,6 +133,9 @@ export function TrayControls() {
         <Button
           appearance="outline"
           className="ml-1.5"
+          iconStart={
+            <Power aria-hidden="true" className="size-4" />
+          }
           intent="danger"
           isDisabled={isBulkPending}
           onClick={() => {

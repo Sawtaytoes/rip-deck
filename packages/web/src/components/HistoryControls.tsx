@@ -5,6 +5,13 @@ import {
   SearchInput,
   SegmentedControl,
 } from "@charcuterie/ui"
+import {
+  AlertCircle,
+  CheckCircle2,
+  List,
+  RotateCcw,
+  X,
+} from "lucide-react"
 
 import {
   toDayEndMs,
@@ -60,17 +67,7 @@ import type { HistoryFilters } from "../types"
  */
 
 const ClearIcon = () => (
-  <svg
-    aria-hidden="true"
-    className="size-4"
-    fill="none"
-    stroke="currentColor"
-    strokeLinecap="round"
-    strokeWidth={2}
-    viewBox="0 0 24 24"
-  >
-    <path d="M6 6l12 12M18 6 6 18" />
-  </svg>
+  <X aria-hidden="true" className="size-4" />
 )
 
 /** Local midnight as `YYYY-MM-DD`, for the picker's own value. */
@@ -90,12 +87,45 @@ const toIsoDay = (
 const DATE_LABEL = "Finished between"
 
 const OUTCOME_ITEMS = [
-  { label: "All", value: "all" },
-  { label: "Finished", value: "completed" },
+  {
+    label: (
+      <span className="inline-flex items-center gap-1.5">
+        <List
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+        />
+        <span>All</span>
+      </span>
+    ),
+    value: "all",
+  },
+  {
+    label: (
+      <span className="inline-flex items-center gap-1.5">
+        <CheckCircle2
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+        />
+        <span>Finished</span>
+      </span>
+    ),
+    value: "completed",
+  },
   // "Not finished" covers `needs_attention` as well as `failed`,
   // which is the daemon's own rule: a bay flagged for a human is
   // not a rip that worked. See `historyEndpoint.isSuccessful`.
-  { label: "Not finished", value: "failed" },
+  {
+    label: (
+      <span className="inline-flex items-center gap-1.5">
+        <AlertCircle
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+        />
+        <span>Not finished</span>
+      </span>
+    ),
+    value: "failed",
+  },
 ] as const
 
 export function HistoryControls({
@@ -200,7 +230,16 @@ export function HistoryControls({
           one appears — the same argument `LeftoverRips` makes for
           hiding an empty panel. */}
         {isFiltered && (
-          <Button appearance="outline" onClick={onClear}>
+          <Button
+            appearance="outline"
+            iconStart={
+              <RotateCcw
+                aria-hidden="true"
+                className="size-4"
+              />
+            }
+            onClick={onClear}
+          >
             Clear filters
           </Button>
         )}

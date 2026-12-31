@@ -1,4 +1,5 @@
 import { Button } from "@charcuterie/ui"
+import { Trash2 } from "lucide-react"
 
 import { useTrayCommand } from "../hooks/useTrayCommand"
 
@@ -69,6 +70,9 @@ export function ClearLoadedButton() {
     <div className="flex flex-col items-end gap-1">
       <Button
         appearance="outline"
+        iconStart={
+          <Trash2 aria-hidden="true" className="size-4" />
+        }
         intent="neutral"
         isDisabled={isBulkPending}
         onClick={() => {
@@ -76,7 +80,6 @@ export function ClearLoadedButton() {
         }}
         size="sm"
       >
-        🗑{" "}
         {isBulkPending ? "Clearing…" : "Mark as taken out"}
       </Button>
 

@@ -1,5 +1,6 @@
 import { IconButton } from "@charcuterie/ui"
 import type { IntentName } from "@charcuterie/ui/tokens"
+import { Eject } from "lucide-react"
 
 import {
   bayActionLabel,
@@ -85,7 +86,7 @@ export function TrayToggle({
       size="sm"
       title={label}
     >
-      ⏏
+      <Eject aria-hidden="true" className="size-4" />
     </IconButton>
   )
 }

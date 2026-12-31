@@ -1,12 +1,21 @@
 import { Nav, type NavItem } from "@charcuterie/ui"
+import { Disc3, History, Menu } from "lucide-react"
 import type { ReactNode } from "react"
 import { useLocation } from "react-router"
 
 import { SchemeSwitcher } from "./SchemeSwitcher"
 
 const navigationItems: readonly NavItem[] = [
-  { href: "/", label: "Deck" },
-  { href: "/history", label: "History" },
+  {
+    href: "/",
+    icon: <Disc3 aria-hidden="true" className="size-4" />,
+    label: "Deck",
+  },
+  {
+    href: "/history",
+    icon: <History aria-hidden="true" className="size-4" />,
+    label: "History",
+  },
 ]
 
 /**
@@ -47,6 +56,9 @@ export function AppHeader({
           items={navigationItems}
           layout="bar"
           menuAlign="end"
+          menuIcon={
+            <Menu aria-hidden="true" className="size-4" />
+          }
         />
 
         <SchemeSwitcher />
