@@ -654,10 +654,6 @@ export const Kiosk = () => {
                   key={bay.drive_id}
                   href={`${bayPath(bay)}${search}`}
                   appearance="soft"
-                  iconStart={kioskIntentIcon(
-                    row.intent,
-                    row.isEmpty,
-                  )}
                   intent={row.intent}
                   className="rip-kiosk-row"
                   data-empty={
@@ -678,8 +674,14 @@ export const Kiosk = () => {
                     <strong className="rip-kiosk-title">
                       {row.title}
                     </strong>
-                    <span className="rip-kiosk-meta">
-                      {row.meta}
+                    <span className="rip-kiosk-meta inline-flex items-center gap-1.5">
+                      {kioskIntentIcon(
+                        row.intent,
+                        row.isEmpty,
+                      )}
+                      <span className="truncate">
+                        {row.meta}
+                      </span>
                     </span>
                   </span>
                   <strong className="rip-kiosk-percent">
