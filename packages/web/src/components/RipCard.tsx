@@ -5,7 +5,7 @@ import {
   type ProgressCardLayout,
   Tooltip,
 } from "@charcuterie/ui"
-import { FileText } from "lucide-react"
+import { Check, FileText, X } from "lucide-react"
 
 import {
   bareDriveModel,
@@ -39,11 +39,32 @@ import { VerdictBadge } from "./VerdictBadge"
 
 export type RipCardLayout = ProgressCardLayout
 
-function actionText(state: BayActionState): string {
+function ActionFeedback({
+  state,
+}: {
+  state: BayActionState
+}) {
   const verb = bayActionLabel(state.action).toLowerCase()
-  if (state.status === "pending") return `${verb}…`
-  if (state.status === "ok") return `✓ ${verb}`
-  return `✗ ${verb} failed${state.msg ? `: ${state.msg}` : ""}`
+  if (state.status === "pending") {
+    return <span>{`${verb}…`}</span>
+  }
+  if (state.status === "ok") {
+    return (
+      <span className="inline-flex items-center gap-1">
+        <Check
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+        />
+        <span>{verb}</span>
+      </span>
+    )
+  }
+  return (
+    <span className="inline-flex items-center gap-1">
+      <X aria-hidden="true" className="size-3.5 shrink-0" />
+      <span>{`${verb} failed${state.msg ? `: ${state.msg}` : ""}`}</span>
+    </span>
+  )
 }
 
 const JOB_ACTION_HELP: Partial<Record<BayAction, string>> =
@@ -324,7 +345,7 @@ export function RipCard({
           <span>Keep trying enabled</span>
         )}
         {action && action.status !== "fail" && (
-          <span>{actionText(action)}</span>
+          <ActionFeedback state={action} />
         )}
         {rip.logfile && (
           <Button
@@ -353,7 +374,7 @@ export function RipCard({
       )}
       {action?.status === "fail" && (
         <div className="mt-2 rounded-lg border border-intent-danger-border bg-intent-danger-surface px-2 py-1 text-sm text-intent-danger-content">
-          {actionText(action)}
+          <ActionFeedback state={action} />
         </div>
       )}
 

@@ -10,9 +10,13 @@ import {
   KEY_FIRST_KEY_DATABASE_RESET_INSTRUCTION,
 } from "@rip-deck/contracts"
 import {
+  AlertTriangle,
   ArrowDownToLine,
   ArrowLeft,
   Check,
+  CheckCircle2,
+  Circle,
+  Disc3,
   Eject,
   Play,
   Power,
@@ -27,6 +31,44 @@ import { useRipDeckState } from "../hooks/useRipDeckState"
 import { useTrayCommand } from "../hooks/useTrayCommand"
 import { kioskBaySummary } from "../kioskFormat"
 import type { BayView } from "../types"
+
+function kioskIntentIcon(intent: string, isEmpty = false) {
+  if (isEmpty) {
+    return (
+      <Circle
+        aria-hidden="true"
+        className="size-4 shrink-0"
+      />
+    )
+  }
+  if (intent === "success") {
+    return (
+      <CheckCircle2
+        aria-hidden="true"
+        className="size-4 shrink-0"
+      />
+    )
+  }
+  if (intent === "warning") {
+    return (
+      <AlertTriangle
+        aria-hidden="true"
+        className="size-4 shrink-0"
+      />
+    )
+  }
+  if (intent === "danger") {
+    return (
+      <XCircle
+        aria-hidden="true"
+        className="size-4 shrink-0"
+      />
+    )
+  }
+  return (
+    <Disc3 aria-hidden="true" className="size-4 shrink-0" />
+  )
+}
 
 const bayPath = (bay: BayView) =>
   `/kiosk/bays/${encodeURIComponent(bay.drive_id)}`
@@ -353,6 +395,10 @@ export const Kiosk = () => {
             </h1>
             <Badge
               className="rip-kiosk-outcome"
+              icon={kioskIntentIcon(
+                summary.intent,
+                summary.isEmpty,
+              )}
               intent={summary.intent}
               appearance="soft"
             >
@@ -608,6 +654,10 @@ export const Kiosk = () => {
                   key={bay.drive_id}
                   href={`${bayPath(bay)}${search}`}
                   appearance="soft"
+                  iconStart={kioskIntentIcon(
+                    row.intent,
+                    row.isEmpty,
+                  )}
                   intent={row.intent}
                   className="rip-kiosk-row"
                   data-empty={

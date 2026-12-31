@@ -1,4 +1,5 @@
 import { Button } from "@charcuterie/ui"
+import { AlertTriangle, Check, X } from "lucide-react"
 
 import {
   bareDriveModel,
@@ -76,8 +77,12 @@ export function QuarantinedBayCard({
           <span className="shrink-0 rounded-md bg-surface-sunken px-1.5 py-0.5 text-sm font-normal tabular-nums text-content-muted">
             {bay.bay ?? "?"}
           </span>
-          <span className="min-w-0 break-words">
-            ⚠ {model} · out of service
+          <span className="inline-flex min-w-0 items-center gap-1.5 break-words">
+            <AlertTriangle
+              aria-hidden="true"
+              className="size-4 shrink-0"
+            />
+            <span>{model} · out of service</span>
           </span>
         </span>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -95,15 +100,25 @@ export function QuarantinedBayCard({
           )}
           {action && action.status !== "fail" && (
             <span
-              className={`text-sm ${
+              className={`inline-flex items-center gap-1 text-sm ${
                 action.status === "ok"
                   ? "text-intent-success-content"
                   : "text-content-secondary"
               }`}
             >
-              {action.status === "pending"
-                ? `${bayActionLabel(action.action).toLowerCase()}…`
-                : `✓ ${bayActionLabel(action.action).toLowerCase()}`}
+              {action.status === "ok" && (
+                <Check
+                  aria-hidden="true"
+                  className="size-3.5 shrink-0"
+                />
+              )}
+              <span>
+                {action.status === "pending"
+                  ? `${bayActionLabel(action.action).toLowerCase()}…`
+                  : bayActionLabel(
+                      action.action,
+                    ).toLowerCase()}
+              </span>
             </span>
           )}
           {actions.map((bayAction) => (
@@ -151,9 +166,15 @@ export function QuarantinedBayCard({
       {/* A refusal is a sentence, not a chip. In the header row
           it either truncated or pushed the buttons off. */}
       {action?.status === "fail" && (
-        <div className="mt-1.5 rounded-md border border-intent-danger-border bg-intent-danger-surface px-2 py-1 text-sm text-intent-danger-content">
-          ✗ {bayActionLabel(action.action).toLowerCase()}{" "}
-          failed{action.msg ? `: ${action.msg}` : ""}
+        <div className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-intent-danger-border bg-intent-danger-surface px-2 py-1 text-sm text-intent-danger-content">
+          <X
+            aria-hidden="true"
+            className="size-3.5 shrink-0"
+          />
+          <span>
+            {bayActionLabel(action.action).toLowerCase()}{" "}
+            failed{action.msg ? `: ${action.msg}` : ""}
+          </span>
         </div>
       )}
     </div>

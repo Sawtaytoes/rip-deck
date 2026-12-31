@@ -1,5 +1,11 @@
 import { Button } from "@charcuterie/ui"
-import { Play, RotateCw } from "lucide-react"
+import {
+  Check,
+  Pause,
+  Play,
+  RotateCw,
+  X,
+} from "lucide-react"
 import { useState } from "react"
 
 import {
@@ -150,8 +156,14 @@ export function HeldBayCard({
           <span className="shrink-0 rounded-md border border-intent-warning-border bg-surface-raised px-1.5 py-0.5 text-sm font-normal tabular-nums text-intent-warning-content">
             {bay.bay ?? "?"}
           </span>
-          <span className="min-w-0 break-words">
-            ⏸ {bay.state.title ?? model} · held — not ripped
+          <span className="inline-flex min-w-0 items-center gap-1.5 break-words">
+            <Pause
+              aria-hidden="true"
+              className="size-4 shrink-0"
+            />
+            <span>
+              {bay.state.title ?? model} · held — not ripped
+            </span>
           </span>
         </span>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -296,7 +308,7 @@ export function HeldBayCard({
 
       {action && (
         <div
-          className={`mt-1.5 text-sm ${
+          className={`mt-1.5 inline-flex items-center gap-1 text-sm ${
             action.status === "fail"
               ? "text-intent-danger-content"
               : action.status === "ok"
@@ -304,11 +316,27 @@ export function HeldBayCard({
                 : "text-content-secondary"
           }`}
         >
-          {action.status === "pending"
-            ? `${bayActionLabel(action.action).toLowerCase()}…`
-            : action.status === "ok"
-              ? `✓ ${bayActionLabel(action.action).toLowerCase()}`
-              : `✗ ${action.msg ?? "failed"}`}
+          {action.status === "ok" && (
+            <Check
+              aria-hidden="true"
+              className="size-3.5 shrink-0"
+            />
+          )}
+          {action.status === "fail" && (
+            <X
+              aria-hidden="true"
+              className="size-3.5 shrink-0"
+            />
+          )}
+          <span>
+            {action.status === "pending"
+              ? `${bayActionLabel(action.action).toLowerCase()}…`
+              : action.status === "ok"
+                ? bayActionLabel(
+                    action.action,
+                  ).toLowerCase()
+                : (action.msg ?? "failed")}
+          </span>
         </div>
       )}
     </div>

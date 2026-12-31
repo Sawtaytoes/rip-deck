@@ -5,7 +5,13 @@ import {
   SearchInput,
   SegmentedControl,
 } from "@charcuterie/ui"
-import { RotateCcw, X } from "lucide-react"
+import {
+  AlertCircle,
+  CheckCircle2,
+  List,
+  RotateCcw,
+  X,
+} from "lucide-react"
 
 import {
   toDayEndMs,
@@ -81,12 +87,45 @@ const toIsoDay = (
 const DATE_LABEL = "Finished between"
 
 const OUTCOME_ITEMS = [
-  { label: "All", value: "all" },
-  { label: "Finished", value: "completed" },
+  {
+    label: (
+      <span className="inline-flex items-center gap-1.5">
+        <List
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+        />
+        <span>All</span>
+      </span>
+    ),
+    value: "all",
+  },
+  {
+    label: (
+      <span className="inline-flex items-center gap-1.5">
+        <CheckCircle2
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+        />
+        <span>Finished</span>
+      </span>
+    ),
+    value: "completed",
+  },
   // "Not finished" covers `needs_attention` as well as `failed`,
   // which is the daemon's own rule: a bay flagged for a human is
   // not a rip that worked. See `historyEndpoint.isSuccessful`.
-  { label: "Not finished", value: "failed" },
+  {
+    label: (
+      <span className="inline-flex items-center gap-1.5">
+        <AlertCircle
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+        />
+        <span>Not finished</span>
+      </span>
+    ),
+    value: "failed",
+  },
 ] as const
 
 export function HistoryControls({

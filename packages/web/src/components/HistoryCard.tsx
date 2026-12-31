@@ -80,7 +80,7 @@ export function HistoryCard({
       surface="raised"
     >
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-44 flex-1">
           {/* `items-start` and a wrapping title, NOT `truncate`.
               The disc name is the one field somebody came to this
               page to read, and in the Narrow View a truncated

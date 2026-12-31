@@ -1,4 +1,5 @@
 import { Alert } from "@charcuterie/ui"
+import { Disc3 } from "lucide-react"
 import type { ReactNode } from "react"
 
 import type { LoadedDiscsView } from "../types"
@@ -79,7 +80,15 @@ export function LoadedDiscsBanner({
       actions={actions}
       className="mb-2.5"
       details={named}
-      heading={`💿 ${loaded.message}`}
+      heading={
+        <span className="inline-flex items-center gap-1.5">
+          <Disc3
+            aria-hidden="true"
+            className="size-4 shrink-0"
+          />
+          <span>{loaded.message}</span>
+        </span>
+      }
       intent="info"
       label="Discs still in the tower"
     />

@@ -1,5 +1,13 @@
 import { Alert, Button, Field } from "@charcuterie/ui"
-import { PencilLine, Save, Trash2, X } from "lucide-react"
+import {
+  Clock,
+  Copy,
+  Disc3,
+  PencilLine,
+  Save,
+  Trash2,
+  X,
+} from "lucide-react"
 import { useState } from "react"
 
 import { useLeftovers } from "../hooks/useLeftovers"
@@ -223,7 +231,23 @@ function LeftoverRow({
             <span
               className={CHIP_CLASS[chipToneOf(leftover)]}
             >
-              {chipWordOf(leftover)}
+              {chipToneOf(leftover) === "live" ? (
+                <Disc3
+                  aria-hidden="true"
+                  className="size-3.5 shrink-0"
+                />
+              ) : chipToneOf(leftover) === "duplicate" ? (
+                <Copy
+                  aria-hidden="true"
+                  className="size-3.5 shrink-0"
+                />
+              ) : (
+                <Clock
+                  aria-hidden="true"
+                  className="size-3.5 shrink-0"
+                />
+              )}
+              <span>{chipWordOf(leftover)}</span>
             </span>
             <span className="text-content-muted text-xs">
               {formatSize(leftover.size_bytes)}
@@ -503,10 +527,10 @@ const chipWordOf = (leftover: Leftover): string => {
  */
 const CHIP_CLASS = {
   duplicate:
-    "bg-intent-warning-surface text-intent-warning-content rounded px-2 py-0.5 text-xs font-semibold uppercase",
-  live: "bg-intent-accent-surface text-intent-accent-content rounded px-2 py-0.5 text-xs font-semibold uppercase",
+    "bg-intent-warning-surface text-intent-warning-content inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-semibold uppercase",
+  live: "bg-intent-accent-surface text-intent-accent-content inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-semibold uppercase",
   unfinished:
-    "bg-surface-raised text-content-muted rounded px-2 py-0.5 text-xs font-semibold uppercase",
+    "bg-surface-raised text-content-muted inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-semibold uppercase",
 } as const
 
 /**
